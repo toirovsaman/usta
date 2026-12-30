@@ -52,7 +52,7 @@
     const query = search.trim().toLowerCase();
     return listings.filter(item =>
       (!kind || item.kind === kind) &&
-      (selectedSection === 'all' || item.section === selectedSection) &&
+      (selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
       (category === 'all' || item.cat === category) &&
       !item.is_paused &&
       (!query || [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query))
@@ -134,9 +134,8 @@
   function renderHome() {
     const sectionButtons = el('div', { className: 'usta-form-grid' });
     [
-      ['materials','🧱 Материалы и стройтовары','Цемент, кирпич, песок, инструменты'],
-      ['services','🛠️ Мастера и услуги','Мебельщики, электрики, сантехники'],
-      ['goods','📦 Товары и аренда','Продажа и аренда вещей и оборудования']
+      ['catalog','🧱 Материалы и товары','Стройматериалы, инструменты, техника и аренда'],
+      ['services','🛠️ Мастера и услуги','Мебельщики, электрики, сантехники и другие специалисты']
     ].forEach(([key,title,desc]) => {
       const b = el('button', { type:'button', className:'usta-panel', textContent:title });
       b.append(el('small', { textContent:desc }));
@@ -516,7 +515,7 @@
     }
     const menu = el('div', { className: 'usta-drawer-menu' });
     [
-      ['Главная','home'],['Материалы и товары','materials'],['Мастера и услуги','services'],['Товары и аренда','goods'],['Мои объявления','mine'],['Разместить объявление','form'],['TOP-100','top'],
+      ['Главная','home'],['Материалы и товары','materials'],['Мастера и услуги','services'],['Мои объявления','mine'],['Разместить объявление','form'],['TOP-100','top'],
       ['Политика конфиденциальности','privacy'],['Настройки конфиденциальности','cookies']
     ].forEach(([label,key]) => {
       menu.append(el('button', {
