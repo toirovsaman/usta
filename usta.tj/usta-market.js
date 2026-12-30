@@ -48,6 +48,7 @@
   let favoriteIds = new Set();
   let currentConversationId = null;
   let messageChannel = null;
+  let deferredInstallPrompt = null;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -744,6 +745,15 @@
           el('div', {}, el('strong', { textContent: name }),
             el('p', { className: 'usta-muted', textContent: profile.email || auth.session.user && auth.session.user.email || '' })))
       );
+      const installButton = el('button',{type:'button',className:'usta-secondary-button',textContent:'Установить приложение USTA',onclick:async()=>{
+        if(deferredInstallPrompt){
+          await deferredInstallPrompt.prompt();
+          const choice=await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt=null;
+          toast(choice.outcome==='accepted'?'USTA добавлен на главный экран.':'Установка отменена.');
+        } else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
+      }});
+      panel.append(installButton);
       panel.append(
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Мои объявления', onclick: () => { route = 'mine'; render(); } }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
@@ -755,6 +765,10 @@
         el('button', { type: 'button', className: 'usta-link', textContent: 'Удалить аккаунт', onclick: () => auth.deleteAccount && auth.deleteAccount() })
       );
     } else {
+      panel.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Установить приложение USTA',onclick:()=>{
+        if(deferredInstallPrompt) deferredInstallPrompt.prompt();
+        else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
+      }}));
       panel.append(
         el('p', { className: 'usta-muted', textContent: 'После входа здесь будут ваши данные, объявления и настройки.' }),
         el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Войти или зарегистрироваться', onclick: () => auth && auth.showAuthModal() })
@@ -762,6 +776,11 @@
     }
     app().replaceChildren(panel);
   }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
 
   function updateBottomNav() {
     const activeRoute = route === 'listing' ? 'home' : route;
