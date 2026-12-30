@@ -42,6 +42,7 @@
   let subscriptions = null;
   let favoriteIds = new Set();
   let currentConversationId = null;
+  let messageChannel = null;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -127,6 +128,7 @@
     if (!client) { app().replaceChildren(emptyState('Чаты недоступны','Сначала подключите базу данных USTA.')); return; }
     const userId = auth.session.user.id;
     if (!conversationId) {
+      if (messageChannel) { client.removeChannel(messageChannel); messageChannel = null; }
       app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загрузка сообщений…'}));
       const { data, error } = await client.from('conversations')
         .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
@@ -134,6 +136,8 @@
         .order('updated_at',{ascending:false});
       if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
       const rows = data || [];
+      const { data: unreadRows } = await client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null);
+      const unreadCounts = (unreadRows || []).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
       const list = el('section',{className:'usta-conversation-list'});
       rows.forEach(conversation => {
         const isBuyer = conversation.buyer_id === userId;
@@ -143,6 +147,7 @@
           el('span',{className:'usta-conversation-copy'},
             el('strong',{textContent:title}),
             el('small',{textContent:isBuyer?'Вы интересовались объявлением':'Покупатель написал по вашему объявлению'})),
+          ...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),
           el('span',{className:'usta-conversation-arrow',textContent:'›'})));
       });
       app().replaceChildren(
@@ -156,6 +161,7 @@
       .select('id,listing_id,buyer_id,seller_id,listing_title')
       .eq('id',conversationId).maybeSingle();
     if (conversationError || !conversation) { app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.')); return; }
+    if (messageChannel) client.removeChannel(messageChannel);
     const { data: messages, error } = await client.from('conversation_messages')
       .select('id,sender_id,body,created_at,read_at')
       .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
@@ -190,6 +196,10 @@
       thread,composer
     );
     thread.scrollTop = thread.scrollHeight;
+    messageChannel = client.channel('usta-chat-' + conversationId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},()=>{
+        if(route==='messages' && currentConversationId===conversationId) renderMessages(conversationId);
+      }).subscribe();
   }
 
   function categoryLabel(code) {
@@ -314,7 +324,9 @@
       el('div',{className:'usta-section-head'},
         el('div',{},el('h2',{textContent:selectedSection==='all'?'Популярные объявления':sectionNames[selectedSection]}),
           el('p',{textContent:`${results.length} объявлений`})),
-        el('button',{type:'button',className:'usta-secondary-button',textContent:'Все направления',onclick:()=>{selectedSection='all';category='all';render();}})),
+        el('div',{className:'usta-home-actions'},
+          el('button',{type:'button',className:'usta-secondary-button',textContent:'Все направления',onclick:()=>{selectedSection='all';category='all';render();}}),
+          el('button',{type:'button',className:'usta-primary-button',textContent:'TOP-100',onclick:()=>{route='top';render();}}))),
       filters,
       el('section',{className:'usta-grid'},...(results.length?results.map(listingCard):[emptyState('Объявлений пока нет','Опубликуйте первое объявление в этом разделе.')]))
     );
@@ -708,6 +720,13 @@
       if (isActive) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    const profileButton = document.querySelector('[data-bottom-profile]');
+    if (profileButton) {
+      const isActive = activeRoute === 'profile';
+      profileButton.classList.toggle('is-active', isActive);
+      if (isActive) profileButton.setAttribute('aria-current','page');
+      else profileButton.removeAttribute('aria-current');
+    }
   }
 
   async function render() {
