@@ -68,3 +68,13 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble { background:#0b70d8;
   .usta-message-composer button { width:100%; }
   .usta-message-heading { align-items:flex-start; }
 }
+
+.usta-home-actions { display:flex;gap:8px;flex-wrap:wrap; }
+.usta-unread-badge {
+  min-width:23px;height:23px;padding:0 6px;display:grid;place-items:center;
+  border-radius:999px;background:#0b84ff;color:#fff;font-size:11px;font-weight:800;
+}
+.usta-bottom-nav [data-bottom-route="messages"] { overflow:visible; }
+.usta-bottom-nav [data-bottom-route="messages"]::after { content:""; }
+html.usta-dark .usta-unread-badge { background:#2796ff;color:#061324; }
+@media(max-width:620px) { .usta-home-actions { width:100%; } .usta-home-actions button { flex:1; } }
