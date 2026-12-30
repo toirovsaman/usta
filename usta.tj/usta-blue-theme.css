@@ -1,0 +1,96 @@
+/* USTA blue design system — single source of truth for the complete interface. */
+:root {
+  --usta-bg:#f5f8fc;
+  --usta-surface:#ffffff;
+  --usta-ink:#172033;
+  --usta-muted:#69778d;
+  --usta-line:#e3eaf4;
+  --usta-accent:#0b84ff;
+  --usta-accent-dark:#0868d1;
+  --usta-success:#0b8f69;
+  --usta-danger:#d92d20;
+  --usta-radius:20px;
+  --usta-shadow:0 14px 38px rgba(25,65,115,.09);
+  --solid:#ffffff;
+  --edge:#e3eaf4;
+  --tx:#172033;
+  --mu:#69778d;
+  --ac:#0b84ff;
+}
+body { background:var(--usta-bg); color:var(--usta-ink); }
+.usta-header { background:rgba(255,255,255,.9); border-color:var(--usta-line); }
+.usta-brand { color:#172033; }
+.usta-brand-mark { background:linear-gradient(145deg,#1495ff,#0868d1); box-shadow:0 6px 16px rgba(11,132,255,.25); }
+.usta-primary-button,.usta-bottom-create .usta-bottom-icon,.usta-detail-actions a {
+  background:var(--usta-accent); color:#fff; box-shadow:0 6px 16px rgba(11,132,255,.18);
+}
+.usta-primary-button:hover,.usta-detail-actions a:hover { background:var(--usta-accent-dark); }
+.usta-secondary-button { border-color:var(--usta-line); color:var(--usta-ink); background:var(--usta-surface); }
+.usta-hero-panel { background:linear-gradient(135deg,#fff 0%,#f0f7ff 100%); }
+.usta-eyebrow,.usta-price { color:var(--usta-accent); }
+.usta-subscription { background:linear-gradient(145deg,#0b84ff 0%,#0755b8 100%); color:#fff; }
+.usta-subscription small { color:#d9ebff; }
+.usta-subscription .usta-primary-button { background:#fff; color:#075fc4; box-shadow:none; }
+.usta-search input:focus,.usta-field input:focus,.usta-field textarea:focus,.usta-field select:focus {
+  border-color:var(--usta-accent); box-shadow:0 0 0 3px rgba(11,132,255,.14);
+}
+.usta-category.active { background:var(--usta-accent); border-color:var(--usta-accent); color:#fff; }
+.usta-detail-actions a { background:var(--usta-accent); }
+.usta-position { background:#eaf4ff; color:#0875e5; }
+.usta-payment-option.selected { border:2px solid var(--usta-accent); background:#f0f7ff; box-shadow:0 0 0 3px rgba(11,132,255,.12); }
+.usta-bottom-nav {
+  background:rgba(255,255,255,.9);
+  border-color:rgba(80,120,170,.18);
+  box-shadow:0 14px 40px rgba(25,65,115,.16);
+}
+.usta-bottom-item.is-active { color:var(--usta-accent); background:rgba(11,132,255,.09); }
+.usta-bottom-create .usta-bottom-icon { background:linear-gradient(145deg,#1495ff,#0868d1); }
+.usta-preference-button { border-color:var(--usta-line); }
+.usta-toast { background:#13243a; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid rgba(11,132,255,.28);
+}
+.usta-profile-avatar { background:linear-gradient(145deg,#1495ff,#0868d1); }
+.usta-profile-summary { background:rgba(11,132,255,.07); }
+.usta-drawer-menu button:hover { background:#f0f7ff; border-color:#c8e2ff; }
+.usta-auth-card .main,.usta-admin-card .main,.usta-policy-card .main,
+.usta-cookie-card .main,.usta-full.main,.usta-auth-card button.main {
+  background:var(--usta-ac); color:#fff; border-color:var(--usta-ac);
+}
+html.usta-dark {
+  color-scheme:dark;
+  --usta-bg:#0b1220; --usta-surface:#121d2d; --usta-ink:#edf4ff;
+  --usta-muted:#a4b4ca; --usta-line:#26374d;
+  --solid:#121d2d; --edge:#26374d; --tx:#edf4ff; --mu:#a4b4ca; --ac:#2796ff;
+}
+html.usta-dark body { background:#0b1220; color:#edf4ff; }
+html.usta-dark .usta-header,html.usta-dark .usta-bottom-nav { background:rgba(17,29,46,.92); border-color:#2a3d55; }
+html.usta-dark .usta-card,html.usta-dark .usta-panel,html.usta-dark .usta-hero-panel,html.usta-dark .usta-preference-button {
+  background:#121d2d; color:#edf4ff; border-color:#26374d;
+}
+html.usta-dark .usta-hero-panel { background:linear-gradient(145deg,#15243a,#101a2a); }
+html.usta-dark .usta-category { background:#121d2d; color:#dce9fa; border-color:#2a3d55; }
+html.usta-dark .usta-category.active { background:#0b84ff; color:#fff; border-color:#0b84ff; }
+html.usta-dark .usta-bottom-item { color:#a8b8cc; }
+html.usta-dark .usta-bottom-item.is-active { color:#55adff; background:rgba(39,150,255,.15); }
+html.usta-dark .usta-search input,html.usta-dark .usta-field input,html.usta-dark .usta-field textarea,html.usta-dark .usta-field select {
+  background:#0c1726; color:#edf4ff; border-color:#30445d;
+}
+html.usta-dark .usta-drawer { background:#121d2d; color:#edf4ff; }
+html.usta-dark .usta-drawer-menu button,html.usta-dark .usta-detail-actions button { background:#17263a; color:#edf4ff; border-color:#30445d; }
+html.usta-dark .usta-empty { background:#121d2d; color:#a4b4ca; border-color:#30445d; }
+html.usta-dark .usta-profile-summary { background:rgba(39,150,255,.13); }
+html.usta-dark .usta-subscription { background:linear-gradient(145deg,#0755b8,#092f65); }
+html.usta-dark .usta-payment-option { background:#17263a; color:#edf4ff; border-color:#30445d; }
+.usta-bottom-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
+@media(max-width:620px) {
+  .usta-bottom-nav { width:calc(100% - 14px); min-height:66px; padding:5px 3px; border-radius:21px; }
+  .usta-bottom-item { min-height:50px; font-size:9px; gap:2px; }
+  .usta-bottom-icon { width:24px; height:24px; }
+  .usta-bottom-icon svg { width:22px; height:22px; }
+  .usta-bottom-create .usta-bottom-icon { width:32px; height:32px; }
+  .usta-preference-button { background:transparent; border-color:transparent; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+}
