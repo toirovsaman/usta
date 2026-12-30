@@ -20,6 +20,8 @@ create table if not exists public.conversations (
   listing_id uuid not null references public.listings(id) on delete cascade,
   buyer_id uuid not null references public.profiles(id) on delete cascade,
   seller_id uuid not null references public.profiles(id) on delete cascade,
+  listing_title text not null,
+  listing_photo_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint conversations_buyer_not_seller check (buyer_id <> seller_id),
@@ -76,6 +78,7 @@ with check (
       and (c.buyer_id = auth.uid() or c.seller_id = auth.uid())
   )
 );
+revoke update on public.conversation_messages from authenticated;
 grant update(read_at) on public.conversation_messages to authenticated;
 create index if not exists conversations_buyer_updated_idx on public.conversations(buyer_id, updated_at desc);
 create index if not exists conversations_seller_updated_idx on public.conversations(seller_id, updated_at desc);
@@ -85,10 +88,12 @@ create or replace function public.get_or_create_conversation(p_listing_id uuid)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare
   v_seller_id uuid;
+  v_listing_title text;
+  v_listing_photo_url text;
   v_conversation_id uuid;
 begin
   if auth.uid() is null then raise exception 'Требуется авторизация'; end if;
-  select user_id into v_seller_id
+  select user_id, title, photo_url into v_seller_id, v_listing_title, v_listing_photo_url
   from public.listings
   where id = p_listing_id
     and status = 'active'
@@ -97,8 +102,8 @@ begin
   if v_seller_id is null then raise exception 'Объявление недоступно'; end if;
   if v_seller_id = auth.uid() then raise exception 'Нельзя написать самому себе'; end if;
 
-  insert into public.conversations(listing_id, buyer_id, seller_id)
-  values (p_listing_id, auth.uid(), v_seller_id)
+  insert into public.conversations(listing_id, buyer_id, seller_id, listing_title, listing_photo_url)
+  values (p_listing_id, auth.uid(), v_seller_id, v_listing_title, v_listing_photo_url)
   on conflict (listing_id, buyer_id) do update
     set updated_at = now()
   returning id into v_conversation_id;
