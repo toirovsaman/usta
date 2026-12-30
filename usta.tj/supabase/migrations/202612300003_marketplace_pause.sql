@@ -34,6 +34,23 @@ for select using (
   )
 );
 
+create or replace function public.protect_listing_server_fields()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.status is distinct from old.status
+      or new.opening_type is distinct from old.opening_type
+      or new.free_until is distinct from old.free_until
+      or (new.expires_at is distinct from old.expires_at
+          and not (old.is_paused = true and new.is_paused = false))
+    then
+      raise exception 'Системные поля объявления изменяются только сервером';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function public.pause_my_listing(p_listing_id uuid)
 returns table (remaining_seconds bigint, paused boolean)
 language plpgsql security definer set search_path = public as $$
