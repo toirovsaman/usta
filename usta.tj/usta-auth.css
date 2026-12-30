@@ -31,3 +31,8 @@
 .usta-cookie-row input{width:auto;margin:0}
 .usta-policy-card p,.usta-policy-card li{color:var(--tx)}
 @media(max-width:640px){.usta-admin-tools,.usta-cookie-actions{grid-template-columns:1fr}.usta-auth-card{padding:18px}.usta-cookie-backdrop{bottom:calc(8px + env(safe-area-inset-bottom,0px))}.usta-cookie-actions button{padding:10px}}
+
+/* Respect the HTML hidden attribute even when component styles set display:grid/flex. */
+[hidden] {
+  display: none !important;
+}
