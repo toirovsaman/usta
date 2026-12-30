@@ -40,6 +40,8 @@
   let currentListing = null;
   let listings = [];
   let subscriptions = null;
+  let favoriteIds = new Set();
+  let currentConversationId = null;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -61,6 +63,133 @@
 
   async function loadListings() {
     listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
+    favoriteIds = new Set();
+    const auth = window.USTA_AUTH;
+    if (auth && auth.session && auth.client) {
+      const { data, error } = await auth.client.from('favorites').select('listing_id').eq('user_id', auth.session.user.id);
+      if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
+    }
+  }
+
+  async function toggleFavorite(item) {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
+    if (!auth.client) { toast('База данных не подключена.'); return; }
+    const exists = favoriteIds.has(item.id);
+    const result = exists
+      ? await auth.client.from('favorites').delete().eq('listing_id', item.id).eq('user_id', auth.session.user.id)
+      : await auth.client.from('favorites').insert({ listing_id: item.id, user_id: auth.session.user.id });
+    if (result.error) { toast(result.error.message || 'Не удалось изменить избранное.'); return; }
+    if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
+    if (route === 'favorites') renderFavorites();
+    else renderHome();
+  }
+
+  function renderFavorites() {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session) {
+      app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},
+        el('h1',{textContent:'Избранное'}),
+        el('p',{className:'usta-muted',textContent:'Войдите, чтобы сохранять интересные объявления.'}),
+        el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>auth&&auth.showAuthModal()})));
+      return;
+    }
+    const saved = listings.filter(item => favoriteIds.has(item.id) && !item.is_paused);
+    app().replaceChildren(
+      el('div',{className:'usta-section-head'},el('div',{},el('h1',{textContent:'Избранное'}),el('p',{textContent:saved.length+' сохранённых объявлений'}))),
+      el('section',{className:'usta-grid'},...(saved.length?saved.map(listingCard):[emptyState('Пока ничего нет','Нажимайте на сердечко в карточке объявления, чтобы сохранить его здесь.')]))
+    );
+  }
+
+  async function startConversation(item) {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
+    if (item.user_id === auth.session.user.id) { toast('Это ваше объявление.'); return; }
+    if (!auth.client) { toast('База данных не подключена.'); return; }
+    const { data, error } = await auth.client.rpc('get_or_create_conversation', { p_listing_id: item.id });
+    if (error) { toast(error.message || 'Не удалось открыть чат.'); return; }
+    currentConversationId = data;
+    route = 'messages';
+    await renderMessages(currentConversationId);
+    updateBottomNav();
+  }
+
+  async function renderMessages(conversationId) {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session) {
+      app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},
+        el('h1',{textContent:'Сообщения'}),
+        el('p',{className:'usta-muted',textContent:'Войдите, чтобы переписываться с продавцами и покупателями.'}),
+        el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>auth&&auth.showAuthModal()})));
+      return;
+    }
+    const client = auth.client;
+    if (!client) { app().replaceChildren(emptyState('Чаты недоступны','Сначала подключите базу данных USTA.')); return; }
+    const userId = auth.session.user.id;
+    if (!conversationId) {
+      app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загрузка сообщений…'}));
+      const { data, error } = await client.from('conversations')
+        .select('id,listing_id,buyer_id,seller_id,updated_at,listing:listings(title,photo_url)')
+        .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId)
+        .order('updated_at',{ascending:false});
+      if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
+      const rows = data || [];
+      const list = el('section',{className:'usta-conversation-list'});
+      rows.forEach(conversation => {
+        const isBuyer = conversation.buyer_id === userId;
+        const title = conversation.listing && conversation.listing.title || 'Объявление';
+        list.append(el('button',{type:'button',className:'usta-conversation-card',onclick:()=>{currentConversationId=conversation.id;renderMessages(conversation.id);}},
+          el('span',{className:'usta-conversation-avatar',textContent:isBuyer?'П':'С'}),
+          el('span',{className:'usta-conversation-copy'},
+            el('strong',{textContent:title}),
+            el('small',{textContent:isBuyer?'Вы интересовались объявлением':'Покупатель написал по вашему объявлению'})),
+          el('span',{className:'usta-conversation-arrow',textContent:'›'})));
+      });
+      app().replaceChildren(
+        el('div',{className:'usta-section-head'},el('div',{},el('h1',{textContent:'Сообщения'}),el('p',{textContent:rows.length+' диалогов'}))),
+        ...(rows.length?[list]:[emptyState('Диалогов пока нет','Откройте объявление и нажмите «Написать продавцу», чтобы начать переписку.')])
+      );
+      return;
+    }
+
+    const { data: conversation, error: conversationError } = await client.from('conversations')
+      .select('id,listing_id,buyer_id,seller_id,listing:listings(title)')
+      .eq('id',conversationId).maybeSingle();
+    if (conversationError || !conversation) { app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.')); return; }
+    const { data: messages, error } = await client.from('conversation_messages')
+      .select('id,sender_id,body,created_at,read_at')
+      .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
+    if (error) { app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message)); return; }
+    await client.from('conversation_messages').update({read_at:new Date().toISOString()})
+      .eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
+    const back = el('button',{type:'button',className:'usta-secondary-button',textContent:'← Все сообщения',onclick:()=>{currentConversationId=null;renderMessages();}});
+    const thread = el('div',{className:'usta-message-thread'});
+    (messages || []).forEach(message => {
+      const mine = message.sender_id === userId;
+      thread.append(el('div',{className:'usta-message-row'+(mine?' mine':'')},
+        el('div',{className:'usta-message-bubble'},
+          el('p',{textContent:message.body}),
+          el('time',{textContent:new Date(message.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}))));
+    });
+    const composer = el('form',{className:'usta-message-composer'});
+    const input = el('textarea',{rows:2,maxLength:4000,placeholder:'Напишите сообщение…',required:true});
+    const send = el('button',{type:'submit',className:'usta-primary-button',textContent:'Отправить'});
+    composer.onsubmit = async event => {
+      event.preventDefault();
+      const body = input.value.trim();
+      if (!body) return;
+      send.disabled = true;
+      const { error: sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body});
+      send.disabled = false;
+      if (sendError) { toast(sendError.message || 'Не удалось отправить сообщение.'); return; }
+      await renderMessages(conversationId);
+    };
+    composer.append(input,send);
+    app().replaceChildren(
+      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:conversation.listing&&conversation.listing.title||'Переписка'}),el('p',{className:'usta-muted',textContent:'Сообщения по объявлению'}))),
+      thread,composer
+    );
+    thread.scrollTop = thread.scrollHeight;
   }
 
   function categoryLabel(code) {
@@ -101,6 +230,9 @@
     );
     button.append(photo, content);
     card.append(button);
+    const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
+    favorite.onclick = event => { event.stopPropagation(); toggleFavorite(item); };
+    card.append(favorite);
     return card;
   }
 
@@ -300,12 +432,12 @@
         el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener', textContent: 'Написать в WhatsApp' })
       ));
     }
-    if (window.USTA_AUTH && window.USTA_AUTH.session &&
-        (window.USTA_AUTH.profile && window.USTA_AUTH.profile.id)) {
+    const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
+    if (signedInUserId && item.user_id === signedInUserId) {
       info.append(el('div', { className: 'usta-detail-actions' },
         el('button', {
           type: 'button',
-          textContent: 'Открыть объявление на 7 дней',
+          textContent: 'Продлить / открыть публикацию',
           onclick: () => openPayment('listing', item)
         }),
         el('button', {
@@ -320,6 +452,11 @@
           }
         })
       ));
+    }
+    if (signedInUserId && item.user_id !== signedInUserId) {
+      info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
+    } else if (!signedInUserId) {
+      info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и написать продавцу',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
     }
     detail.append(photo, info);
     app().replaceChildren(detail);
@@ -514,6 +651,10 @@
       }}));
       wrap.append(card);
     });
+    if (!window.USTA_AUTH || !window.USTA_AUTH.session) {
+      app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},el('h1',{textContent:'Мои объявления'}),el('p',{className:'usta-muted',textContent:'Войдите, чтобы управлять своими публикациями.'}),el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
+      return;
+    }
     app().replaceChildren(el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:'Мои объявления'}))),...(mine.length?[wrap]:[emptyState('Объявлений пока нет','Создайте первое объявление.')]));
   }
 
@@ -571,6 +712,8 @@
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
     else if (route === 'mine') renderMine();
+    else if (route === 'favorites') renderFavorites();
+    else if (route === 'messages') await renderMessages(currentConversationId);
     else if (route === 'profile') renderProfile();
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
