@@ -35,5 +35,5 @@ function renderPaymentConfirm(){const w=$('div',{className:'usta-design'},$('div
 function renderSuccess(){const w=$('div',{className:'usta-design usta-design-success'},$('div',{className:'check'},'✓'),$('div',{className:'usta-design-kicker'},'ДЕМО-ЭКРАН'),$('h1',{},'Оплата успешно переведена!'),$('p',{},'В реальной версии этот экран появится только после подтверждения банка. Затем пользователь автоматически вернётся в профиль USTA.'),btn('Перейти в профиль',()=>go('profile')));app.replaceChildren(w)}
 function render(){({home:renderHome,publish:renderPublish,form:renderForm,draft:renderDraft,catalog:renderCatalog,search:renderSearch,listings:renderListings,profile:renderProfile,payment:renderPayment,paymentConfirm:renderPaymentConfirm,paymentSuccess:renderSuccess,saved:()=>app.replaceChildren($('div',{className:'usta-design'},$('h1',{},'Избранное'),$('p',{},'Сохранённые объявления появятся здесь.')))})[state.page]?.();bottom()}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-route]');if(r){e.preventDefault();e.stopImmediatePropagation();go(r.dataset.route)}const c=e.target.closest('[data-create-listing]');if(c){e.preventDefault();e.stopImmediatePropagation();go('publish')}},true);
-render();
+document.addEventListener('DOMContentLoaded',render);
 })();
