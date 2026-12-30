@@ -155,3 +155,34 @@ For the manual workflow `.github/workflows/supabase-deploy.yml`, add these repos
 Then open GitHub → Actions → **Deploy USTA backend to Supabase** → **Run workflow**. It applies migrations in order and deploys `payment-create` and `payment-webhook`. Do not paste these secrets into ChatGPT or commit them into the repository.
 
 For GitHub Pages, separately add `USTA_SUPABASE_URL` and `USTA_SUPABASE_ANON_KEY` so the frontend can connect to the same project. The anon/publishable key is intended for frontend use with RLS; the service-role key must remain a Supabase server secret.
+
+
+## Production backend currently connected
+
+The USTA production Supabase project is `kjlagcvwyukjbnldikiu` in `eu-central-1`.
+The frontend's `config.js` contains only the public publishable key and Project URL.
+Do not add a service-role key to the repository.
+
+Migrations 001–005 have been applied. The database includes profiles, listings,
+payments, subscription orders, auction tables, favorites, conversations, messages,
+and the `listing-photos` Storage bucket. RLS is enabled on every public table.
+The payment Edge Functions `payment-create` and `payment-webhook` are deployed.
+The database security check reports no critical security findings.
+
+The GitHub Pages and validation workflows have passed for the backend connection
+commit. The PWA cache was bumped to v2 so installed copies reload the updated
+Supabase configuration.
+
+### Remaining launch requirements
+
+- Register with `stoirov407@gmail.com` to create the first administrator account.
+  The database trigger assigns the admin role only to that exact email.
+- Configure Google OAuth in Supabase Auth using the USTA Google OAuth Client ID
+  and Client Secret; the Google button is present but cannot complete OAuth until
+  those credentials and redirect URLs are configured.
+- Configure a real payment provider (DC, Eskhata, Alif, or a contracted Visa
+  acquirer) using official merchant API credentials and webhook signing secrets.
+  Until then, payment creation remains unavailable and no payment is marked paid.
+- Test signup, email confirmation, password recovery, listing creation, photo
+  upload, favorites, chat, pause/resume, and admin actions with real test accounts
+  before inviting public users.
