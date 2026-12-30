@@ -49,6 +49,7 @@
   let currentConversationId = null;
   let messageChannel = null;
   let deferredInstallPrompt = null;
+  let unreadMessageCount = 0;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -76,6 +77,7 @@
     if (auth && auth.session && auth.client) {
       const { data, error } = await auth.client.from('favorites').select('listing_id').eq('user_id', auth.session.user.id);
       if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
+      await refreshUnreadCount();
     }
   }
 
@@ -175,6 +177,8 @@
     if (error) { app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message)); return; }
     await client.from('conversation_messages').update({read_at:new Date().toISOString()})
       .eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
+    await refreshUnreadCount();
+    updateBottomNav();
     const back = el('button',{type:'button',className:'usta-secondary-button',textContent:'← Все сообщения',onclick:()=>{currentConversationId=null;renderMessages();}});
     const thread = el('div',{className:'usta-message-thread'});
     (messages || []).forEach(message => {
@@ -207,6 +211,15 @@
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},()=>{
         if(route==='messages' && currentConversationId===conversationId) renderMessages(conversationId);
       }).subscribe();
+  }
+
+  async function refreshUnreadCount() {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session || !auth.client) { unreadMessageCount = 0; return; }
+    const { count, error } = await auth.client.from('conversation_messages')
+      .select('id',{count:'exact',head:true})
+      .neq('sender_id',auth.session.user.id).is('read_at',null);
+    unreadMessageCount = error ? 0 : (count || 0);
   }
 
   function categoryLabel(code) {
@@ -790,6 +803,12 @@
       if (isActive) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    const messagesButton = document.querySelector('[data-bottom-route="messages"]');
+    if (messagesButton) {
+      const oldBadge = messagesButton.querySelector('.usta-nav-badge');
+      if (oldBadge) oldBadge.remove();
+      if (unreadMessageCount > 0) messagesButton.append(el('span',{className:'usta-nav-badge',textContent:unreadMessageCount>99?'99+':String(unreadMessageCount)}));
+    }
     const profileButton = document.querySelector('[data-bottom-profile]');
     if (profileButton) {
       const isActive = activeRoute === 'profile';
