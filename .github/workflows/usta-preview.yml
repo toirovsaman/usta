@@ -1,3 +1,4 @@
+# This workflow is kept on main so GitHub can run it for pull requests.
 name: USTA pull request preview
 
 on:
