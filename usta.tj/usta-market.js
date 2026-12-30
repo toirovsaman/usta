@@ -767,6 +767,12 @@
         } else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
       }});
       panel.append(installButton);
+      const subscriptionActive = !!(profile.subscription_expires_at && new Date(profile.subscription_expires_at).getTime() > Date.now());
+      panel.append(el('div',{className:'usta-profile-subscription'},
+        el('div',{},el('strong',{textContent:subscriptionActive?'Подписка активна':'Подписка не активна'}),
+          el('p',{className:'usta-muted',textContent:subscriptionActive?'Действует до '+new Date(profile.subscription_expires_at).toLocaleDateString('ru-RU'):'100 сомони · 3 месяца'})),
+        el('button',{type:'button',className:'usta-primary-button',textContent:subscriptionActive?'Продлить':'Подключить',onclick:()=>openPayment('subscription')})
+      ));
       panel.append(
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Мои объявления', onclick: () => { route = 'mine'; render(); } }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
