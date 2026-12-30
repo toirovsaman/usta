@@ -104,7 +104,7 @@
         el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>auth&&auth.showAuthModal()})));
       return;
     }
-    const saved = listings.filter(item => favoriteIds.has(item.id) && !item.is_paused);
+    const saved = listings.filter(item => favoriteIds.has(item.id) && item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()));
     app().replaceChildren(
       el('div',{className:'usta-section-head'},el('div',{},el('h1',{textContent:'Избранное'}),el('p',{textContent:saved.length+' сохранённых объявлений'}))),
       el('section',{className:'usta-grid'},...(saved.length?saved.map(listingCard):[emptyState('Пока ничего нет','Нажимайте на сердечко в карточке объявления, чтобы сохранить его здесь.')]))
@@ -233,6 +233,8 @@
   function filteredListings(kind) {
     const query = search.trim().toLowerCase();
     return listings.filter(item =>
+      item.status === 'active' &&
+      (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()) &&
       (!kind || item.kind === kind) &&
       (selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
       (category === 'all' || item.cat === category) &&
