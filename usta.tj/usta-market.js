@@ -10,6 +10,28 @@
     ['teach','Репетитор'],['drive','Водитель']
   ];
 
+  const serviceCategories = categories.slice(1);
+  const materialCategories = [
+    ['cement','Цемент и смеси'],['brick','Кирпич и блоки'],['sand','Песок и щебень'],
+    ['metal','Металл и арматура'],['lumber','Пиломатериалы'],['roofing','Кровельные материалы'],
+    ['insulation','Утеплители'],['paint-material','Краски и покрытия'],['tools-material','Инструменты'],
+    ['other-material','Другое']
+  ];
+  const goodsCategories = [
+    ['equipment','Оборудование'],['furniture','Мебель'],['electronics','Электроника'],
+    ['home-goods','Товары для дома'],['clothing','Одежда'],['other-goods','Другое']
+  ];
+  const categorySets = {
+    materials: materialCategories,
+    services: serviceCategories,
+    goods: goodsCategories
+  };
+  const sectionNames = {
+    materials: 'Стройматериалы',
+    services: 'Мастера и услуги',
+    goods: 'Товары и аренда'
+  };
+
   let route = 'home';
   let category = 'all';
   let selectedSection = 'all';
@@ -106,8 +128,8 @@
     const panel = el('section', { className: 'usta-hero-panel' });
     panel.append(
       el('div', { className: 'usta-eyebrow', textContent: 'USTA Marketplace' }),
-      el('h1', { textContent: 'Найдите специалиста или получите заказ' }),
-      el('p', { textContent: 'Актуальные объявления мастеров и клиентов в одном месте.' })
+      el('h1', { textContent: 'Материалы, товары и услуги мастеров рядом с вами' }),
+      el('p', { textContent: 'Находите стройматериалы, товары, аренду и специалистов в Таджикистане.' })
     );
     const form = el('form', { className: 'usta-search' });
     const input = el('input', { type: 'search', placeholder: 'Что ищете?', value: search, autocomplete: 'off' });
