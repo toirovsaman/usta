@@ -187,3 +187,14 @@ html.usta-dark .usta-empty { background:#19231d;color:#a3b2a8; }
 @media (prefers-reduced-motion: reduce) {
   #app > *, .usta-card { animation: none !important; }
 }
+
+
+/* Account screen */
+.usta-profile-page { max-width: 680px; margin-inline: auto; display: grid; gap: 14px; }
+.usta-profile-summary { display:flex; align-items:center; gap:14px; padding:16px; border-radius:18px; background:rgba(20,125,89,.07); }
+.usta-profile-avatar { width:52px; height:52px; flex:0 0 52px; display:grid; place-items:center; border-radius:17px; background:#147d59; color:#fff; font-size:22px; font-weight:800; }
+.usta-profile-summary strong { display:block; font-size:16px; }
+.usta-profile-summary p { margin:4px 0 0; overflow-wrap:anywhere; }
+.usta-profile-page > button { width:100%; text-align:left; justify-content:flex-start; }
+.usta-profile-page > .usta-primary-button { text-align:center; justify-content:center; }
+html.usta-dark .usta-profile-summary { background:rgba(65,177,119,.12); }
