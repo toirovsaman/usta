@@ -106,3 +106,23 @@ html.usta-dark .usta-payment-option { background:#17263a; color:#edf4ff; border-
 .usta-preference-button:hover { background:rgba(11,132,255,.08);color:var(--usta-accent); }
 html.usta-dark .usta-preference-button { background:transparent;border:0;color:#a4b4ca; }
 html.usta-dark .usta-preference-button:hover { background:rgba(39,150,255,.13);color:#55adff; }
+
+
+/* Clean solid top bar: remove the unwanted frosted-glass effect. */
+.usta-header,
+html.usta-dark .usta-header {
+  position: relative;
+  top: auto;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 1px 0 #e3eaf4 !important;
+  border-bottom: 1px solid #e3eaf4 !important;
+}
+html.usta-dark .usta-header {
+  background: #111d2e !important;
+  background-color: #111d2e !important;
+  border-bottom-color: #2a3d55 !important;
+  box-shadow: none !important;
+}
