@@ -819,6 +819,10 @@
   }
 
   async function render() {
+    if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
+      window.USTA_AUTH.client.removeChannel(messageChannel);
+      messageChannel = null;
+    }
     await loadListings();
     if (route === 'materials') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
