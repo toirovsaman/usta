@@ -1,0 +1,70 @@
+/* Favorites, conversations and mobile-first app surfaces */
+.usta-card { position:relative; }
+.usta-card-button { display:block; height:100%; }
+.usta-favorite-toggle {
+  position:absolute; top:10px; right:10px; z-index:3;
+  width:40px; height:40px; border:1px solid rgba(255,255,255,.8);
+  border-radius:50%; background:rgba(255,255,255,.94); color:#63738a;
+  box-shadow:0 4px 14px rgba(18,42,75,.14); font-size:23px; line-height:1;
+  display:grid; place-items:center; transition:transform .2s ease,color .2s ease,background .2s ease;
+}
+.usta-favorite-toggle:active { transform:scale(.88); }
+.usta-favorite-toggle.saved { color:#e54870; background:#fff1f4; }
+.usta-feature-page { max-width:680px; margin:24px auto; display:grid; gap:12px; }
+.usta-feature-page h1 { margin:0; }
+.usta-conversation-list { display:grid; gap:10px; }
+.usta-conversation-card {
+  width:100%; display:flex; align-items:center; gap:13px; text-align:left;
+  padding:14px; border:1px solid var(--usta-line); border-radius:17px;
+  background:var(--usta-surface); color:var(--usta-ink);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.usta-conversation-card:active { transform:scale(.985); }
+.usta-conversation-card:hover { border-color:#a9d4ff; box-shadow:var(--usta-shadow); }
+.usta-conversation-avatar {
+  width:46px;height:46px; flex:0 0 46px; display:grid; place-items:center;
+  border-radius:15px; background:#eaf4ff; color:#0875e5; font-weight:800;
+}
+.usta-conversation-copy { display:grid; gap:4px; min-width:0; flex:1; }
+.usta-conversation-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.usta-conversation-copy small { color:var(--usta-muted);font-size:12px; }
+.usta-conversation-arrow { font-size:25px;color:var(--usta-muted); }
+.usta-message-heading { display:flex;align-items:center;gap:14px;margin:8px 0 14px; }
+.usta-message-heading strong { display:block; }
+.usta-message-heading p { margin:3px 0 0; }
+.usta-message-thread {
+  min-height:260px;max-height:min(58vh,620px);overflow:auto;
+  display:flex;flex-direction:column;gap:10px;padding:14px;
+  border:1px solid var(--usta-line);border-radius:20px;background:var(--usta-surface);
+}
+.usta-message-row { display:flex;justify-content:flex-start; }
+.usta-message-row.mine { justify-content:flex-end; }
+.usta-message-bubble {
+  max-width:min(82%,520px);padding:10px 13px;border-radius:17px 17px 17px 5px;
+  background:#edf3fa;color:#172033;overflow-wrap:anywhere;
+}
+.usta-message-row.mine .usta-message-bubble {
+  background:#0b84ff;color:#fff;border-radius:17px 17px 5px 17px;
+}
+.usta-message-bubble p { margin:0;white-space:pre-wrap; }
+.usta-message-bubble time { display:block;margin-top:5px;font-size:10px;opacity:.7;text-align:right; }
+.usta-message-composer {
+  display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end;
+  margin-top:12px;padding:10px;border:1px solid var(--usta-line);
+  border-radius:18px;background:var(--usta-surface);
+}
+.usta-message-composer textarea {
+  width:100%;min-height:44px;max-height:140px;resize:vertical;
+  border:0;outline:0;background:transparent;color:var(--usta-ink);padding:9px;
+}
+.usta-message-composer button { min-width:112px; }
+html.usta-dark .usta-conversation-card,html.usta-dark .usta-message-thread,html.usta-dark .usta-message-composer { background:#121d2d;color:#edf4ff;border-color:#26374d; }
+html.usta-dark .usta-conversation-avatar { background:#15385c;color:#83c3ff; }
+html.usta-dark .usta-message-bubble { background:#26374d;color:#edf4ff; }
+html.usta-dark .usta-message-row.mine .usta-message-bubble { background:#0b70d8;color:#fff; }
+@media(max-width:620px) {
+  .usta-message-thread { min-height:45vh;max-height:55vh;padding:10px; }
+  .usta-message-composer { grid-template-columns:1fr; }
+  .usta-message-composer button { width:100%; }
+  .usta-message-heading { align-items:flex-start; }
+}
