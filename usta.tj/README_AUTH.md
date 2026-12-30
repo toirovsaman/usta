@@ -142,3 +142,16 @@ The repository intentionally contains an empty `config.js` template. A real depl
 Database migrations are committed but are not automatically applied to a Supabase project. Execute migrations 001–004 in Supabase SQL Editor before testing account creation, listings, favorites, chats and image uploads.
 
 The payment Edge Functions are present, but live payment acceptance requires official credentials and exact merchant configuration from the selected banks/acquirers. Until those secrets and webhook URLs are configured, payment requests must remain pending/unavailable; never mark a payment as completed from the browser.
+
+
+## One-click backend deployment from GitHub Actions
+
+For the manual workflow `.github/workflows/supabase-deploy.yml`, add these repository Actions secrets:
+
+- `SUPABASE_ACCESS_TOKEN` — personal access token from the Supabase account.
+- `SUPABASE_DB_PASSWORD` — database password for the project.
+- `SUPABASE_PROJECT_REF` — project reference from the Supabase project URL.
+
+Then open GitHub → Actions → **Deploy USTA backend to Supabase** → **Run workflow**. It applies migrations in order and deploys `payment-create` and `payment-webhook`. Do not paste these secrets into ChatGPT or commit them into the repository.
+
+For GitHub Pages, separately add `USTA_SUPABASE_URL` and `USTA_SUPABASE_ANON_KEY` so the frontend can connect to the same project. The anon/publishable key is intended for frontend use with RLS; the service-role key must remain a Supabase server secret.
