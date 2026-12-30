@@ -1,0 +1,79 @@
+/* USTA visual refresh — presentation only */
+:root{--usta-bg:#f5f7f6;--usta-surface:#fff;--usta-ink:#17231f;--usta-muted:#697871;--usta-line:#e4ebe7;--usta-accent:#147d59;--usta-accent-dark:#0d6043;--usta-success:#087f5b;--usta-danger:#b42318;--usta-radius:20px;--usta-shadow:0 16px 42px rgba(18,45,33,.08)}
+body{background:#f5f7f6;color:#17231f;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.usta-shell{width:min(1180px,calc(100% - 40px))}
+.usta-header{background:rgba(255,255,255,.94);border-bottom:1px solid #e6ede9;box-shadow:0 3px 18px rgba(20,40,30,.035)}
+.usta-header-inner{height:74px;gap:30px}
+.usta-brand{font-size:22px;letter-spacing:-.05em;color:#153c2d}
+.usta-brand-mark{width:40px;height:40px;border-radius:14px;background:#147d59;box-shadow:0 5px 12px #147d5930}
+.usta-desktop-nav button{font-weight:650;color:#52645b;padding:11px 14px}
+.usta-desktop-nav button:hover{background:#edf5f0;color:#116747}
+.usta-primary-button{background:#147d59;color:#fff;border-radius:13px;font-weight:750;box-shadow:0 5px 12px #147d5920}
+.usta-primary-button:hover{background:#0d6043}
+.usta-secondary-button{border-color:#dfe9e3;border-radius:13px}
+#app{padding:32px 0 100px}
+.usta-hero{grid-template-columns:1.35fr .65fr;gap:18px;margin-bottom:32px}
+.usta-hero-panel,.usta-card,.usta-panel{border:1px solid #e5ece8;border-radius:22px;box-shadow:0 5px 22px rgba(25,55,40,.035)}
+.usta-hero-panel{padding:clamp(24px,4vw,48px);background:linear-gradient(135deg,#fff 0%,#f4faf6 100%)}
+.usta-eyebrow{color:#147d59;letter-spacing:.12em}
+.usta-hero h1{font-size:clamp(34px,4.8vw,54px);line-height:1.04;letter-spacing:-.06em;max-width:700px}
+.usta-hero p{color:#697871;line-height:1.65}
+.usta-search{grid-template-columns:1fr auto;margin-top:28px}
+.usta-search input,.usta-field input,.usta-field textarea,.usta-field select{border:1px solid #dfe8e2;border-radius:13px;min-height:50px;background:#fff}
+.usta-subscription{background:linear-gradient(150deg,#153d2e,#0d6245);border-radius:22px;padding:30px;color:#fff}
+.usta-subscription small{color:#c5dfd1}
+.usta-subscription strong{font-size:34px;letter-spacing:-.04em}
+.usta-subscription .usta-primary-button{background:#fff;color:#14583f;box-shadow:none}
+.usta-section-head{margin:30px 0 16px;align-items:center}
+.usta-section-head h2{font-size:25px;letter-spacing:-.04em}
+.usta-section-head p{color:#77857e}
+.usta-category-row{gap:9px;padding:4px 0 10px}
+.usta-category{border:1px solid #e0e9e3;border-radius:13px;background:#fff;min-height:43px;padding:9px 15px;font-weight:650;color:#45564d}
+.usta-category.active{background:#147d59;border-color:#147d59;color:#fff}
+.usta-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.usta-card{border-radius:18px;background:#fff}
+.usta-card:hover{box-shadow:0 15px 32px rgba(20,50,35,.1);transform:translateY(-3px)}
+.usta-card-photo{background:#edf4ef}
+.usta-card-content{padding:18px}
+.usta-card-content h3{font-size:17px;letter-spacing:-.02em}
+.usta-price{color:#147d59}
+.usta-panel{padding:24px}
+.usta-form{gap:16px}
+.usta-field{gap:8px}
+.usta-field label{color:#405249}
+.usta-detail{gap:22px}
+.usta-detail-photo{border-radius:22px;background:#edf4ef}
+.usta-detail-actions a,.usta-detail-actions button{border-radius:13px;font-weight:700}
+.usta-detail-actions a{background:#147d59}
+.usta-drawer{border-radius:24px 0 0 24px;padding:22px}
+.usta-drawer-menu button{border-color:#e4ece7;border-radius:13px;font-weight:650}
+.usta-drawer-menu button:hover{background:#f0f7f2;border-color:#c8dfd1}
+.usta-toast{border-radius:14px;background:#173d2e}
+.usta-payment-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.usta-payment-option{border:1px solid #e1eae4;border-radius:14px;min-height:66px;color:#31463b}
+.usta-payment-option.selected{border:2px solid #147d59;background:#f0f8f3;box-shadow:0 0 0 3px #147d5915}
+.usta-modal-backdrop{background:rgba(11,31,22,.58);backdrop-filter:blur(8px)}
+.usta-auth-card{border-radius:24px!important;padding:26px!important}
+.usta-empty{border:1px dashed #cbd9d0;border-radius:20px;background:#fff}
+@media(max-width:900px){.usta-shell{width:calc(100% - 28px)}.usta-hero{grid-template-columns:1fr}.usta-hero-panel{padding:30px}.usta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+ #app{padding:18px 0 calc(92px + env(safe-area-inset-bottom,0px))}
+ .usta-shell{width:calc(100% - 24px)}
+ .usta-header-inner{height:62px}
+ .usta-hero-panel{padding:24px 19px;border-radius:19px}
+ .usta-hero h1{font-size:35px}
+ .usta-hero p{font-size:15px}
+ .usta-search{grid-template-columns:1fr}
+ .usta-subscription{padding:23px}
+ .usta-section-head h2{font-size:21px}
+ .usta-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .usta-card{border-radius:15px}
+ .usta-card-content{padding:12px}
+ .usta-card-content h3{font-size:14px}
+ .usta-price{font-size:16px}
+ .usta-card-meta{font-size:11px}
+ .usta-form-grid{grid-template-columns:1fr}
+ .usta-payment-grid{grid-template-columns:1fr 1fr}
+ .usta-panel{padding:17px}
+}
+@media(max-width:390px){.usta-grid{grid-template-columns:1fr}}
