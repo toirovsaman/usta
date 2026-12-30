@@ -106,3 +106,13 @@ html.usta-dark .usta-advanced-filters input { background:#0c1726;color:#edf4ff;b
   background:#e54870;color:#fff;font-size:9px;font-weight:850;line-height:1;
 }
 html.usta-dark .usta-nav-badge { border-color:#121d2d;background:#ed5b7d;color:#fff; }
+
+.usta-profile-subscription {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px;border:1px solid rgba(11,132,255,.2);border-radius:17px;
+  background:linear-gradient(135deg,rgba(11,132,255,.08),rgba(11,132,255,.025));
+}
+.usta-profile-subscription p { margin:4px 0 0; }
+.usta-profile-subscription button { flex:0 0 auto; }
+html.usta-dark .usta-profile-subscription { background:rgba(39,150,255,.1);border-color:rgba(39,150,255,.25); }
+@media(max-width:390px) { .usta-profile-subscription { align-items:flex-start;flex-direction:column; } .usta-profile-subscription button { width:100%; } }
