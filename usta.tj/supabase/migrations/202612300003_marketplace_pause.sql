@@ -37,7 +37,7 @@ for select using (
 create or replace function public.protect_listing_server_fields()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
-  if auth.uid() is not null and not public.is_admin() then
+  if auth.uid() is not null and not public.is_admin() and pg_trigger_depth() = 1 then
     if new.status is distinct from old.status
       or new.opening_type is distinct from old.opening_type
       or new.free_until is distinct from old.free_until
