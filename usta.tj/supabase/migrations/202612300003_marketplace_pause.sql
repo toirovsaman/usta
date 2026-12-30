@@ -183,7 +183,12 @@ begin
     ) into paid_entitlement_active;
 
     if not coalesce(paid_entitlement_active, false) then
-      raise exception 'Для следующего объявления требуется оплата 10 сомони или активная подписка';
+      -- Save the draft first; the owner can then pay the weekly publication fee.
+      new.opening_type := 'none';
+      new.free_until := null;
+      new.expires_at := null;
+      new.status := 'pending_payment';
+      return new;
     end if;
     new.opening_type := 'paid';
     new.free_until := now() + interval '7 days';
