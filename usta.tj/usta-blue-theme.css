@@ -94,3 +94,15 @@ html.usta-dark .usta-payment-option { background:#17263a; color:#edf4ff; border-
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
 }
+
+/* Header layout: only theme/language controls on the left, brand on the right. */
+.usta-header-inner { display:flex; align-items:center; justify-content:space-between; }
+.usta-preferences { order:0; margin-left:0; margin-right:auto; }
+.usta-brand { order:1; margin-left:auto; }
+.usta-preference-button {
+  border:0;background:transparent;box-shadow:none;border-radius:12px;
+  padding:8px 10px;color:var(--usta-muted);
+}
+.usta-preference-button:hover { background:rgba(11,132,255,.08);color:var(--usta-accent); }
+html.usta-dark .usta-preference-button { background:transparent;border:0;color:#a4b4ca; }
+html.usta-dark .usta-preference-button:hover { background:rgba(39,150,255,.13);color:#55adff; }
