@@ -96,7 +96,7 @@ acquiring bank.
 
 ## Deploy database and functions
 
-Run both SQL migrations in `supabase/migrations` in chronological order.
+Run all SQL migrations in `supabase/migrations` in chronological order (001 through 004). Migration 004 creates favorites, buyer/seller conversations, realtime messages and the public listing-photos bucket with per-user upload policies.
 
 Deploy:
 
@@ -122,3 +122,23 @@ Auction bids are accepted only for a user's own listing. A bid can become `paid`
 only from a confirmed payment order. Settlement requires the auction end time
 and is performed server-side. Win/loss/refund policy must be confirmed by USTA
 and the acquiring bank before opening an auction to real users.
+
+
+## Marketplace features added
+
+- Bottom navigation: Home, Favorites, Add listing, Messages, My listings, Profile.
+- Favorites are stored per authenticated user in `public.favorites`.
+- Buyer/seller chats are stored in `public.conversations` and `public.conversation_messages`; RLS restricts every thread to its two participants.
+- Message inserts are broadcast through Supabase Realtime after migration 004 adds the messages table to the realtime publication.
+- Listing photos upload to the `listing-photos` Storage bucket. Each authenticated user may upload only to their own UUID folder.
+- Owners can edit, pause, resume and delete their own listings. Buyers can start a conversation from a listing detail page.
+- Marketplace filters include category, city/area and price range.
+- The frontend uses a unified blue design system and includes a PWA manifest, app icon and offline shell cache.
+
+## Required production setup
+
+The repository intentionally contains an empty `config.js` template. A real deployment requires the two GitHub Actions secrets above. After adding them, push a commit under `usta.tj/` or re-run the Pages workflow.
+
+Database migrations are committed but are not automatically applied to a Supabase project. Execute migrations 001–004 in Supabase SQL Editor before testing account creation, listings, favorites, chats and image uploads.
+
+The payment Edge Functions are present, but live payment acceptance requires official credentials and exact merchant configuration from the selected banks/acquirers. Until those secrets and webhook URLs are configured, payment requests must remain pending/unavailable; never mark a payment as completed from the browser.
