@@ -43,6 +43,7 @@
   let maxPriceFilter = '';
   let currentListing = null;
   let listings = [];
+  let databaseReady = false;
   let subscriptions = null;
   let favoriteIds = new Set();
   let currentConversationId = null;
@@ -67,6 +68,7 @@
   }
 
   async function loadListings() {
+    databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
     listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
     favoriteIds = new Set();
     const auth = window.USTA_AUTH;
@@ -296,7 +298,8 @@
       el('button', {
         type: 'button',
         className: 'usta-primary-button',
-        textContent: 'Выбрать подписку',
+        textContent: databaseReady ? 'Выбрать подписку' : 'Скоро запуск',
+        disabled: !databaseReady,
         onclick: () => openPayment('subscription')
       })
     );
@@ -349,7 +352,7 @@
           el('button',{type:'button',className:'usta-primary-button',textContent:'TOP-100',onclick:()=>{route='top';render();}}))),
       filters,
       advancedFilters,
-      el('section',{className:'usta-grid'},...(results.length?results.map(listingCard):[emptyState('Объявлений пока нет','Опубликуйте первое объявление в этом разделе.')]))
+      el('section',{className:'usta-grid'},...(results.length?results.map(listingCard):[emptyState(databaseReady?'Объявлений пока нет':'Подключение базы данных не завершено',databaseReady?'Опубликуйте первое объявление в этом разделе.':'Для настоящих объявлений, аккаунтов, избранного и чатов необходимо подключить Supabase.')]))
     );
   }
 
