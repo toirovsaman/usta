@@ -517,24 +517,16 @@
     }
     const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
     if (signedInUserId && item.user_id === signedInUserId) {
-      info.append(el('div', { className: 'usta-detail-actions' },
-        el('button', {
-          type: 'button',
-          textContent: 'Продлить / открыть публикацию',
-          onclick: () => openPayment('listing', item)
-        }),
-        el('button', {
-          type: 'button',
-          textContent: 'Удалить объявление',
-          onclick: async () => {
-            if (!confirm('Удалить объявление?')) return;
-            await window.USTA_AUTH.deleteListing(item.id);
-            await loadListings();
-            route = 'home';
-            render();
-          }
-        })
-      ));
+      const ownerActions = el('div', { className: 'usta-detail-actions' });
+      if (item.status !== 'pending_payment') {
+        ownerActions.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Продлить / открыть публикацию',onclick:()=>openPayment('listing',item)}));
+      }
+      ownerActions.append(el('button',{type:'button',textContent:'Удалить объявление',onclick:async()=>{
+        if(!confirm('Удалить объявление?')) return;
+        try { await window.USTA_AUTH.deleteListing(item.id); await loadListings(); route='mine'; render(); }
+        catch(error) { toast(error.message || 'Не удалось удалить объявление.'); }
+      }}));
+      info.append(ownerActions);
     }
     if (signedInUserId && item.user_id !== signedInUserId) {
       info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
