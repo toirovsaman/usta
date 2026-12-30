@@ -495,8 +495,11 @@
 
   async function render() {
     await loadListings();
-    if (route === 'home') renderHome();
-    else if (route === 'needs') renderNeeds();
+    if (route === 'materials') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
+    else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
+    else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
+    else if (route === 'home') renderHome();
+    else if (route === 'mine') renderMine();
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
     else if (route === 'listing' && currentListing) openListing(currentListing);
