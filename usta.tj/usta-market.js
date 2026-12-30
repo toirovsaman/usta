@@ -266,6 +266,10 @@
       el('p', { className:'usta-muted', textContent:item.listing_mode==='rent'?'Аренда · '+({hour:'за час',day:'за день',week:'за неделю',month:'за месяц'}[item.rental_period]||'период'):(item.section==='services'?'Услуга':'Продажа') }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
+    if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
+      info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
+      info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
+    }
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
       info.append(el('div', { className: 'usta-detail-actions' },
