@@ -1,0 +1,224 @@
+/* USTA visual refresh — presentation only. Existing markup and application logic remain unchanged. */
+:root {
+  --usta-bg: #f5f5f0;
+  --usta-surface: #ffffff;
+  --usta-ink: #18231e;
+  --usta-muted: #727d76;
+  --usta-line: #e8ebe5;
+  --usta-accent: #28664f;
+  --usta-accent-dark: #1d503d;
+  --usta-success: #287653;
+  --usta-danger: #b42318;
+  --usta-radius: 18px;
+  --usta-shadow: 0 16px 42px rgba(27, 43, 34, .08);
+  --solid: #fff;
+  --edge: #e8ebe5;
+  --tx: #18231e;
+  --mu: #727d76;
+  --ac: #28664f;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--usta-bg);
+  color: var(--usta-ink);
+  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  letter-spacing: -.01em;
+}
+button, input, textarea, select { font-family: inherit; }
+button { transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.usta-shell { width: min(1240px, calc(100% - 48px)); }
+.usta-header {
+  background: rgba(250, 250, 247, .92);
+  border-bottom: 1px solid rgba(32, 54, 42, .08);
+  box-shadow: 0 4px 24px rgba(24, 35, 30, .025);
+}
+.usta-header-inner { min-height: 78px; gap: 34px; }
+.usta-brand { font-size: 21px; letter-spacing: -.045em; }
+.usta-brand-mark {
+  width: 40px; height: 40px; border-radius: 13px;
+  background: var(--usta-accent); box-shadow: 0 5px 12px rgba(40, 102, 79, .18);
+}
+.usta-desktop-nav { gap: 5px; }
+.usta-desktop-nav button, .usta-text-button {
+  color: #4d5a52; font-size: 14px; font-weight: 650;
+  border-radius: 11px; padding: 11px 14px;
+}
+.usta-desktop-nav button:hover, .usta-text-button:hover { background: #eaf0eb; color: var(--usta-accent-dark); }
+.usta-primary-button, .usta-secondary-button {
+  min-height: 46px; padding: 11px 17px; border-radius: 12px;
+  font-size: 14px; font-weight: 700;
+}
+.usta-primary-button {
+  background: var(--usta-accent); color: #fff;
+  box-shadow: 0 5px 14px rgba(40, 102, 79, .14);
+}
+.usta-primary-button:hover { background: var(--usta-accent-dark); transform: translateY(-1px); }
+.usta-secondary-button { background: #fff; border-color: #dfe6df; color: #34443a; }
+.usta-secondary-button:hover { background: #f0f4ef; border-color: #cbd8cd; }
+#app { padding: 38px 0 96px; }
+.usta-hero { gap: 18px; margin-bottom: 34px; }
+.usta-hero-panel, .usta-card, .usta-panel {
+  border: 1px solid rgba(32, 54, 42, .07);
+  border-radius: 22px;
+  box-shadow: 0 7px 26px rgba(24, 35, 30, .035);
+}
+.usta-hero-panel {
+  padding: clamp(28px, 4vw, 48px);
+  background: #fff;
+}
+.usta-eyebrow {
+  color: var(--usta-accent); font-size: 11px;
+  letter-spacing: .14em; font-weight: 800;
+}
+.usta-hero h1 {
+  max-width: 640px; margin: 15px 0 14px;
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.02; letter-spacing: -.065em; font-weight: 780;
+}
+.usta-hero p { color: #69766e; font-size: 16px; line-height: 1.7; }
+.usta-search { gap: 10px; margin-top: 28px; }
+.usta-search input, .usta-field input, .usta-field textarea, .usta-field select {
+  min-height: 52px; border: 1px solid #e2e8e1;
+  border-radius: 12px; background: #fafbf9; padding: 13px 15px;
+}
+.usta-search input:focus, .usta-field input:focus, .usta-field textarea:focus, .usta-field select:focus {
+  border-color: #80a895; box-shadow: 0 0 0 4px rgba(40, 102, 79, .09); background: #fff;
+}
+.usta-subscription {
+  padding: 30px; border-radius: 22px;
+  background: #203d30; color: #fff;
+  box-shadow: 0 12px 28px rgba(32, 61, 48, .13);
+}
+.usta-subscription small { color: #c3d4c9; font-size: 12px; letter-spacing: .06em; }
+.usta-subscription strong { font-size: 34px; letter-spacing: -.05em; }
+.usta-subscription .usta-primary-button {
+  background: #f1f4ec; color: #203d30; box-shadow: none;
+}
+.usta-subscription .usta-primary-button:hover { background: #fff; }
+.usta-section-head { margin: 34px 0 16px; }
+.usta-section-head h2 { font-size: 23px; font-weight: 760; letter-spacing: -.045em; }
+.usta-section-head p { color: #7b857e; font-size: 13px; }
+.usta-category-row { gap: 9px; padding: 2px 0 8px; }
+.usta-category {
+  min-height: 41px; padding: 9px 15px;
+  border: 1px solid #e3e9e2; background: #fff;
+  color: #536158; font-size: 13px; font-weight: 650;
+  border-radius: 999px;
+}
+.usta-category:hover { border-color: #b8cdbd; background: #f1f5f0; }
+.usta-category.active { background: #203d30; border-color: #203d30; color: #fff; }
+.usta-grid { gap: 18px; }
+.usta-card {
+  border-radius: 18px; background: #fff;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.usta-card:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(24, 35, 30, .10); }
+.usta-card-photo { background: #edf1eb; color: #7d8a80; }
+.usta-card-photo img { transition: transform .45s ease; }
+.usta-card:hover .usta-card-photo img { transform: scale(1.035); }
+.usta-card-content { padding: 18px; }
+.usta-card-content h3 { font-size: 16px; font-weight: 720; letter-spacing: -.025em; }
+.usta-card-meta { color: #849087; font-size: 12px; }
+.usta-price { color: #245b45; font-size: 18px; letter-spacing: -.035em; }
+.usta-empty {
+  border: 1px dashed #cbd8cd; border-radius: 20px;
+  background: rgba(255,255,255,.72); color: #7b857e;
+}
+.usta-empty strong { color: #24352b; }
+.usta-panel { padding: 22px; }
+.usta-form { gap: 16px; }
+.usta-field { gap: 8px; }
+.usta-field label { color: #435248; font-size: 13px; }
+.usta-field textarea { min-height: 130px; }
+.usta-detail { gap: 24px; }
+.usta-detail-photo { border-radius: 20px; background: #edf1eb; }
+.usta-detail-actions { gap: 10px; }
+.usta-detail-actions a, .usta-detail-actions button { min-height: 48px; border-radius: 12px; font-weight: 700; }
+.usta-drawer {
+  background: #fbfcf9; box-shadow: -20px 0 60px rgba(24,35,30,.15);
+  padding: 22px;
+}
+.usta-icon-button { border-color: #e3e9e2; color: #405047; }
+.usta-drawer-menu { gap: 7px; }
+.usta-drawer-menu button {
+  border: 1px solid transparent; background: transparent;
+  color: #35463b; border-radius: 11px; font-weight: 650;
+}
+.usta-drawer-menu button:hover { background: #edf3ed; border-color: #e2eae1; }
+.usta-drawer-profile { background: #edf3ed; border-radius: 14px; }
+.usta-shade { background: rgba(16, 30, 22, .42); backdrop-filter: blur(2px); }
+.usta-toast { border-radius: 13px; background: #203d30; box-shadow: 0 12px 30px rgba(0,0,0,.15); }
+.usta-top-row { border-color: #e9ede7; padding: 15px 0; }
+.usta-position { border-radius: 13px; background: #eaf1eb; color: #28664f; }
+.usta-payment-grid { gap: 10px; }
+.usta-payment-option {
+  border-color: #e3e9e2; border-radius: 13px;
+  background: #fff; color: #435248;
+}
+.usta-payment-option:hover { background: #f2f6f1; }
+.usta-payment-option.selected { border-color: #78a58c; box-shadow: 0 0 0 3px rgba(40,102,79,.10); color: #245b45; }
+.usta-modal-backdrop { background: rgba(14, 28, 20, .55); backdrop-filter: blur(8px); }
+.usta-auth-card, .usta-admin-card, .usta-cookie-card, .usta-policy-card {
+  border: 1px solid #e5ebe4; border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(15, 31, 21, .20);
+}
+.usta-tabs { gap: 7px; }
+.usta-tabs button { min-height: 42px; border-radius: 11px; background: #f5f7f3; color: #536158; }
+.usta-tabs button.on { background: #28664f; color: #fff; }
+.usta-auth-card input, .usta-admin-card input, .usta-admin-card select, .usta-policy-card input {
+  border-radius: 10px; border: 1px solid #e2e8e1; padding: 11px 12px;
+}
+.usta-google { border-radius: 11px !important; }
+.usta-full { border-radius: 11px !important; }
+.usta-link { color: #28664f; }
+.usta-table th, .usta-table td { border-color: #e8ede7; padding: 11px 10px; }
+.usta-cookie-card { background: #fff; }
+.usta-cookie-row { border-color: #edf0eb; }
+@media (max-width: 900px) {
+  .usta-shell { width: calc(100% - 32px); }
+  .usta-header-inner { height: 70px; gap: 14px; }
+  .usta-header-actions .usta-secondary-button { display: inline-flex; align-items: center; }
+  .usta-header-actions { gap: 7px; }
+  .usta-hero { grid-template-columns: 1fr; }
+  .usta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  #app { padding-top: 20px; }
+  .usta-shell { width: calc(100% - 28px); }
+  .usta-header-inner { height: 64px; }
+  .usta-brand > span:last-child { display: inline; font-size: 18px; }
+  .usta-brand-mark { width: 35px; height: 35px; }
+  .usta-header-actions { margin-left: auto; }
+  .usta-header-actions .usta-secondary-button {
+    display: inline-flex; min-height: 40px; padding: 8px 11px;
+    font-size: 13px; background: #fff;
+  }
+  .usta-header-actions .usta-primary-button {
+    width: auto; min-width: 42px; height: 40px; min-height: 40px;
+    overflow: visible; color: #fff; padding: 8px 12px;
+  }
+  .usta-header-actions .usta-primary-button::after { content: none; }
+  .usta-hero-panel { padding: 26px 21px; }
+  .usta-hero h1 { font-size: clamp(34px, 9vw, 42px); }
+  .usta-hero p { font-size: 14px; }
+  .usta-search { grid-template-columns: 1fr; }
+  .usta-search .usta-primary-button { width: 100%; }
+  .usta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .usta-card { border-radius: 14px; }
+  .usta-card-content { padding: 12px; }
+  .usta-card-content h3 { font-size: 14px; }
+  .usta-card-meta { flex-wrap: wrap; font-size: 11px; }
+  .usta-price { font-size: 15px; }
+  .usta-section-head { margin: 27px 0 13px; }
+  .usta-section-head h2 { font-size: 20px; }
+  .usta-detail { grid-template-columns: 1fr; }
+  .usta-form-grid { grid-template-columns: 1fr; }
+  .usta-payment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usta-admin-tools, .usta-cookie-actions { grid-template-columns: 1fr; }
+  .usta-auth-card, .usta-admin-card, .usta-cookie-card, .usta-policy-card { padding: 18px; border-radius: 18px; }
+}
+@media (max-width: 380px) {
+  .usta-brand > span:last-child { font-size: 16px; }
+  .usta-header-actions .usta-secondary-button { padding-inline: 9px; }
+  .usta-header-actions .usta-primary-button { min-width: 38px; padding-inline: 9px; }
+}
