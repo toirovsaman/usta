@@ -37,6 +37,9 @@
   let category = 'all';
   let selectedSection = 'all';
   let search = '';
+  let cityFilter = '';
+  let minPriceFilter = '';
+  let maxPriceFilter = '';
   let currentListing = null;
   let listings = [];
   let subscriptions = null;
@@ -217,7 +220,10 @@
       (selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
       (category === 'all' || item.cat === category) &&
       !item.is_paused &&
-      (!query || [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query))
+      (!query || [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query)) &&
+      (!cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
+      (!minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
+      (!maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
   }
 
@@ -316,6 +322,19 @@
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();}; filters.append(b);
     });
+    const advancedFilters = el('form',{className:'usta-advanced-filters'});
+    const city = el('input',{type:'search',placeholder:'Город или район',value:cityFilter});
+    const minPrice = el('input',{type:'number',min:'0',placeholder:'Цена от',value:minPriceFilter});
+    const maxPrice = el('input',{type:'number',min:'0',placeholder:'Цена до',value:maxPriceFilter});
+    const applyFilters = el('button',{type:'submit',className:'usta-primary-button',textContent:'Фильтровать'});
+    advancedFilters.onsubmit = event => {
+      event.preventDefault();
+      cityFilter = city.value.trim();
+      minPriceFilter = minPrice.value.trim();
+      maxPriceFilter = maxPrice.value.trim();
+      render();
+    };
+    advancedFilters.append(city,minPrice,maxPrice,applyFilters);
     const results = filteredListings('offer');
     app().replaceChildren(
       panel,
@@ -328,6 +347,7 @@
           el('button',{type:'button',className:'usta-secondary-button',textContent:'Все направления',onclick:()=>{selectedSection='all';category='all';render();}}),
           el('button',{type:'button',className:'usta-primary-button',textContent:'TOP-100',onclick:()=>{route='top';render();}}))),
       filters,
+      advancedFilters,
       el('section',{className:'usta-grid'},...(results.length?results.map(listingCard):[emptyState('Объявлений пока нет','Опубликуйте первое объявление в этом разделе.')]))
     );
   }
