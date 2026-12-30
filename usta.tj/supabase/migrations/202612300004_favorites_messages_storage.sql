@@ -156,3 +156,13 @@ for delete to authenticated using (
   bucket_id = 'listing-photos'
   and (storage.foldername(name))[1] = auth.uid()::text
 );
+
+
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.conversation_messages;
+  exception when duplicate_object then null;
+  end;
+end;
+$$;
