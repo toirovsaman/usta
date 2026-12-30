@@ -73,10 +73,18 @@ begin
   update public.listings
   set is_paused = true,
       paused_at = now(),
-      paused_remaining_seconds = greatest(0, floor(extract(epoch from (expires_at - now())))::bigint)
+      -- Subscription time keeps running during a pause. Only free/weekly
+      -- listing time is preserved and resumed later.
+      paused_remaining_seconds = case
+        when opening_type = 'subscription' then null
+        else greatest(0, floor(extract(epoch from (expires_at - now())))::bigint)
+      end
   where id = p_listing_id;
   return query
-    select greatest(0, floor(extract(epoch from (v_listing.expires_at - now())))::bigint), true;
+    select case when v_listing.opening_type = 'subscription'
+      then greatest(0, floor(extract(epoch from (v_listing.expires_at - now())))::bigint)
+      else greatest(0, floor(extract(epoch from (v_listing.expires_at - now())))::bigint)
+    end, true;
 end;
 $$;
 
@@ -95,6 +103,17 @@ begin
   if not found then raise exception 'Объявление не найдено'; end if;
   if not v_listing.is_paused then
     return query select greatest(0, floor(extract(epoch from (v_listing.expires_at - now())))::bigint), false, v_listing.expires_at;
+    return;
+  end if;
+  if v_listing.opening_type = 'subscription' then
+    if v_listing.expires_at is null or v_listing.expires_at <= now() then
+      raise exception 'Подписка закончилась. Продлите подписку, чтобы возобновить объявление';
+    end if;
+    v_new_expiry := v_listing.expires_at; -- subscription calendar is never paused
+    update public.listings
+    set is_paused = false, paused_at = null, paused_remaining_seconds = null
+    where id = p_listing_id;
+    return query select greatest(0, floor(extract(epoch from (v_new_expiry - now())))::bigint), false, v_new_expiry;
     return;
   end if;
   if coalesce(v_listing.paused_remaining_seconds,0) <= 0 then
