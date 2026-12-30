@@ -79,3 +79,20 @@ test('blue design system and installable app shell are present', async () => {
   assert.match(manifest, /"display": "standalone"/);
   assert.match(serviceWorker, /addEventListener\("fetch"/);
 });
+
+
+test('users can edit their own listings and filter the marketplace', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /function listingForm\(existing = null\)/);
+  assert.match(market, /\.update\(payload\)\.eq\('id',existing\.id\)/);
+  assert.match(market, /cityFilter/);
+  assert.match(market, /minPriceFilter/);
+  assert.match(market, /maxPriceFilter/);
+});
+
+test('chat messages are enabled for Supabase realtime', async () => {
+  const sql = await readFile(new URL('supabase/migrations/202612300004_favorites_messages_storage.sql', root), 'utf8');
+  assert.match(sql, /alter publication supabase_realtime add table public\.conversation_messages/);
+  assert.match(sql, /revoke update on public\.conversation_messages from authenticated/);
+  assert.match(sql, /grant update\(read_at\) on public\.conversation_messages to authenticated/);
+});
