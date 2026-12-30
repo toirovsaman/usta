@@ -589,6 +589,27 @@
   }
 
   document.addEventListener('click', event => {
+    const bottomRouteButton = event.target.closest('[data-bottom-route]');
+    if (bottomRouteButton) {
+      route = bottomRouteButton.dataset.bottomRoute;
+      if (route === 'home') { selectedSection = 'all'; category = 'all'; search = ''; }
+      render();
+      return;
+    }
+    if (event.target.closest('[data-bottom-profile]')) {
+      if (!window.USTA_AUTH || !window.USTA_AUTH.session) window.USTA_AUTH && window.USTA_AUTH.showAuthModal();
+      else openDrawer();
+      return;
+    }
+    if (event.target.closest('[data-toggle-theme]')) {
+      const dark = document.documentElement.classList.toggle('usta-dark');
+      try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
+      return;
+    }
+    if (event.target.closest('[data-open-language]')) {
+      toast('Переключение языка появится после подключения полного перевода.');
+      return;
+    }
     const routeButton = event.target.closest('[data-route]');
     if (routeButton) {
       route = routeButton.dataset.route;
