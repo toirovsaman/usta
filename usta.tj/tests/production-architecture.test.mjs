@@ -44,3 +44,38 @@ test('auction settlement is ranked independently per position', async () => {
   assert.match(sql, /for v_position in 1\.\.v_event\.max_positions/);
   assert.match(sql, /b\.position=v_position/);
 });
+
+
+test('favorites and messaging schema is protected by participant RLS', async () => {
+  const sql = await readFile(new URL('supabase/migrations/202612300004_favorites_messages_storage.sql', root), 'utf8');
+  for (const table of ['favorites','conversations','conversation_messages']) {
+    assert.match(sql, new RegExp(`create table if not exists public\\.${table}`));
+  }
+  assert.match(sql, /favorites_owner_read/);
+  assert.match(sql, /conversation_messages_participant_read/);
+  assert.match(sql, /conversation_messages_participant_insert/);
+  assert.match(sql, /get_or_create_conversation/);
+  assert.match(sql, /sender_id = auth\.uid\(\)/);
+});
+
+test('marketplace UI wires favorites, buyer-seller chat and image storage', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const html = await readFile(new URL('index_(1).html', root), 'utf8');
+  assert.match(html, /data-bottom-route="favorites"/);
+  assert.match(html, /data-bottom-route="messages"/);
+  assert.match(market, /function toggleFavorite/);
+  assert.match(market, /function renderMessages/);
+  assert.match(market, /get_or_create_conversation/);
+  assert.match(market, /uploadListingPhoto/);
+});
+
+test('blue design system and installable app shell are present', async () => {
+  const html = await readFile(new URL('index_(1).html', root), 'utf8');
+  const theme = await readFile(new URL('usta-blue-theme.css', root), 'utf8');
+  const manifest = await readFile(new URL('manifest.webmanifest', root), 'utf8');
+  const serviceWorker = await readFile(new URL('sw.js', root), 'utf8');
+  assert.match(html, /usta-blue-theme\.css/);
+  assert.match(theme, /--usta-accent:#0b84ff/);
+  assert.match(manifest, /"display": "standalone"/);
+  assert.match(serviceWorker, /addEventListener\("fetch"/);
+});
