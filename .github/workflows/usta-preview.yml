@@ -1,0 +1,60 @@
+name: USTA pull request preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "usta.tj/**"
+      - ".github/workflows/usta-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: usta-pages-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    # Only deploy previews for PRs created inside this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout proposed USTA version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Prepare preview folder
+        run: |
+          mkdir -p site/previews/pr-${{ github.event.pull_request.number }}
+          cp -a usta.tj/. site/previews/pr-${{ github.event.pull_request.number }}/
+          cp "usta.tj/index_(1).html" site/previews/pr-${{ github.event.pull_request.number }}/index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publish preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Add preview link to pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}previews/pr-${{ github.event.pull_request.number }}/
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "📱 **USTA preview:** $PREVIEW_URL
+
+          This is a visual preview of the pull request. Authentication, Supabase data and payments may not work in preview because deployment config contains empty Supabase placeholders."
