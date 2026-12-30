@@ -24,7 +24,8 @@
   const categorySets = {
     materials: materialCategories,
     services: serviceCategories,
-    goods: goodsCategories
+    goods: goodsCategories,
+    catalog: [...materialCategories, ...goodsCategories]
   };
   const sectionNames = {
     materials: 'Стройматериалы',
@@ -168,7 +169,8 @@
     const head = el('div', { className:'usta-section-head' },
       el('div', {}, el('h2', { textContent:'Что вы ищете?' }), el('p', { textContent:'Выберите направление на USTA' })));
     const filters = el('div', { className:'usta-category-row' });
-    [['all','Все'],...(categorySets[selectedSection] || serviceCategories)].forEach(([key,label]) => {
+    const visibleCategories = selectedSection === 'all' ? [] : (categorySets[selectedSection] || []);
+    [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();}; filters.append(b);
     });
@@ -513,6 +515,16 @@
       wrap.append(card);
     });
     app().replaceChildren(el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:'Мои объявления'}))),...(mine.length?[wrap]:[emptyState('Объявлений пока нет','Создайте первое объявление.')]));
+  }
+
+  function updateBottomNav() {
+    const activeRoute = route === 'listing' ? 'home' : route;
+    document.querySelectorAll('[data-bottom-route]').forEach(button => {
+      const isActive = button.dataset.bottomRoute === activeRoute;
+      button.classList.toggle('is-active', isActive);
+      if (isActive) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
   }
 
   async function render() {
