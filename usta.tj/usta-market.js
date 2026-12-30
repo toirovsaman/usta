@@ -359,11 +359,10 @@
     renderHome();
   }
 
-  function listingForm() {
-    if (!window.USTA_AUTH || !window.USTA_AUTH.session) {
-      window.USTA_AUTH && window.USTA_AUTH.showAuthModal();
-      return;
-    }
+  function listingForm(existing = null) {
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
+    if (existing && existing.user_id !== auth.session.user.id) { toast('Редактировать можно только своё объявление.'); return; }
     const panel = el('section', { className:'usta-panel usta-form' });
     const section = el('select');
     [['materials','Стройматериалы'],['services','Мастер / Услуга'],['goods','Товары и аренда']].forEach(([v,l])=>section.append(el('option',{value:v,textContent:l})));
@@ -371,7 +370,7 @@
     const cat = el('select');
     const customCat = el('input',{type:'text',placeholder:'Если нет в списке — укажите свою категорию'});
     const subcategory = el('input',{type:'text',placeholder:'Название товара, материала или специализация'});
-    const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления'});
+    const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления',required:true});
     const desc = el('textarea',{maxLength:1000,placeholder:'Описание'});
     const price = el('input',{type:'number',min:'0',step:'1',placeholder:'Цена в сомони'});
     const rentalPeriod = el('select');
@@ -379,7 +378,7 @@
     const village = el('input',{type:'text',maxLength:80,placeholder:'Город или район'});
     const name = el('input',{type:'text',maxLength:80,placeholder:'Имя'});
     const phone = el('input',{type:'tel',maxLength:20,placeholder:'Телефон'});
-    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',required:true});
+    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
     const error = el('p',{className:'usta-error'});
     function field(label,control){return el('div',{className:'usta-field'},el('label',{textContent:label}),control);}
     function refreshOptions(){
@@ -387,43 +386,70 @@
       cat.replaceChildren(...set.map(([v,l])=>el('option',{value:v,textContent:l})),el('option',{value:'__custom__',textContent:'Другая категория'}));
       mode.replaceChildren();
       if(section.value==='services') mode.append(el('option',{value:'service',textContent:'Предоставляю услугу'}));
-      else {
-        mode.append(el('option',{value:'sale',textContent:'Продажа'}),el('option',{value:'rent',textContent:'Аренда'}));
-      }
-      rentalPeriod.parentElement && (rentalPeriod.parentElement.hidden=mode.value!=='rent');
+      else mode.append(el('option',{value:'sale',textContent:'Продажа'}),el('option',{value:'rent',textContent:'Аренда'}));
       rentalPeriod.hidden=mode.value!=='rent';
     }
     section.onchange=refreshOptions;
     mode.onchange=()=>{rentalPeriod.hidden=mode.value!=='rent';};
     cat.onchange=()=>{customCat.hidden=cat.value!=='__custom__';};
-    refreshOptions(); customCat.hidden=true; rentalPeriod.hidden=true;
-    const submit=el('button',{type:'button',className:'usta-primary-button',textContent:'Опубликовать объявление'});
+    refreshOptions();
+    if(existing){
+      section.value=existing.section||'services'; refreshOptions();
+      mode.value=existing.listing_mode||'service';
+      subcategory.value=existing.subcategory||'';
+      title.value=existing.title||''; desc.value=existing.desc||'';
+      price.value=existing.price||''; village.value=existing.village||'';
+      name.value=existing.name||''; phone.value=existing.phone||'';
+      rentalPeriod.value=existing.rental_period||'day';
+      if([...cat.options].some(option=>option.value===existing.cat)) cat.value=existing.cat;
+      else {cat.value='__custom__';customCat.value=existing.cat||'';}
+      customCat.hidden=cat.value!=='__custom__';
+      rentalPeriod.hidden=mode.value!=='rent';
+    } else { customCat.hidden=true; rentalPeriod.hidden=true; }
+    const submit=el('button',{type:'button',className:'usta-primary-button',textContent:existing?'Сохранить изменения':'Опубликовать объявление'});
     submit.onclick=async()=>{
       const digits=phone.value.replace(/\D/g,'');
       if(!title.value.trim()||digits.length<9||digits.length>15){error.textContent='Укажите название и корректный телефон.';return;}
-      if(!photoFile.files[0]){error.textContent='Добавьте хотя бы одну фотографию.';return;}
+      if(!existing&&!photoFile.files[0]){error.textContent='Добавьте хотя бы одну фотографию.';return;}
       if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';return;}
+      if(mode.value==='rent'&&!rentalPeriod.value){error.textContent='Выберите период аренды.';return;}
       submit.disabled=true;error.textContent='';
       try{
-        const photo=await uploadListingPhoto(photoFile.files[0]);
-        const saved=await window.USTA_AUTH.saveListing({
+        const photo=photoFile.files[0]?await uploadListingPhoto(photoFile.files[0]):(existing?existing.photo:null);
+        const payload={
           kind:'offer',section:section.value,listing_mode:mode.value,
           cat:cat.value==='__custom__'?customCat.value.trim():cat.value,
-          subcategory:subcategory.value.trim(),title:title.value.trim(),desc:desc.value.trim(),
-          price:price.value,village:village.value.trim(),name:name.value.trim(),phone:phone.value.trim(),
-          photo,rental_period:mode.value==='rent'?rentalPeriod.value:null
-        });
-        toast('Объявление опубликовано');await loadListings();openListing(saved);
-      }catch(err){error.textContent=err.message||'Не удалось опубликовать объявление.';}
+          subcategory:subcategory.value.trim(),title:title.value.trim(),description:desc.value.trim()||null,
+          price:price.value?Number(price.value):null,village:village.value.trim(),name:name.value.trim(),
+          phone:phone.value.trim(),photo_url:photo,rental_period:mode.value==='rent'?rentalPeriod.value:null
+        };
+        let saved;
+        if(existing){
+          const {data,error:updateError}=await auth.client.from('listings').update(payload).eq('id',existing.id).eq('user_id',auth.session.user.id).select().single();
+          if(updateError) throw updateError;
+          saved=auth.client && data ? {
+            ...existing,cat:data.cat,title:data.title,desc:data.description,price:data.price?String(data.price):'',
+            village:data.village,name:data.name,phone:data.phone,photo:data.photo_url,section:data.section,
+            listing_mode:data.listing_mode,subcategory:data.subcategory,rental_period:data.rental_period
+          } : existing;
+          toast('Изменения сохранены');
+        } else {
+          saved=await auth.saveListing({...payload,desc:payload.description,photo});
+          toast('Объявление создано');
+        }
+        await loadListings(); openListing(saved);
+      }catch(err){error.textContent=err.message||'Не удалось сохранить объявление.';}
       finally{submit.disabled=false;}
     };
     panel.append(
-      el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:'Новое объявление'}),el('p',{textContent:'Выберите направление, категорию и добавьте фото.'}))),
+      el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:existing?'Редактировать объявление':'Новое объявление'}),el('p',{textContent:existing?'Измените данные и сохраните публикацию.':'Выберите направление, категорию и добавьте фото.'}))),
       field('Направление',section),field('Тип публикации',mode),field('Категория',cat),field('Своя категория',customCat),
       field('Название / уточнение',subcategory),field('Заголовок объявления',title),field('Описание',desc),
       el('div',{className:'usta-form-grid'},field('Цена, TJS',price),field('Период аренды',rentalPeriod)),
       el('div',{className:'usta-form-grid'},field('Город или район',village),field('Имя',name)),
-      field('Телефон',phone),field('Фотография (обязательно)',photoFile),error,submit
+      field('Телефон',phone),field(existing?'Заменить фотографию (необязательно)':'Фотография (обязательно)',photoFile),
+      existing&&existing.photo?el('p',{className:'usta-muted',textContent:'Текущая фотография сохранится, если новую не выбрать.'}):null,
+      error,submit
     );
     app().replaceChildren(panel);
   }
@@ -682,6 +708,7 @@
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
       card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.')}));
+      card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Редактировать',onclick:()=>{route='form';listingForm(item);updateBottomNav();}}));
       card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:item.is_paused?'Возобновить':'Пауза',disabled:item.status!=='active'&&!item.is_paused,onclick:async()=>{
         try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await render();}
         catch(e){toast(e.message||'Не удалось изменить статус');}
