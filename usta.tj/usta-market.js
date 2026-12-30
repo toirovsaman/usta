@@ -129,7 +129,7 @@
     if (!conversationId) {
       app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загрузка сообщений…'}));
       const { data, error } = await client.from('conversations')
-        .select('id,listing_id,buyer_id,seller_id,updated_at,listing:listings(title,photo_url)')
+        .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
         .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId)
         .order('updated_at',{ascending:false});
       if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
@@ -137,7 +137,7 @@
       const list = el('section',{className:'usta-conversation-list'});
       rows.forEach(conversation => {
         const isBuyer = conversation.buyer_id === userId;
-        const title = conversation.listing && conversation.listing.title || 'Объявление';
+        const title = conversation.listing_title || 'Объявление';
         list.append(el('button',{type:'button',className:'usta-conversation-card',onclick:()=>{currentConversationId=conversation.id;renderMessages(conversation.id);}},
           el('span',{className:'usta-conversation-avatar',textContent:isBuyer?'П':'С'}),
           el('span',{className:'usta-conversation-copy'},
@@ -153,7 +153,7 @@
     }
 
     const { data: conversation, error: conversationError } = await client.from('conversations')
-      .select('id,listing_id,buyer_id,seller_id,listing:listings(title)')
+      .select('id,listing_id,buyer_id,seller_id,listing_title')
       .eq('id',conversationId).maybeSingle();
     if (conversationError || !conversation) { app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.')); return; }
     const { data: messages, error } = await client.from('conversation_messages')
@@ -186,7 +186,7 @@
     };
     composer.append(input,send);
     app().replaceChildren(
-      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:conversation.listing&&conversation.listing.title||'Переписка'}),el('p',{className:'usta-muted',textContent:'Сообщения по объявлению'}))),
+      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:conversation.listing_title||'Переписка'}),el('p',{className:'usta-muted',textContent:'Сообщения по объявлению'}))),
       thread,composer
     );
     thread.scrollTop = thread.scrollHeight;
@@ -373,7 +373,7 @@
       if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';return;}
       submit.disabled=true;error.textContent='';
       try{
-        const photo=await readImage(photoFile.files[0]);
+        const photo=await uploadListingPhoto(photoFile.files[0]);
         const saved=await window.USTA_AUTH.saveListing({
           kind:'offer',section:section.value,listing_mode:mode.value,
           cat:cat.value==='__custom__'?customCat.value.trim():cat.value,
@@ -396,13 +396,18 @@
     app().replaceChildren(panel);
   }
 
-  function readImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = () => resolve(reader.result);
-      reader.readAsDataURL(file);
-    });
+  async function uploadListingPhoto(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Поддерживаются JPG, PNG и WebP.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Размер фотографии не должен превышать 8 МБ.');
+    const auth = window.USTA_AUTH;
+    if (!auth || !auth.client || !auth.session) throw new Error('Сначала подключите аккаунт и базу данных.');
+    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const path = auth.session.user.id + '/' + crypto.randomUUID() + '.' + ext;
+    const { error } = await auth.client.storage.from('listing-photos').upload(path, file, { contentType:file.type, upsert:false });
+    if (error) throw error;
+    const { data } = auth.client.storage.from('listing-photos').getPublicUrl(path);
+    if (!data || !data.publicUrl) throw new Error('Не удалось получить ссылку на фотографию.');
+    return data.publicUrl;
   }
 
   function openListing(item) {
