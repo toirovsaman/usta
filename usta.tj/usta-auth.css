@@ -1,0 +1,33 @@
+.usta-modal-backdrop{position:fixed;inset:0;z-index:1000;background:#07111f99;backdrop-filter:blur(18px);display:grid;place-items:center;padding:16px}
+.usta-auth-card,.usta-admin-card,.usta-cookie-card,.usta-policy-card{width:min(440px,100%);max-height:min(88vh,760px);overflow:auto;border-radius:28px;padding:22px;background:var(--solid);border:1px solid var(--edge);box-shadow:0 24px 70px #07111f55;color:var(--tx)}
+.usta-admin-card{width:min(920px,100%)}
+.usta-policy-card{width:min(760px,100%)}
+.usta-auth-card h2,.usta-admin-card h2,.usta-policy-card h2{margin:0 0 6px}
+.usta-muted{color:var(--mu);font-size:13px}
+.usta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}
+.usta-tabs button,.usta-cookie-actions button{border:1px solid var(--edge)}
+.usta-tabs button.on{background:var(--ac);color:#fff}
+.usta-auth-card input,.usta-admin-card input,.usta-admin-card select,.usta-policy-card input{margin:7px 0}
+.usta-full{width:100%;margin:8px 0!important}
+.usta-google{display:flex!important;align-items:center;justify-content:center;gap:9px;background:#fff!important;color:#202124!important;border-color:#dadce0!important}
+.usta-divider{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12px;margin:12px 0}
+.usta-divider:before,.usta-divider:after{content:"";height:1px;background:var(--edge);flex:1}
+.usta-error{min-height:18px;color:#d83a52;font-size:13px}
+.usta-success{color:#16866a;font-size:13px}
+.usta-link{border:0;background:none;box-shadow:none;color:var(--ac);padding:4px 0}
+.usta-userbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.usta-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--edge)}
+.usta-admin-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.usta-table-wrap{overflow:auto}
+.usta-table{width:100%;border-collapse:collapse;font-size:13px}
+.usta-table th,.usta-table td{text-align:left;padding:9px;border-bottom:1px solid var(--edge);vertical-align:middle}
+.usta-actions{display:flex;gap:6px;flex-wrap:wrap}
+.usta-cookie-backdrop{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px)) 12px;z-index:900;display:flex;justify-content:center;pointer-events:none}
+.usta-cookie-card{width:min(680px,100%);pointer-events:auto;border-radius:24px;padding:16px;box-shadow:0 16px 50px #07111f55}
+.usta-cookie-card h3{margin:0 0 5px}
+.usta-cookie-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.usta-cookie-settings{margin-top:10px}
+.usta-cookie-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--edge);padding:10px 0}
+.usta-cookie-row input{width:auto;margin:0}
+.usta-policy-card p,.usta-policy-card li{color:var(--tx)}
+@media(max-width:640px){.usta-admin-tools,.usta-cookie-actions{grid-template-columns:1fr}.usta-auth-card{padding:18px}.usta-cookie-backdrop{bottom:calc(8px + env(safe-area-inset-bottom,0px))}.usta-cookie-actions button{padding:10px}}

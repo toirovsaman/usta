@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="USTA — услуги и объявления специалистов">
+  <title>USTA — маркетплейс услуг</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="usta-market.css">
+  <link rel="stylesheet" href="usta-auth.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="usta-auth.js"></script>
+  <script src="usta-market.js" defer></script>
+</head>
+<body>
+  <header class="usta-header">
+    <div class="usta-shell usta-header-inner">
+      <button class="usta-brand" type="button" data-route="home" aria-label="USTA, на главную">
+        <span class="usta-brand-mark">U</span>
+        <span>USTA</span>
+      </button>
+      <nav class="usta-desktop-nav" aria-label="Основная навигация">
+        <button type="button" data-route="home">Поиск</button>
+        <button type="button" data-route="needs">Нужен мастер</button>
+        <button type="button" data-route="top">TOP-100</button>
+      </nav>
+      <div class="usta-header-actions">
+        <button class="usta-text-button" type="button" data-open-language>Русский</button>
+        <button class="usta-secondary-button" type="button" data-open-menu>Меню</button>
+        <button class="usta-primary-button" type="button" data-create-listing>Разместить объявление</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="usta-shell" tabindex="-1">
+    <div class="usta-loading" aria-live="polite">Загрузка каталога…</div>
+  </main>
+
+  <aside id="ustaDrawer" class="usta-drawer" aria-label="Меню" aria-hidden="true">
+    <div class="usta-drawer-head">
+      <span class="usta-brand-mini">USTA</span>
+      <button type="button" class="usta-icon-button" data-close-drawer aria-label="Закрыть">×</button>
+    </div>
+    <div id="ustaDrawerContent"></div>
+  </aside>
+  <div id="ustaShade" class="usta-shade" data-close-drawer></div>
+  <div id="toast" class="usta-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
