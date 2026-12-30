@@ -30,7 +30,8 @@
   const sectionNames = {
     materials: 'Стройматериалы',
     services: 'Мастера и услуги',
-    goods: 'Товары и аренда'
+    goods: 'Товары и аренда',
+    catalog: 'Материалы и товары'
   };
 
   let route = 'home';
@@ -873,6 +874,8 @@
   });
 
   window.addEventListener('popstate', () => {
+    if (messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) { window.USTA_AUTH.client.removeChannel(messageChannel); messageChannel = null; }
+    currentConversationId = null;
     route = 'home';
     render();
   });
