@@ -26,3 +26,5 @@ jobs:
           grep -q 'const categorySets' usta.tj/usta-market.js
           grep -q 'pauseListing' usta.tj/usta-auth.js
           grep -q 'resumeListing' usta.tj/usta-auth.js
+      - name: Run application regression tests
+        run: node --test usta.tj/tests/*.test.mjs
