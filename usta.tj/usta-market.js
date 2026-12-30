@@ -517,6 +517,43 @@
     app().replaceChildren(el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:'Мои объявления'}))),...(mine.length?[wrap]:[emptyState('Объявлений пока нет','Создайте первое объявление.')]));
   }
 
+  function renderProfile() {
+    const auth = window.USTA_AUTH;
+    const signedIn = !!(auth && auth.session);
+    const profile = auth && auth.profile ? auth.profile : {};
+    const panel = el('section', { className: 'usta-panel usta-profile-page' });
+    const name = profile.full_name || profile.name || (profile.email ? profile.email.split('@')[0] : 'Пользователь USTA');
+    panel.append(
+      el('div', { className: 'usta-section-head' },
+        el('div', {}, el('h1', { textContent: 'Профиль' }),
+          el('p', { textContent: signedIn ? 'Управление аккаунтом и настройками' : 'Войдите, чтобы управлять объявлениями' })))
+    );
+    if (signedIn) {
+      const avatar = el('div', { className: 'usta-profile-avatar', textContent: String(name).trim().charAt(0).toUpperCase() || 'U' });
+      panel.append(
+        el('div', { className: 'usta-profile-summary' }, avatar,
+          el('div', {}, el('strong', { textContent: name }),
+            el('p', { className: 'usta-muted', textContent: profile.email || auth.session.user && auth.session.user.email || '' })))
+      );
+      panel.append(
+        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Мои объявления', onclick: () => { route = 'mine'; render(); } }),
+        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
+        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Настройки cookies', onclick: () => auth.showCookieSettings && auth.showCookieSettings() })
+      );
+      if (profile.role === 'admin') panel.append(el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Административная панель', onclick: () => location.assign('/admin') }));
+      panel.append(
+        el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Выйти из аккаунта', onclick: async () => { await auth.signOut(); route = 'home'; render(); } }),
+        el('button', { type: 'button', className: 'usta-link', textContent: 'Удалить аккаунт', onclick: () => auth.deleteAccount && auth.deleteAccount() })
+      );
+    } else {
+      panel.append(
+        el('p', { className: 'usta-muted', textContent: 'После входа здесь будут ваши данные, объявления и настройки.' }),
+        el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Войти или зарегистрироваться', onclick: () => auth && auth.showAuthModal() })
+      );
+    }
+    app().replaceChildren(panel);
+  }
+
   function updateBottomNav() {
     const activeRoute = route === 'listing' ? 'home' : route;
     document.querySelectorAll('[data-bottom-route]').forEach(button => {
@@ -534,6 +571,7 @@
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
     else if (route === 'mine') renderMine();
+    else if (route === 'profile') renderProfile();
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
     else if (route === 'listing' && currentListing) openListing(currentListing);
@@ -597,8 +635,8 @@
       return;
     }
     if (event.target.closest('[data-bottom-profile]')) {
-      if (!window.USTA_AUTH || !window.USTA_AUTH.session) window.USTA_AUTH && window.USTA_AUTH.showAuthModal();
-      else openDrawer();
+      route = 'profile';
+      render();
       return;
     }
     if (event.target.closest('[data-toggle-theme]')) {
