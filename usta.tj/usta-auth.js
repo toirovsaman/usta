@@ -625,7 +625,9 @@
     deleteAccount,
     saveListing,
     allListings,
-    deleteListing
+    deleteListing,
+    pauseListing,
+    resumeListing
   };
 
   async function bootstrap() {
