@@ -481,10 +481,10 @@
     mine.forEach(item=>{
       const card=el('article',{className:'usta-panel'});
       card.append(listingCard(item));
-      const remaining=item.is_paused?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
+      const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
-      card.append(el('p',{className:'usta-muted',textContent:item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.'}));
-      card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:item.is_paused?'Возобновить':'Пауза',onclick:async()=>{
+      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.')}));
+      card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:item.is_paused?'Возобновить':'Пауза',disabled:item.status!=='active'&&!item.is_paused,onclick:async()=>{
         try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await render();}
         catch(e){toast(e.message||'Не удалось изменить статус');}
       }}));
