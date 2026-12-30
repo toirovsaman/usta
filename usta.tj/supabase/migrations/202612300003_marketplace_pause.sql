@@ -201,3 +201,29 @@ begin
 end;
 $$;
 
+
+-- When a user buys the 3-month plan, publish any saved drafts that were waiting
+-- for the weekly fee. The listing expiry follows the subscription expiry.
+create or replace function public.activate_pending_listings_for_subscription()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if new.subscription_expires_at is not null
+     and new.subscription_expires_at > now()
+     and new.subscription_expires_at is distinct from old.subscription_expires_at then
+    update public.listings
+    set status='active',
+        opening_type='subscription',
+        free_until=null,
+        expires_at=new.subscription_expires_at,
+        updated_at=now()
+    where user_id=new.id and status='pending_payment';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_activate_pending_listings on public.profiles;
+create trigger profiles_activate_pending_listings
+after update of subscription_expires_at on public.profiles
+for each row execute function public.activate_pending_listings_for_subscription();
+
