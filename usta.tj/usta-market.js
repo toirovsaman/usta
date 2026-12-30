@@ -525,6 +525,7 @@
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
     else if (route === 'listing' && currentListing) openListing(currentListing);
+    updateBottomNav();
   }
 
   function openDrawer() {
@@ -592,5 +593,10 @@
   });
 
   window.USTA_MARKET = { openPayment, render, toast };
-  document.addEventListener('DOMContentLoaded', () => render());
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      if (localStorage.getItem('usta-theme') === 'dark') document.documentElement.classList.add('usta-dark');
+    } catch (_) {}
+    render();
+  });
 })();
