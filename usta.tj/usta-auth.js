@@ -599,6 +599,20 @@
     if (error) throw error;
   }
 
+  async function pauseListing(id) {
+    if (!client || !session) throw new Error('Требуется авторизация');
+    const { data, error } = await client.rpc('pause_my_listing', { p_listing_id: id });
+    if (error) throw error;
+    return Array.isArray(data) ? data[0] : data;
+  }
+
+  async function resumeListing(id) {
+    if (!client || !session) throw new Error('Требуется авторизация');
+    const { data, error } = await client.rpc('resume_my_listing', { p_listing_id: id });
+    if (error) throw error;
+    return Array.isArray(data) ? data[0] : data;
+  }
+
   window.USTA_AUTH = {
     client,
     get session() { return session; },
