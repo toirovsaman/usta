@@ -1,0 +1,27 @@
+name: Validate USTA
+
+on:
+  pull_request:
+    paths:
+      - 'usta.tj/**'
+      - '.github/workflows/validate-usta.yml'
+  push:
+    branches:
+      - main
+      - design/usta-visual-refresh
+      - feature/usta-marketplace-and-pauses
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check usta.tj/usta-market.js
+          node --check usta.tj/usta-auth.js
+      - name: Run architecture tests
+        run: node --test usta.tj/tests/*.test.mjs
