@@ -78,3 +78,22 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble { background:#0b70d8;
 .usta-bottom-nav [data-bottom-route="messages"]::after { content:""; }
 html.usta-dark .usta-unread-badge { background:#2796ff;color:#061324; }
 @media(max-width:620px) { .usta-home-actions { width:100%; } .usta-home-actions button { flex:1; } }
+
+.usta-advanced-filters {
+  display:grid;grid-template-columns:minmax(130px,1.5fr) repeat(2,minmax(100px,.8fr)) auto;
+  gap:8px;margin:12px 0 18px;padding:12px;border:1px solid var(--usta-line);
+  border-radius:17px;background:var(--usta-surface);
+}
+.usta-advanced-filters input {
+  min-width:0;width:100%;min-height:44px;padding:9px 12px;
+  border:1px solid var(--usta-line);border-radius:11px;
+  background:var(--usta-surface);color:var(--usta-ink);
+}
+.usta-advanced-filters input:focus { outline:2px solid rgba(11,132,255,.2);border-color:#0b84ff; }
+@media(max-width:620px) {
+  .usta-advanced-filters { grid-template-columns:1fr 1fr; }
+  .usta-advanced-filters input:first-child { grid-column:1/-1; }
+  .usta-advanced-filters button { grid-column:1/-1; }
+}
+html.usta-dark .usta-advanced-filters { background:#121d2d;border-color:#26374d; }
+html.usta-dark .usta-advanced-filters input { background:#0c1726;color:#edf4ff;border-color:#30445d; }
