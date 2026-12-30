@@ -1,7 +1,5 @@
-// Public Supabase configuration only. Never place SUPABASE_SERVICE_ROLE_KEY here.
-// Replace these placeholders in your deployment with the values from
-// Supabase Dashboard -> Project Settings -> API.
+// Public client configuration. Never put a service-role or secret key here.
 window.USTA_SUPABASE_CONFIG = {
-  url: "",
-  anonKey: ""
+  url: "https://kjlagcvwyukjbnldikiu.supabase.co",
+  anonKey: "sb_publishable_dnbGVvqBJ95r-KKvwr8M2w_YhXWLSeA"
 };
