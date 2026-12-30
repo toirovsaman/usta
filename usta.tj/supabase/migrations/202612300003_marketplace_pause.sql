@@ -116,3 +116,64 @@ revoke all on function public.resume_my_listing(uuid) from public;
 grant execute on function public.pause_my_listing(uuid) to authenticated;
 grant execute on function public.resume_my_listing(uuid) to authenticated;
 
+
+-- A paid 3-month subscription keeps subscription listings active for the full
+-- subscription period; pausing an individual listing does not pause the plan.
+create or replace function public.prepare_listing()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  subscription_expiry timestamptz;
+  free_listing_used boolean;
+  paid_entitlement_active boolean;
+  paid_payment_id uuid;
+begin
+  if new.user_id <> auth.uid() then
+    raise exception 'Недопустимый владелец объявления';
+  end if;
+
+  select p.subscription_expires_at, p.free_listing_used
+    into subscription_expiry, free_listing_used
+  from public.profiles p
+  where p.id = auth.uid() and p.is_blocked = false;
+
+  if subscription_expiry > now() then
+    new.opening_type := 'subscription';
+    new.free_until := null;
+    new.expires_at := subscription_expiry;
+  elsif not coalesce(free_listing_used, false) then
+    new.opening_type := 'free';
+    new.free_until := now() + interval '7 days';
+    new.expires_at := new.free_until;
+    update public.profiles set free_listing_used = true where id = auth.uid();
+  else
+    select id into paid_payment_id
+    from public.payments
+    where user_id = auth.uid()
+      and status = 'completed'
+      and purpose = 'listing_opening_7_days'
+      and amount >= 10
+    order by created_at
+    limit 1;
+
+    select exists (
+      select 1 from public.payments
+      where user_id = auth.uid()
+        and status = 'completed'
+        and purpose = 'listing_opening_7_days'
+        and amount >= 10
+    ) into paid_entitlement_active;
+
+    if not coalesce(paid_entitlement_active, false) then
+      raise exception 'Для следующего объявления требуется оплата 10 сомони или активная подписка';
+    end if;
+    new.opening_type := 'paid';
+    new.free_until := now() + interval '7 days';
+    new.expires_at := new.free_until;
+    update public.payments set status = 'consumed', updated_at = now() where id = paid_payment_id;
+  end if;
+
+  new.status := 'active';
+  return new;
+end;
+$$;
+
