@@ -130,3 +130,60 @@ html.usta-dark .usta-bottom-item.is-active { color:#72d5a5;background:rgba(65,17
 html.usta-dark .usta-search input,html.usta-dark .usta-field input,html.usta-dark .usta-field textarea,html.usta-dark .usta-field select { background:#111a15;color:#edf4ef;border-color:#35463b; }
 html.usta-dark .usta-drawer { background:#19231d;color:#edf4ef; }
 html.usta-dark .usta-empty { background:#19231d;color:#a3b2a8; }
+
+
+/* Final mobile-first polish */
+.usta-bottom-item {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+}
+.usta-bottom-nav {
+  padding-bottom: max(7px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateZ(0);
+  will-change: transform;
+}
+.usta-bottom-item:focus-visible {
+  outline: 2px solid #147d59;
+  outline-offset: -2px;
+}
+.usta-bottom-create .usta-bottom-icon {
+  box-shadow: 0 5px 14px rgba(20,125,89,.25);
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease;
+}
+.usta-bottom-create:hover .usta-bottom-icon {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 8px 18px rgba(20,125,89,.3);
+}
+#app > * {
+  animation: ustaPageIn .34s cubic-bezier(.2,.75,.25,1) both;
+}
+.usta-card {
+  animation: ustaCardIn .38s cubic-bezier(.2,.75,.25,1) both;
+}
+.usta-card:nth-child(2) { animation-delay: .025s; }
+.usta-card:nth-child(3) { animation-delay: .05s; }
+.usta-card:nth-child(4) { animation-delay: .075s; }
+.usta-card:nth-child(5) { animation-delay: .1s; }
+.usta-card:nth-child(6) { animation-delay: .125s; }
+@keyframes ustaCardIn {
+  from { opacity: 0; transform: translateY(10px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 620px) {
+  .usta-bottom-nav {
+    width: calc(100% - 20px);
+    min-height: 66px;
+    padding: 6px 5px;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+  .usta-bottom-item { font-size: 9px; }
+  .usta-bottom-icon { width: 26px; height: 26px; }
+  .usta-preference-button { border-color: transparent; background: transparent; }
+  .usta-preference-button:active { background: rgba(20,125,89,.09); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app > *, .usta-card { animation: none !important; }
+}
