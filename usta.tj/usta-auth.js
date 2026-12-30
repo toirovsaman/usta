@@ -553,7 +553,11 @@
     if (!client || !session) throw new Error('Требуется авторизация');
     const payload = {
       user_id: session.user.id,
-      kind: ad.kind,
+      kind: 'offer',
+      section: ad.section || 'services',
+      listing_mode: ad.listing_mode || 'service',
+      subcategory: ad.subcategory || null,
+      rental_period: ad.rental_period || null,
       cat: ad.cat,
       title: ad.title,
       description: ad.desc || null,
@@ -582,7 +586,16 @@
       phone: row.phone,
       photo: row.photo_url,
       demo: false,
-      ver: false
+      ver: false,
+      section: row.section || 'services',
+      listing_mode: row.listing_mode || 'service',
+      subcategory: row.subcategory || '',
+      rental_period: row.rental_period || '',
+      is_paused: !!row.is_paused,
+      paused_remaining_seconds: row.paused_remaining_seconds,
+      expires_at: row.expires_at,
+      opening_type: row.opening_type || 'free',
+      status: row.status || 'active'
     };
   }
 
