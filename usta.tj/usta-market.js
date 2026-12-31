@@ -592,7 +592,7 @@
       return;
     }
     const backdrop = el('div', { className: 'usta-modal-backdrop' });
-    const card = el('div', { className: 'usta-auth-card g usta-payment-modal' });
+    const card = el('div', { className: 'usta-auth-card g usta-payment-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'usta-payment-title' });
     const title = purpose === 'subscription'
       ? 'Подписка USTA'
       : purpose === 'listing'
@@ -665,17 +665,23 @@
         submit.disabled = false;
       }
     };
+    const closeModal = () => { backdrop.remove(); document.removeEventListener('keydown', handleEscape); };
+    const handleEscape = event => { if (event.key === 'Escape') closeModal(); };
+    const heading = el('h2', { id: 'usta-payment-title', textContent: title });
     card.append(
-      el('h2', { textContent: title }),
+      el('button', { type: 'button', className: 'usta-payment-close', textContent: '×', 'aria-label': 'Закрыть окно оплаты', onclick: closeModal }),
+      heading,
       el('p', { className: 'usta-muted', textContent: amount }),
       el('h3', { textContent: 'Способ оплаты' }),
       options,
       el('p', { className: 'usta-muted', textContent: 'Оплата активируется только после подтверждения провайдером и серверной проверкой.' }),
       error,
       submit,
-      el('button', { type: 'button', className: 'usta-link usta-full', textContent: 'Отмена', onclick: () => backdrop.remove() })
+      el('button', { type: 'button', className: 'usta-link usta-full', textContent: 'Отмена', onclick: closeModal })
     );
     backdrop.append(card);
+    backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(); });
+    document.addEventListener('keydown', handleEscape);
     document.body.append(backdrop);
   }
 

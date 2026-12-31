@@ -406,3 +406,17 @@ html.usta-dark .usta-payment-modal .usta-payment-option{background:#1b2c44!impor
   #app>*{animation:none!important}
   html button,.usta-drawer,.usta-modal-backdrop,.usta-subscription-offer{animation:none!important;transition:none!important}
 }
+
+
+/* Payment dialog dismissal and accessibility */
+.usta-payment-modal{outline:none}
+.usta-payment-close{
+  position:absolute!important;top:12px!important;right:12px!important;
+  width:34px!important;height:34px!important;min-height:34px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  border:1px solid rgba(130,150,180,.16)!important;border-radius:50%!important;
+  background:rgba(236,242,250,.9)!important;color:#63728a!important;
+  font-size:22px!important;line-height:1!important;
+}
+.usta-payment-modal h2{padding-right:34px!important}
+html.usta-dark .usta-payment-close{background:#243650!important;color:#dbe8fa!important;border-color:#3b506d!important}
