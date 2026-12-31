@@ -39,10 +39,15 @@ test('payment activation RPC is not executable by public or authenticated users'
   assert.match(sql, /revoke execute on function public\.confirm_paid_order\(uuid\) from authenticated/);
 });
 
-test('auction settlement is ranked independently per position', async () => {
-  const sql = await readFile(new URL('supabase/migrations/202612300002_payments_auctions.sql', root), 'utf8');
-  assert.match(sql, /for v_position in 1\.\.v_event\.max_positions/);
-  assert.match(sql, /b\.position=v_position/);
+test('auction ranking is unlimited and recalculated from paid bid amounts', async () => {
+  const sql = await readFile(new URL('supabase/migrations/20261231190000_unlimited_amount_ranked_top.sql', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(sql, /order by b\.amount_minor desc, b\.created_at asc/);
+  assert.match(sql, /status in \('paid','won','lost','refunded','cancelled'\)/);
+  assert.match(market, /position:1,amountMinor:minor/);
+  assert.match(market, /Позиция рассчитывается автоматически/);
+  assert.match(market, /postgres_changes/);
+  assert.match(market, /ТОП-1/);
 });
 
 
@@ -119,4 +124,22 @@ test('chat messages are enabled for Supabase realtime', async () => {
   assert.match(sql, /alter publication supabase_realtime add table public\.conversation_messages/);
   assert.match(sql, /revoke update on public\.conversation_messages from authenticated/);
   assert.match(sql, /grant update\(read_at\) on public\.conversation_messages to authenticated/);
+});
+
+test('profile is compact, uses the saved avatar and shows favorite listings', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  assert.match(market, /profile\.avatar_url/);
+  assert.match(market, /usta-profile-favorites/);
+  assert.match(market, /Пока нет отзывов/);
+  assert.doesNotMatch(market.slice(market.indexOf('function renderProfile()'), market.indexOf("window.addEventListener('beforeinstallprompt'")), /Политика конфиденциальности|Настройки cookies|Удалить аккаунт/);
+  assert.match(styles, /\.usta-profile-favorite-list/);
+});
+
+test('pause and resume refresh server data and preserve permanent admin listings', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const sql = await readFile(new URL('supabase/migrations/20261231190000_unlimited_amount_ranked_top.sql', root), 'utf8');
+  assert.match(market, /await loadListings\(\);\s*await render\(\);/);
+  assert.match(sql, /v_listing\.opening_type = 'admin'/);
+  assert.match(sql, /expires_at = 'infinity'::timestamptz/);
 });
