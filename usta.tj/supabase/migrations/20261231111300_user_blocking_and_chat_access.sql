@@ -1,7 +1,7 @@
 -- USTA: user blocking and conversation access enforcement.
 create schema if not exists private;
 revoke all on schema private from public;
-grant usage on schema private to authenticated, anon;
+grant usage on schema private to authenticated;
 
 create table if not exists public.user_blocks (
   blocker_id uuid not null references public.profiles(id) on delete cascade,
@@ -17,7 +17,11 @@ grant select, insert, delete on public.user_blocks to authenticated;
 create policy user_blocks_read_own on public.user_blocks
   for select to authenticated using (blocker_id = (select auth.uid()));
 create policy user_blocks_insert_own on public.user_blocks
-  for insert to authenticated with check (blocker_id = (select auth.uid()) and blocked_id <> (select auth.uid()));
+  for insert to authenticated with check (
+    blocker_id = (select auth.uid())
+    and blocked_id <> (select auth.uid())
+    and exists (select 1 from public.profiles p where p.id = blocked_id and p.is_blocked = false)
+  );
 create policy user_blocks_delete_own on public.user_blocks
   for delete to authenticated using (blocker_id = (select auth.uid()));
 
@@ -32,17 +36,8 @@ as $$
          or (b.blocker_id = p_b and b.blocked_id = p_a)
     );
 $$;
-revoke all on function private.is_blocked_between(uuid, uuid) from public;
-grant execute on function private.is_blocked_between(uuid, uuid) to authenticated, anon;
-
-drop policy if exists listings_public_active on public.listings;
-create policy listings_public_active on public.listings
-for select to anon, authenticated
-using (
-  status = 'active' and not is_paused and expires_at > now()
-  and not private.is_blocked_between((select auth.uid()), user_id)
-  and not exists (select 1 from public.profiles p where p.id = listings.user_id and p.is_blocked)
-);
+revoke all on function private.is_blocked_between(uuid, uuid) from public, anon;
+grant execute on function private.is_blocked_between(uuid, uuid) to authenticated;
 
 drop policy if exists conversations_participant_read on public.conversations;
 create policy conversations_participant_read on public.conversations
@@ -137,6 +132,3 @@ begin
   return v_conversation_id;
 end;
 $function$;
-
-grant usage on schema private to anon;
-grant execute on function private.is_blocked_between(uuid, uuid) to anon;
