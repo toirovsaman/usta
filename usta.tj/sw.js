@@ -1,4 +1,4 @@
-const CACHE_NAME = "usta-shell-v13";
+const CACHE_NAME = "usta-shell-v14";
 const APP_SHELL = ["./", "./index.html", "./usta-market.css", "./usta-auth.css", "./usta-redesign.css", "./usta-visual-v2.css", "./usta-blue-theme.css", "./usta-features.css", "./usta-glass.css", "./usta-pro.css", "./usta-listing-gallery.css", "./usta-social.css", "./usta-reference-redesign.css", "./config.js", "./usta-auth.js", "./usta-market.js", "./usta-social.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
