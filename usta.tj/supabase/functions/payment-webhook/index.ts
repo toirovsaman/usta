@@ -73,6 +73,11 @@ Deno.serve(async (request) => {
     }
   }
 
+  const providerCurrency = String(rawStatus.currency ?? rawStatus.currency_code ?? "").toUpperCase();
+  if (providerCurrency && providerCurrency !== String(orderLookup.data.currency).toUpperCase()) {
+    return new Response("Payment currency mismatch", { status:400 });
+  }
+
   await supabase.from("payment_transactions").upsert({
     order_id:orderId,
     provider,
