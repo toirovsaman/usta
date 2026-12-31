@@ -90,7 +90,7 @@
     }
 
     function googleButton() {
-      const button = el('button', { type: 'button', className: 'usta-google usta-full', textContent: 'Продолжить с Google' });
+      const button = el('button', { type: 'button', className: 'usta-google usta-full', textContent: 'Google' });
       button.onclick = async () => {
         if (!client) return setMessage('Supabase не настроен. Добавьте public URL и anon key.');
         const { error: oauthError } = await client.auth.signInWithOAuth({
@@ -110,10 +110,28 @@
       return;
     }
 
+    function gmailView() {
+      card.replaceChildren(title,subtitle,tabs);
+      const email=field('Ваш адрес Gmail','email','email'); email.placeholder='name@gmail.com'; email.autocomplete='email';
+      const password=field('Пароль','password','password');
+      const submit=el('button',{type:'button',className:'main usta-full',textContent:'Войти через Gmail'});
+      submit.onclick=async()=>{
+        if(!/@gmail\.com$/i.test(email.value.trim())) return setMessage('Введите адрес, заканчивающийся на @gmail.com.',false);
+        if(!password.value) return setMessage('Введите пароль.',false);
+        submit.disabled=true;
+        const {error:loginError}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+        submit.disabled=false;
+        if(loginError) return setMessage(messageFromError(loginError),false);
+        await ensureProfile(); closeAuthModal(); location.replace(location.origin+location.pathname.replace(/[^/]*$/,''));
+      };
+      card.append(email,password,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:loginView}),error);
+    }
+
     function loginView() {
       card.replaceChildren(title, subtitle);
       const google = googleButton();
-      card.append(tabs, google, el('div', { className: 'usta-divider', textContent: 'или Email' }));
+      const gmail = el('button',{type:'button',className:'usta-gmail usta-full',textContent:'Gmail',onclick:()=>gmailView()});
+      card.append(tabs, google, gmail, el('div', { className: 'usta-divider', textContent: 'или Email' }));
       const email = field('Email', 'email', 'email');
       email.autocomplete = 'email';
       const password = field('Пароль', 'password', 'password');
@@ -247,7 +265,7 @@
     menu.append(privacy, cookies);
     if (session) {
       const profileName = el('p', { className: 'usta-muted', textContent: profile ? (profile.full_name || profile.email) : (session.user.email || '') });
-      const logout = el('button', { type: 'button', className: 'usta-full', textContent: 'Выйти', onclick: async () => { await signOut(); location.reload(); } });
+      const logout = el('button', { type: 'button', className: 'usta-logout-button usta-full', textContent: 'Выйти из аккаунта', onclick: async () => { logout.disabled=true; try { await signOut(); const drawer=document.getElementById('ustaDrawer'); if(drawer) drawer.classList.remove('is-open','open'); const shade=document.getElementById('ustaShade'); if(shade) shade.classList.remove('is-open','open'); location.replace(location.origin+location.pathname.replace(/[^/]*$/,'')); } catch(e) { logout.disabled=false; alert(messageFromError(e)); } } });
       const remove = el('button', { type: 'button', className: 'usta-full', textContent: 'Удалить аккаунт', onclick: deleteAccount });
       menu.prepend(profileName);
       menu.append(logout);
@@ -572,7 +590,8 @@
       village: ad.village || null,
       name: ad.name || null,
       phone: ad.phone || null,
-      photo_url: ad.photo || null
+      photo_url: ad.photo || null,
+      photo_urls: Array.isArray(ad.photos) && ad.photos.length ? ad.photos : (Array.isArray(ad.photo_urls) && ad.photo_urls.length ? ad.photo_urls : (ad.photo ? [ad.photo] : []))
     };
     const { data, error } = await client.from('listings').insert(payload).select().single();
     if (error) throw error;
@@ -592,6 +611,7 @@
       name: row.name,
       phone: row.phone,
       photo: row.photo_url,
+      photos: Array.isArray(row.photo_urls) && row.photo_urls.length ? row.photo_urls : (row.photo_url ? [row.photo_url] : []),
       demo: false,
       ver: false,
       section: row.section || 'services',

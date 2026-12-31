@@ -252,7 +252,8 @@
     const button = el('button', { type: 'button', className: 'usta-card-button' });
     button.onclick = () => openListing(item);
     const photo = el('div', { className: 'usta-card-photo' });
-    if (item.photo) photo.append(el('img', { src: item.photo, alt: item.title }));
+    const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
+    if (cardPhotos.length) photo.append(el('img', { src: cardPhotos[0], alt: item.title }));
     else photo.append(textNode(categoryLabel(item.cat)));
     const content = el('div', { className: 'usta-card-content' });
     const modeLabel = item.listing_mode === 'rent' ? 'Аренда' : item.section === 'services' ? 'Услуга' : 'Продажа';
@@ -374,14 +375,17 @@
     const customCat = el('input',{type:'text',placeholder:'Если нет в списке — укажите свою категорию'});
     const subcategory = el('input',{type:'text',placeholder:'Название товара, материала или специализация'});
     const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления',required:true});
-    const desc = el('textarea',{maxLength:1000,placeholder:'Описание'});
+    const desc = el('textarea',{maxLength:3000,rows:6,placeholder:'Подробно опишите товар или услугу…'});
     const price = el('input',{type:'number',min:'0',step:'1',placeholder:'Цена в сомони'});
     const rentalPeriod = el('select');
     [['hour','За час'],['day','За день'],['week','За неделю'],['month','За месяц']].forEach(([v,l])=>rentalPeriod.append(el('option',{value:v,textContent:l})));
     const village = el('input',{type:'text',maxLength:80,placeholder:'Город или район'});
     const name = el('input',{type:'text',maxLength:80,placeholder:'Имя'});
     const phone = el('input',{type:'tel',maxLength:20,placeholder:'Телефон'});
-    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
+    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true});
+    const photoHint = el('p',{className:'usta-muted',textContent:'До 10 фотографий · JPG, PNG или WebP · до 8 МБ каждая'});
+    const photoPreview = el('div',{className:'usta-upload-previews'});
+    photoFile.onchange=()=>{const files=Array.from(photoFile.files||[]);photoPreview.replaceChildren(...files.slice(0,10).map(file=>{const img=el('img',{alt:file.name});img.src=URL.createObjectURL(file);return el('div',{className:'usta-upload-preview'},img);}));if(files.length>10)photoHint.textContent='Выбрано '+files.length+' файлов. Будут загружены первые 10.';else photoHint.textContent='Выбрано фотографий: '+files.length+' из 10.';};
     const error = el('p',{className:'usta-error'});
     function field(label,control){return el('div',{className:'usta-field'},el('label',{textContent:label}),control);}
     function refreshOptions(){
@@ -413,18 +417,20 @@
     submit.onclick=async()=>{
       const digits=phone.value.replace(/\D/g,'');
       if(!title.value.trim()||digits.length<9||digits.length>15){error.textContent='Укажите название и корректный телефон.';return;}
-      if(!existing&&!photoFile.files[0]){error.textContent='Добавьте хотя бы одну фотографию.';return;}
+      const selectedPhotos=Array.from(photoFile.files||[]).slice(0,10);
+      if(!existing&&!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию.';return;}
       if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';return;}
       if(mode.value==='rent'&&!rentalPeriod.value){error.textContent='Выберите период аренды.';return;}
       submit.disabled=true;error.textContent='';
       try{
-        const photo=photoFile.files[0]?await uploadListingPhoto(photoFile.files[0]):(existing?existing.photo:null);
+        const uploadedPhotos=selectedPhotos.length?await Promise.all(selectedPhotos.map(uploadListingPhoto)):(existing?(existing.photos&&existing.photos.length?existing.photos:(existing.photo?[existing.photo]:[])):[]);
+        const photo=uploadedPhotos[0]||null;
         const payload={
           kind:'offer',section:section.value,listing_mode:mode.value,
           cat:cat.value==='__custom__'?customCat.value.trim():cat.value,
           subcategory:subcategory.value.trim(),title:title.value.trim(),description:desc.value.trim()||null,
           price:price.value?Number(price.value):null,village:village.value.trim(),name:name.value.trim(),
-          phone:phone.value.trim(),photo_url:photo,rental_period:mode.value==='rent'?rentalPeriod.value:null
+          phone:phone.value.trim(),photo_url:photo,photo_urls:uploadedPhotos,rental_period:mode.value==='rent'?rentalPeriod.value:null
         };
         let saved;
         if(existing){
@@ -432,7 +438,7 @@
           if(updateError) throw updateError;
           saved=auth.client && data ? {
             ...existing,cat:data.cat,title:data.title,desc:data.description,price:data.price?String(data.price):'',
-            village:data.village,name:data.name,phone:data.phone,photo:data.photo_url,section:data.section,
+            village:data.village,name:data.name,phone:data.phone,photo:data.photo_url,photos:data.photo_urls||[data.photo_url].filter(Boolean),section:data.section,
             listing_mode:data.listing_mode,subcategory:data.subcategory,rental_period:data.rental_period
           } : existing;
           toast('Изменения сохранены');
@@ -450,8 +456,8 @@
       field('Название / уточнение',subcategory),field('Заголовок объявления',title),field('Описание',desc),
       el('div',{className:'usta-form-grid'},field('Цена, TJS',price),field('Период аренды',rentalPeriod)),
       el('div',{className:'usta-form-grid'},field('Город или район',village),field('Имя',name)),
-      field('Телефон',phone),field(existing?'Заменить фотографию (необязательно)':'Фотография (обязательно)',photoFile),
-      existing&&existing.photo?el('p',{className:'usta-muted',textContent:'Текущая фотография сохранится, если новую не выбрать.'}):null,
+      field('Телефон',phone),field(existing?'Добавить / заменить фотографии':'Фотографии объявления',photoFile),photoHint,photoPreview,
+      existing&&(existing.photos||existing.photo)?el('p',{className:'usta-muted',textContent:'Если выбрать новые фото, галерея будет заменена. Если не выбирать — текущие фото сохранятся.'}):null,
       error,submit
     );
     app().replaceChildren(panel);
@@ -475,9 +481,17 @@
     currentListing = item;
     route = 'listing';
     const detail = el('section', { className: 'usta-detail' });
-    const photo = el('div', { className: 'usta-detail-photo' });
-    if (item.photo) photo.append(el('img', { src: item.photo, alt: item.title }));
-    else photo.append(textNode(categoryLabel(item.cat)));
+    const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
+    const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
+    if (detailPhotos.length) {
+      const mainImage = el('img', { src: detailPhotos[0], alt: item.title });
+      photo.append(mainImage);
+      if (detailPhotos.length > 1) {
+        const thumbs = el('div', { className: 'usta-photo-thumbs', 'aria-label': 'Фотографии объявления' });
+        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>{mainImage.src=url;thumbs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===index));}},el('img',{src:url,alt:'Фото '+(index+1)}))));
+        photo.append(thumbs);
+      }
+    } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
     info.append(
       el('div', { className: 'usta-eyebrow', textContent: sectionNames[item.section] + ' · ' + categoryLabel(item.cat) }),
