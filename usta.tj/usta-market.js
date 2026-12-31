@@ -819,7 +819,7 @@
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Настройки cookies', onclick: () => auth.showCookieSettings && auth.showCookieSettings() })
       );
-      if (profile.role === 'admin') panel.append(el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Административная панель', onclick: () => location.assign('/admin') }));
+      if (profile.role === 'admin') panel.append(el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Административная панель', onclick: () => location.assign(new URL('admin', location.origin + location.pathname.replace(/[^/]*$/, '')).href) }));
       panel.append(
         el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Выйти из аккаунта', onclick: async () => { await auth.signOut(); route = 'home'; render(); } }),
         el('button', { type: 'button', className: 'usta-link', textContent: 'Удалить аккаунт', onclick: () => auth.deleteAccount && auth.deleteAccount() })
@@ -916,7 +916,7 @@
     });
     if (window.USTA_AUTH && window.USTA_AUTH.session) {
       if (window.USTA_AUTH.profile && window.USTA_AUTH.profile.role === 'admin') {
-        menu.append(el('button', { type:'button', textContent:'Административная панель', onclick: () => location.assign('/admin') }));
+        menu.append(el('button', { type:'button', textContent:'Административная панель', onclick: () => location.assign(new URL('admin', location.origin + location.pathname.replace(/[^/]*$/, '')).href) }));
       }
       menu.append(el('button', { type:'button', textContent:'Выйти', onclick: async () => { await window.USTA_AUTH.signOut(); closeDrawer(); location.reload(); } }));
       menu.append(el('button', { type:'button', textContent:'Удалить аккаунт', onclick: () => window.USTA_AUTH.deleteAccount() }));
