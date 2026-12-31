@@ -125,6 +125,22 @@
     updateBottomNav();
   }
 
+  function showSocialCreationOffer(kind) {
+    const overlay=el('div',{className:'usta-subscription-offer'});
+    const card=el('section',{className:'usta-subscription-offer-card'},
+      el('button',{type:'button',className:'usta-offer-close',textContent:'×',onclick:()=>overlay.remove(),'aria-label':'Закрыть'}),
+      el('div',{className:'usta-offer-icon',textContent:'✦'}),
+      el('h2',{textContent:'Создание '+kind}),
+      el('p',{textContent:'Создавайте собственные сообщества USTA, приглашайте участников и публикуйте материалы. Эта возможность доступна с подпиской USTA.'}),
+      el('strong',{textContent:'100 сомони · 3 месяца'}),
+      el('button',{type:'button',className:'usta-primary-button',textContent:'Посмотреть подписку',onclick:()=>{overlay.remove();openPayment('subscription');}}),
+      el('button',{type:'button',className:'usta-link',textContent:'Позже',onclick:()=>overlay.remove()})
+    );
+    overlay.append(card);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
+    document.body.append(overlay);
+  }
+
   async function renderMessages(conversationId) {
     const auth = window.USTA_AUTH;
     if (!auth || !auth.session) {
@@ -160,9 +176,13 @@
           ...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),
           el('span',{className:'usta-conversation-arrow',textContent:'›'})));
       });
+      const actions = el('div',{className:'usta-message-actions'},
+        el('button',{type:'button',className:'usta-secondary-button',textContent:'＋ Создать группу',onclick:()=>showSocialCreationOffer('группы')}),
+        el('button',{type:'button',className:'usta-secondary-button',textContent:'＋ Создать канал',onclick:()=>showSocialCreationOffer('канала')})
+      );
       app().replaceChildren(
-        el('div',{className:'usta-section-head'},el('div',{},el('h1',{textContent:'Сообщения'}),el('p',{textContent:rows.length+' диалогов'}))),
-        ...(rows.length?[list]:[emptyState('Диалогов пока нет','Откройте объявление и нажмите «Написать продавцу», чтобы начать переписку.')])
+        el('div',{className:'usta-message-topbar'},el('h1',{textContent:'Сообщения'}),actions),
+        ...(rows.length?[list]:[])
       );
       return;
     }
@@ -340,8 +360,7 @@
     advancedFilters.append(city,minPrice,maxPrice,applyFilters);
     const results = filteredListings('offer');
     const heading = el('div',{className:'usta-pro-feed-heading'},
-      el('div',{},el('h2',{textContent:selectedSection==='all'?'Объявления':sectionNames[selectedSection]}),
-        el('span',{textContent:`${results.length} объявлений`})),
+      el('div',{},el('h2',{textContent:selectedSection==='all'?'':sectionNames[selectedSection]})),
       el('div',{className:'usta-pro-feed-actions'},
         el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',hidden:selectedSection==='all',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
         el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')}))
@@ -350,9 +369,7 @@
       panel,
       sectionButtons,
       filters,
-      heading,
-      advancedFilters,
-      el('section',{className:'usta-grid usta-pro-feed'},...(results.length?results.map(listingCard):[emptyState(databaseReady?'Объявлений пока нет':'База данных не подключена',databaseReady?'Станьте первым, кто разместит объявление.':'Проверьте подключение Supabase.')]))
+      ...(results.length?[heading,advancedFilters,el('section',{className:'usta-grid usta-pro-feed'},...results.map(listingCard))]:[])
     );
   }
 
@@ -375,7 +392,7 @@
     const customCat = el('input',{type:'text',placeholder:'Если нет в списке — укажите свою категорию'});
     const subcategory = el('input',{type:'text',placeholder:'Название товара, материала или специализация'});
     const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления',required:true});
-    const desc = el('textarea',{maxLength:3000,rows:6,placeholder:'Подробно опишите товар или услугу…'});
+    const desc = el('textarea',{maxLength:3000,rows:3,placeholder:'Краткое описание (необязательно)…'});
     const price = el('input',{type:'number',min:'0',step:'1',placeholder:'Цена в сомони'});
     const rentalPeriod = el('select');
     [['hour','За час'],['day','За день'],['week','За неделю'],['month','За месяц']].forEach(([v,l])=>rentalPeriod.append(el('option',{value:v,textContent:l})));
@@ -759,7 +776,7 @@
       app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},el('h1',{textContent:'Мои объявления'}),el('p',{className:'usta-muted',textContent:'Войдите, чтобы управлять своими публикациями.'}),el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
       return;
     }
-    app().replaceChildren(el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:'Мои объявления'}))),...(mine.length?[wrap]:[emptyState('Объявлений пока нет','Создайте первое объявление.')]));
+    app().replaceChildren(...(mine.length?[wrap]:[]));
   }
 
   function renderProfile() {
@@ -768,11 +785,6 @@
     const profile = auth && auth.profile ? auth.profile : {};
     const panel = el('section', { className: 'usta-panel usta-profile-page' });
     const name = profile.full_name || profile.name || (profile.email ? profile.email.split('@')[0] : 'Пользователь USTA');
-    panel.append(
-      el('div', { className: 'usta-section-head' },
-        el('div', {}, el('h1', { textContent: 'Профиль' }),
-          el('p', { textContent: signedIn ? 'Управление аккаунтом и настройками' : 'Войдите, чтобы управлять объявлениями' })))
-    );
     if (signedIn) {
       const avatar = el('div', { className: 'usta-profile-avatar', textContent: String(name).trim().charAt(0).toUpperCase() || 'U' });
       panel.append(
