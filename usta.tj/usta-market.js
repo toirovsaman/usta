@@ -881,8 +881,8 @@
     }
     const menu = el('div', { className: 'usta-drawer-menu' });
     [
-      ['Главная','home'],['Материалы и товары','materials'],['Мастера и услуги','services'],['Мои объявления','mine'],['Разместить объявление','form'],['TOP-100','top'],
-      ['Политика конфиденциальности','privacy'],['Настройки конфиденциальности','cookies']
+      ['Главная','home'],['Подать объявление','form'],['Нужен мастер','services'],['Выйти в топ','top'],['Мои объявления','mine'],['Избранное','favorites'],
+      ['Язык','language'],['Тема','theme'],['Политика конфиденциальности','privacy'],['Настройки конфиденциальности','cookies']
     ].forEach(([label,key]) => {
       menu.append(el('button', {
         type: 'button',
@@ -891,6 +891,9 @@
           closeDrawer();
           if (key === 'privacy') window.USTA_AUTH && window.USTA_AUTH.showPrivacyPolicy();
           else if (key === 'cookies') window.USTA_AUTH && window.USTA_AUTH.showCookieSettings();
+          else if (key === 'language') toast('Выбор языка будет доступен после подключения переводов.');
+          else if (key === 'theme') { document.documentElement.classList.toggle('usta-dark'); try { localStorage.setItem('usta-theme',document.documentElement.classList.contains('usta-dark')?'dark':'light'); } catch (_) {} }
+          else if (key === 'favorites') { route='favorites'; render(); }
           else { if(key==='services'){selectedSection='services';route='home';} else if(key==='mine'){route='mine';} else route = key; render(); }
         }
       }));
