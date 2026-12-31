@@ -52,6 +52,28 @@ function hmacHex(secret: string, body: string): Promise<string> {
     .then(buffer => Array.from(new Uint8Array(buffer)).map(byte => byte.toString(16).padStart(2, "0")).join(""));
 }
 
+function constantTimeEqual(actual: string, expected: string): boolean {
+  if (actual.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < actual.length; index += 1) {
+    difference |= actual.charCodeAt(index) ^ expected.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+export function safeCheckoutUrl(value: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("Provider returned an invalid checkout URL");
+  }
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Provider returned an unsafe checkout URL");
+  }
+  return parsed.toString();
+}
+
 function getResult(result: Record<string, unknown>): PaymentCreateResult {
   const providerOrderId = String(result.provider_order_id ?? result.order_id ?? result.id ?? "");
   const checkoutUrl = String(result.checkout_url ?? result.payment_url ?? result.redirect_url ?? "");
@@ -102,7 +124,8 @@ function genericAdapter(provider: Provider): PaymentService {
       const secret = required(`${prefix}_WEBHOOK_SECRET`);
       const signatureHeader = required(`${prefix}_WEBHOOK_SIGNATURE_HEADER`);
       const signature = headers.get(signatureHeader) ?? "";
-      const valid = signature === await hmacHex(secret, body);
+      const expected = await hmacHex(secret, body);
+      const valid = constantTimeEqual(signature.trim().toLowerCase(), expected);
       let parsed: Record<string, unknown> = {};
       try { parsed = JSON.parse(body); } catch {}
       return { valid, eventId: String(parsed.event_id ?? parsed.id ?? "") || null };
@@ -120,7 +143,7 @@ function genericAdapter(provider: Provider): PaymentService {
       const response = await fetch(`${apiUrl}${statusPath}/${encodeURIComponent(providerOrderId)}`, { headers });
       if (!response.ok) throw new Error(`Provider status check failed: ${response.status}`);
       const raw = await response.json();
-      const value = String((raw as Record<string,unknown>).status ?? "").toLower();
+      const value = String((raw as Record<string,unknown>).status ?? "").toLowerCase();
       const status = ["paid","refunded","cancelled","failed","processing"].includes(value) ? value as "paid"|"refunded"|"cancelled"|"failed"|"processing" : "pending";
       return { status, raw };
     },
