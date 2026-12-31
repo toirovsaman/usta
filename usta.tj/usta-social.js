@@ -2,6 +2,7 @@
   'use strict';
   const auth = () => window.USTA_AUTH;
   const client = () => auth() && auth().client;
+  const publicClient = () => auth() && auth().publicClient;
   const userId = () => auth() && auth().session && auth().session.user.id;
   const node = (tag, props = {}, ...children) => {
     const item = document.createElement(tag);
@@ -41,7 +42,8 @@
     const panel = document.querySelector('.usta-profile-page');
     if (!panel || panel.dataset.socialReady === '1') return;
     const id = userId(), db = client();
-    if (!id || !db) return;
+    const profilesDb = publicClient() || db;
+    if (!id || !db || !profilesDb) return;
     panel.dataset.socialReady = '1';
     const section = node('section', { className: 'usta-social-panel' });
     section.append(node('h2', { textContent: 'Сообщество' }));
@@ -66,7 +68,7 @@
       searchButton.disabled = true;
       results.replaceChildren(node('p', { className: 'usta-muted', textContent: 'Поиск…' }));
       const safe = term.replace(/^@/, '');
-      const { data, error } = await db.from('public_profiles')
+      const { data, error } = await profilesDb.from('public_profiles')
         .select('id,username,full_name,avatar_url')
         .or('username.ilike.%' + safe + '%,full_name.ilike.%' + safe + '%')
         .neq('id', id).limit(12);
@@ -99,7 +101,7 @@
     stats.querySelector('[data-stat="following"]').textContent = String(following);
     const { data: edges, error } = await db.from('user_follows').select('followed_id').eq('follower_id', id).order('created_at', { ascending: false }).limit(8);
     if (!error && edges && edges.length) {
-      const { data: people } = await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id', edges.map(edge => edge.followed_id));
+      const { data: people } = await profilesDb.from('public_profiles').select('id,username,full_name,avatar_url').in('id', edges.map(edge => edge.followed_id));
       (people || []).forEach(person => {
         followedList.append(node('div', { className: 'usta-social-following-item' },
           node('span', { textContent: person.full_name || (person.username ? '@' + person.username : 'Пользователь') }),
