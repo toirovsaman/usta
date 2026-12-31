@@ -293,60 +293,39 @@
   }
 
   function hero() {
-    const panel = el('section', { className: 'usta-hero-panel' });
-    panel.append(
-      el('div', { className: 'usta-eyebrow', textContent: 'USTA Marketplace' }),
-      el('h1', { textContent: 'Материалы, товары и услуги мастеров рядом с вами' }),
-      el('p', { textContent: 'Находите стройматериалы, товары, аренду и специалистов в Таджикистане.' })
-    );
+    const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Что ищете?', value: search, autocomplete: 'off' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск товаров, материалов и мастеров', value: search, autocomplete: 'off' });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button', textContent: 'Найти' });
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
     form.append(input, submit);
     panel.append(form);
-
-    const subscription = el('section', { className: 'usta-panel usta-subscription' });
-    subscription.append(
-      el('small', { textContent: 'Подписка USTA' }),
-      el('strong', { textContent: '100 TJS' }),
-      el('span', { textContent: 'Доступ на 3 месяца' }),
-      el('button', {
-        type: 'button',
-        className: 'usta-primary-button',
-        textContent: databaseReady ? 'Выбрать подписку' : 'Скоро запуск',
-        disabled: !databaseReady,
-        onclick: () => openPayment('subscription')
-      })
-    );
-    return el('section', { className: 'usta-hero' }, panel, subscription);
+    return panel;
   }
 
   function renderHome() {
-    const sectionButtons = el('div', { className: 'usta-form-grid' });
+    const panel = hero();
+    const sectionButtons = el('div', { className: 'usta-pro-sections' });
     [
-      ['catalog','🧱 Материалы и товары','Стройматериалы, инструменты, техника и аренда'],
-      ['services','🛠️ Мастера и услуги','Мебельщики, электрики, сантехники и другие специалисты']
-    ].forEach(([key,title,desc]) => {
-      const b = el('button', { type:'button', className:'usta-panel', textContent:title });
-      b.append(el('small', { textContent:desc }));
+      ['catalog','Материалы и товары'],
+      ['services','Мастера и услуги']
+    ].forEach(([key,title]) => {
+      const b = el('button', { type:'button', className:'usta-pro-section'+(selectedSection===key?' active':''), textContent:title });
       b.onclick = () => { selectedSection = key; category = 'all'; render(); };
       sectionButtons.append(b);
     });
-    const panel = hero();
-    const head = el('div', { className:'usta-section-head' },
-      el('div', {}, el('h2', { textContent:'Что вы ищете?' }), el('p', { textContent:'Выберите направление на USTA' })));
-    const filters = el('div', { className:'usta-category-row' });
+    const filters = el('div', { className:'usta-category-row usta-pro-categories' });
     const visibleCategories = selectedSection === 'all' ? [] : (categorySets[selectedSection] || []);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
-      b.onclick=()=>{category=key;render();}; filters.append(b);
+      b.onclick=()=>{category=key;render();};
+      filters.append(b);
     });
     const advancedFilters = el('form',{className:'usta-advanced-filters'});
     const city = el('input',{type:'search',placeholder:'Город или район',value:cityFilter});
     const minPrice = el('input',{type:'number',min:'0',placeholder:'Цена от',value:minPriceFilter});
     const maxPrice = el('input',{type:'number',min:'0',placeholder:'Цена до',value:maxPriceFilter});
-    const applyFilters = el('button',{type:'submit',className:'usta-primary-button',textContent:'Фильтровать'});
+    const applyFilters = el('button',{type:'submit',className:'usta-primary-button',textContent:'Фильтры'});
     advancedFilters.onsubmit = event => {
       event.preventDefault();
       cityFilter = city.value.trim();
@@ -356,19 +335,18 @@
     };
     advancedFilters.append(city,minPrice,maxPrice,applyFilters);
     const results = filteredListings('offer');
+    const heading = el('div',{className:'usta-pro-feed-heading'},
+      el('div',{},el('h2',{textContent:selectedSection==='all'?'Объявления':sectionNames[selectedSection]}),
+        el('span',{textContent:`${results.length} объявлений`})),
+      el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')})
+    );
     app().replaceChildren(
       panel,
-      head,
       sectionButtons,
-      el('div',{className:'usta-section-head'},
-        el('div',{},el('h2',{textContent:selectedSection==='all'?'Популярные объявления':sectionNames[selectedSection]}),
-          el('p',{textContent:`${results.length} объявлений`})),
-        el('div',{className:'usta-home-actions'},
-          el('button',{type:'button',className:'usta-secondary-button',textContent:'Все направления',onclick:()=>{selectedSection='all';category='all';render();}}),
-          el('button',{type:'button',className:'usta-primary-button',textContent:'TOP-100',onclick:()=>{route='top';render();}}))),
       filters,
+      heading,
       advancedFilters,
-      el('section',{className:'usta-grid'},...(results.length?results.map(listingCard):[emptyState(databaseReady?'Объявлений пока нет':'Подключение базы данных не завершено',databaseReady?'Опубликуйте первое объявление в этом разделе.':'Для настоящих объявлений, аккаунтов, избранного и чатов необходимо подключить Supabase.')]))
+      el('section',{className:'usta-grid usta-pro-feed'},...(results.length?results.map(listingCard):[emptyState(databaseReady?'Объявлений пока нет':'База данных не подключена',databaseReady?'Станьте первым, кто разместит объявление.':'Проверьте подключение Supabase.')]))
     );
   }
 
@@ -488,7 +466,7 @@
     return data.publicUrl;
   }
 
-  function openListing(item) {
+  async function openListing(item) {
     currentListing = item;
     route = 'listing';
     const detail = el('section', { className: 'usta-detail' });
@@ -529,7 +507,37 @@
       info.append(ownerActions);
     }
     if (signedInUserId && item.user_id !== signedInUserId) {
-      info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
+      const auth = window.USTA_AUTH;
+      const { data: blockRow, error: blockReadError } = await auth.client.from('user_blocks')
+        .select('blocked_id').eq('blocker_id', signedInUserId).eq('blocked_id', item.user_id).maybeSingle();
+      const blockButton = el('button', {
+        type:'button',
+        className:'usta-secondary-button usta-block-user',
+        textContent:blockRow ? 'Разблокировать пользователя' : 'Заблокировать пользователя',
+        onclick:async()=>{
+          blockButton.disabled=true;
+          try {
+            if(blockRow) {
+              const {error}=await auth.client.from('user_blocks').delete().eq('blocker_id',signedInUserId).eq('blocked_id',item.user_id);
+              if(error) throw error;
+              toast('Пользователь разблокирован.');
+              await loadListings();
+              openListing(item);
+            } else {
+              if(!confirm('Заблокировать этого пользователя? Вы больше не будете видеть его объявления и не сможете переписываться.')) return;
+              const {error}=await auth.client.from('user_blocks').insert({blocker_id:signedInUserId,blocked_id:item.user_id});
+              if(error) throw error;
+              toast('Пользователь заблокирован.');
+              route='home';
+              await render();
+            }
+          } catch(error) { toast(error.message||'Не удалось изменить блокировку.'); }
+          finally { blockButton.disabled=false; }
+        }
+      });
+      if(blockReadError) blockButton.disabled=true;
+      info.append(el('div',{className:'usta-detail-actions'},blockButton,
+        el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
     } else if (!signedInUserId) {
       info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и написать продавцу',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
     }
@@ -768,6 +776,7 @@
         el('button',{type:'button',className:'usta-primary-button',textContent:subscriptionActive?'Продлить':'Подключить',onclick:()=>openPayment('subscription')})
       ));
       panel.append(
+        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Избранное', onclick: () => { route = 'favorites'; render(); } }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Мои объявления', onclick: () => { route = 'mine'; render(); } }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Настройки cookies', onclick: () => auth.showCookieSettings && auth.showCookieSettings() })
