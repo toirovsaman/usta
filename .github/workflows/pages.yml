@@ -39,9 +39,6 @@ jobs:
           else
             echo "::warning::USTA_SUPABASE_URL and USTA_SUPABASE_ANON_KEY repository secrets are not configured; app will show database setup state."
           fi
-          if [ -f "_site/index_(1).html" ]; then
-            cp "_site/index_(1).html" "_site/index.html"
-          fi
           touch _site/.nojekyll
 
       - name: Setup Pages
