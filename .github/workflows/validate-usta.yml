@@ -21,10 +21,14 @@ jobs:
         run: |
           node --check usta.tj/usta-market.js
           node --check usta.tj/usta-auth.js
+          node --check usta.tj/usta-social.js
       - name: Check marketplace wiring
         run: |
           grep -q 'const categorySets' usta.tj/usta-market.js
           grep -q 'pauseListing' usta.tj/usta-auth.js
           grep -q 'resumeListing' usta.tj/usta-auth.js
+          test -f usta.tj/404.html
+          grep -q '<base href="/usta/">' usta.tj/404.html
+          ! grep -q "location.assign('/admin')" usta.tj/usta-market.js
       - name: Run application regression tests
         run: node --test usta.tj/tests/*.test.mjs
