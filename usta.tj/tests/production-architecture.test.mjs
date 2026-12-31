@@ -43,7 +43,7 @@ test('auction ranking is unlimited and recalculated from paid bid amounts', asyn
   const sql = await readFile(new URL('supabase/migrations/20261231190000_unlimited_amount_ranked_top.sql', root), 'utf8');
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(sql, /order by b\.amount_minor desc, b\.created_at asc/);
-  assert.match(sql, /status in \('paid','won','lost','refunded','cancelled'\)/);
+  assert.match(sql, /status in ('pending','paid','won','lost','refunded','cancelled')/);
   assert.match(market, /position:1,amountMinor:minor/);
   assert.match(market, /Позиция рассчитывается автоматически/);
   assert.match(market, /postgres_changes/);
