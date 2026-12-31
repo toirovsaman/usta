@@ -68,7 +68,7 @@ test('marketplace UI wires favorites, buyer-seller chat and image storage', asyn
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const html = await readFile(new URL('index_(1).html', root), 'utf8');
   assert.match(market, /textContent:'Избранное'/);
-  assert.match(market, /route\\s*=\\s*'favorites'/);
+  assert.match(market, /route\s*=\s*'favorites'/);
   assert.match(html, /data-bottom-route="messages"/);
   assert.match(market, /function toggleFavorite/);
   assert.match(market, /function renderMessages/);
