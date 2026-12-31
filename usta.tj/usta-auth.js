@@ -116,7 +116,7 @@
       const password=field('Пароль','password','password');
       const submit=el('button',{type:'button',className:'main usta-full',textContent:'Войти через Gmail'});
       submit.onclick=async()=>{
-        if(!/@gmail\\.com$/i.test(email.value.trim())) return setMessage('Введите адрес, заканчивающийся на @gmail.com.',false);
+        if(!/@gmail\.com$/i.test(email.value.trim())) return setMessage('Введите адрес, заканчивающийся на @gmail.com.',false);
         if(!password.value) return setMessage('Введите пароль.',false);
         submit.disabled=true;
         const {error:loginError}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});
