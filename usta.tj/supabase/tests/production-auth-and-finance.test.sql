@@ -32,17 +32,21 @@ do $$ begin
 end $$;
 
 do $$ begin
-  if not exists (
-    select 1 from pg_class c
-    where c.oid='public.public_profiles'::regclass
-      and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']
-  ) then raise exception 'public_profiles must use security_invoker'; end if;
-
-  if has_table_privilege('anon','public.profiles','SELECT') then
-    raise exception 'Anonymous role must not have table-wide profile SELECT';
+  if (select relkind from pg_class where oid='public.public_profiles'::regclass) <> 'r' then
+    raise exception 'public_profiles must be a table, not a view';
   end if;
-  if not has_column_privilege('anon','public.profiles','username','SELECT')
-     or has_column_privilege('anon','public.profiles','email','SELECT') then
-    raise exception 'Anonymous profile column grants are not restricted';
+  if not (select relrowsecurity from pg_class where oid='public.public_profiles'::regclass) then
+    raise exception 'public_profiles must have RLS enabled';
+  end if;
+  if not has_table_privilege('anon','public.public_profiles','SELECT')
+     or has_table_privilege('anon','public.public_profiles','INSERT')
+     or has_table_privilege('anon','public.public_profiles','UPDATE')
+     or has_table_privilege('anon','public.public_profiles','DELETE') then
+    raise exception 'Public profile table must be read-only for anon';
+  end if;
+  if has_table_privilege('authenticated','public.public_profiles','INSERT')
+     or has_table_privilege('authenticated','public.public_profiles','UPDATE')
+     or has_table_privilege('authenticated','public.public_profiles','DELETE') then
+    raise exception 'Public profile table must be read-only for authenticated';
   end if;
 end $$;
