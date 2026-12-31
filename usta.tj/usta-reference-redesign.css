@@ -420,3 +420,19 @@ html.usta-dark .usta-payment-modal .usta-payment-option{background:#1b2c44!impor
 }
 .usta-payment-modal h2{padding-right:34px!important}
 html.usta-dark .usta-payment-close{background:#243650!important;color:#dbe8fa!important;border-color:#3b506d!important}
+
+
+/* Navigation drawer must enter from the left, matching the menu trigger. */
+#ustaDrawer.usta-drawer{
+  left:0!important;
+  right:auto!important;
+  top:0!important;
+  bottom:0!important;
+  border-radius:0 22px 22px 0!important;
+  box-shadow:12px 0 40px rgba(15,35,65,.16)!important;
+  transform:translateX(-105%)!important;
+  transition:transform 320ms cubic-bezier(.22,.75,.25,1)!important;
+}
+#ustaDrawer.usta-drawer.open{
+  transform:translateX(0)!important;
+}

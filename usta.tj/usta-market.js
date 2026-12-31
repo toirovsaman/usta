@@ -269,24 +269,43 @@
 
   function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
-    const button = el('button', { type: 'button', className: 'usta-card-button' });
-    button.onclick = () => openListing(item);
-    const photo = el('div', { className: 'usta-card-photo' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
-    if (cardPhotos.length) photo.append(el('img', { src: cardPhotos[0], alt: item.title }));
-    else photo.append(textNode(categoryLabel(item.cat)));
+    const gallery = el('div', { className:'usta-card-gallery', 'aria-label':'Фотографии объявления' });
+    if (cardPhotos.length) {
+      const track = el('div', { className:'usta-card-gallery-track' });
+      const dots = el('div', { className:'usta-card-gallery-dots', 'aria-hidden':'true' });
+      const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
+      cardPhotos.forEach((url,index)=>{
+        const frame=el('div',{className:'usta-card-gallery-frame'});
+        frame.append(el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy'}));
+        track.append(frame);
+      });
+      dots.append(...dotNodes);
+      if(cardPhotos.length>1){
+        track.addEventListener('scroll',()=>{
+          const index=Math.max(0,Math.min(cardPhotos.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+          dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index));
+        },{passive:true});
+      } else dots.hidden=true;
+      gallery.append(track,dots);
+    } else {
+      gallery.classList.add('is-empty');
+      gallery.append(textNode(categoryLabel(item.cat)));
+    }
+    const contentButton = el('button', { type:'button', className:'usta-card-content-button', 'aria-label':'Открыть объявление: '+item.title });
     const content = el('div', { className: 'usta-card-content' });
     const modeLabel = item.listing_mode === 'rent' ? 'Аренда' : item.section === 'services' ? 'Услуга' : 'Продажа';
     const priceLabel = item.price ? `${item.price} TJS${item.listing_mode === 'rent' ? ' / ' + ({hour:'час',day:'день',week:'неделю',month:'месяц'}[item.rental_period] || 'период') : ''}` : 'Договорная цена';
     content.append(
-      el('div', { className: 'usta-price', textContent: priceLabel }),
-      el('h3', { textContent: item.title }),
-      el('div', { className: 'usta-card-meta' },
-        el('span', { textContent: item.village || categoryLabel(item.cat) }),
-        el('span', { textContent: modeLabel }))
+      el('div', { className:'usta-price', textContent:priceLabel }),
+      el('h3', { textContent:item.title }),
+      el('div', { className:'usta-card-meta' },
+        el('span', { textContent:item.village || categoryLabel(item.cat) }),
+        el('span', { textContent:modeLabel }))
     );
-    button.append(photo, content);
-    card.append(button);
+    contentButton.append(content);
+    contentButton.onclick=()=>openListing(item);
+    card.append(gallery,contentButton);
     const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
     favorite.onclick = event => { event.stopPropagation(); toggleFavorite(item); };
     card.append(favorite);
@@ -460,9 +479,11 @@
           toast('Изменения сохранены');
         } else {
           saved=await auth.saveListing({...payload,desc:payload.description,photo});
-          toast('Объявление создано');
+          toast('Объявление опубликовано. Оно находится в разделе «Мои».');
         }
-        await loadListings(); openListing(saved);
+        route='mine';
+        await render();
+        updateBottomNav();
       }catch(err){error.textContent=err.message||'Не удалось сохранить объявление.';}
       finally{submit.disabled=false;}
     };
@@ -776,11 +797,29 @@
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
       card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(permanent?'Без срока действия':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.'))}));
-      card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Редактировать',onclick:()=>{route='form';listingForm(item);updateBottomNav();}}));
-      card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:item.is_paused?'Возобновить':'Пауза',disabled:item.status!=='active'&&!item.is_paused,onclick:async()=>{
-        try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await render();}
-        catch(e){toast(e.message||'Не удалось изменить статус');}
-      }}));
+      const canResume = !!item.is_paused;
+      const canPause = item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now());
+      const toggle = el('button',{
+        type:'button',
+        className:'usta-listing-status-toggle '+(canResume?'is-resume':'is-pause'),
+        textContent:canResume?'▶':'Ⅱ',
+        title:canResume?'Продолжить публикацию':'Приостановить публикацию',
+        'aria-label':canResume?'Продолжить публикацию':'Приостановить публикацию',
+        disabled:canResume ? (item.opening_type==='subscription' && item.expires_at && new Date(item.expires_at).getTime()<=Date.now()) : !canPause,
+        onclick:async()=>{
+          toggle.disabled=true;
+          try{
+            if(item.is_paused) await window.USTA_AUTH.resumeListing(item.id);
+            else await window.USTA_AUTH.pauseListing(item.id);
+            await render();
+            toast(item.is_paused?'Публикация возобновлена':'Публикация приостановлена');
+          } catch(e){
+            toast(e.message||'Не удалось изменить статус');
+            toggle.disabled=false;
+          }
+        }
+      });
+      card.append(toggle);
       wrap.append(card);
     });
     if (!window.USTA_AUTH || !window.USTA_AUTH.session) {
