@@ -40,6 +40,14 @@
     });
   }
 
+  function initPublicClient() {
+    if (!config.url || !config.anonKey) return null;
+    if (!window.supabase || !window.supabase.createClient) return null;
+    return window.supabase.createClient(config.url, config.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+  }
+
   async function loadProfile() {
     if (!client || !session) { profile = null; return null; }
     const { data, error } = await client.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
@@ -655,6 +663,7 @@
 
   window.USTA_AUTH = {
     client,
+    get publicClient() { return publicClient; },
     get session() { return session; },
     get profile() { return profile; },
     get isAdmin() { return isAdmin(); },
@@ -672,6 +681,7 @@
 
   async function bootstrap() {
     client = initClient();
+    publicClient = initPublicClient();
     window.USTA_AUTH.client = client;
     if (client) {
       const { data } = await client.auth.getSession();
