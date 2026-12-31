@@ -885,14 +885,14 @@
       const permanent = item.opening_type === 'admin' || (item.opening_type === 'subscription' && !item.expires_at);
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
-      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(permanent?'Без срока действия':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.'))}));
+      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?(permanent?'На паузе · без срока':'На паузе · осталось '+days+' дн.'):(permanent?'Без срока действия':'Осталось '+days+' дн.'))}));
       if(item.status==='pending_payment') card.append(el('button',{type:'button',className:'usta-primary-button usta-listing-pay-button',textContent:'Оплатить и опубликовать · 10 сомони',onclick:()=>openPayment('listing',item)}));
       const canResume = !!item.is_paused;
       const canPause = item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now());
       const toggle = el('button',{
         type:'button',
         className:'usta-listing-status-toggle '+(canResume?'is-resume':'is-pause'),
-        textContent:canResume?'▶':'Ⅱ',
+        textContent:canResume?'▶ Возобновить':'Ⅱ Пауза',
         title:canResume?'Продолжить публикацию':'Приостановить публикацию',
         'aria-label':canResume?'Продолжить публикацию':'Приостановить публикацию',
         disabled:canResume ? (item.opening_type==='subscription' && item.expires_at && new Date(item.expires_at).getTime()<=Date.now()) : !canPause,
