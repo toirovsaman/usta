@@ -50,3 +50,24 @@ do $$ begin
     raise exception 'Public profile table must be read-only for authenticated';
   end if;
 end $$;
+
+do $$ begin
+  if has_table_privilege('anon','public.payment_orders','SELECT')
+     or has_table_privilege('anon','public.payment_orders','INSERT')
+     or has_table_privilege('anon','public.payment_transactions','SELECT')
+     or has_table_privilege('anon','public.payment_webhook_events','SELECT')
+     or has_table_privilege('anon','public.user_subscriptions','SELECT')
+     or has_table_privilege('anon','public.profiles','SELECT') then
+    raise exception 'Anonymous role must not access private account or payment tables';
+  end if;
+  if not has_table_privilege('anon','public.listings','SELECT')
+     or not has_table_privilege('anon','public.public_profiles','SELECT')
+     or has_table_privilege('anon','public.listings','INSERT')
+     or has_table_privilege('anon','public.listings','UPDATE')
+     or has_table_privilege('anon','public.listings','DELETE') then
+    raise exception 'Anonymous marketplace access must be read-only';
+  end if;
+  if not has_table_privilege('authenticated','public.payment_orders','SELECT') then
+    raise exception 'Authenticated users must retain owner-scoped payment order reads';
+  end if;
+end $$;
