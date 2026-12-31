@@ -44,7 +44,7 @@ test('auction ranking is unlimited and recalculated from paid bid amounts', asyn
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(sql, /position=1/);
   assert.match(market, /order\('amount_minor',\{ascending:false\}\)/);
-  assert.match(sql, /status in \\('pending','paid','won','lost','refunded','cancelled'\\)/);
+  assert.ok(sql.includes("status in ('pending','paid','won','lost','refunded','cancelled')"));
   assert.match(market, /position:1,amountMinor:minor/);
   assert.match(market, /Позиция рассчитывается автоматически/);
   assert.match(market, /postgres_changes/);
