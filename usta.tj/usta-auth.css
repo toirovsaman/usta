@@ -36,3 +36,32 @@
 [hidden] {
   display: none !important;
 }
+
+/* Modal visibility recovery: keep the dialog above its backdrop and never blur the page. */
+.usta-modal-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(7, 17, 31, .42) !important;
+}
+.usta-modal-backdrop > .usta-auth-card,
+.usta-modal-backdrop > .usta-admin-card,
+.usta-modal-backdrop > .usta-policy-card {
+  display: block !important;
+  position: relative !important;
+  z-index: 1 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  background: #ffffff !important;
+  color: #172033 !important;
+  border: 1px solid #dce5ef !important;
+  box-shadow: 0 24px 70px rgba(7, 17, 31, .28) !important;
+}
+html.usta-dark .usta-modal-backdrop > .usta-auth-card,
+html.usta-dark .usta-modal-backdrop > .usta-admin-card,
+html.usta-dark .usta-modal-backdrop > .usta-policy-card {
+  background: #111d2e !important;
+  color: #edf4ff !important;
+  border-color: #30445d !important;
+}
