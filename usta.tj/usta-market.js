@@ -31,7 +31,7 @@
     materials: 'Стройматериалы',
     services: 'Мастера и услуги',
     goods: 'Товары и аренда',
-    catalog: 'Материалы и товары'
+    catalog: 'Товары'
   };
 
   let route = 'home';
@@ -342,7 +342,7 @@
       el('div',{},el('h2',{textContent:selectedSection==='all'?'Объявления':sectionNames[selectedSection]}),
         el('span',{textContent:`${results.length} объявлений`})),
       el('div',{className:'usta-pro-feed-actions'},
-        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
+        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',hidden:selectedSection==='all',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
         el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')}))
     );
     app().replaceChildren(
