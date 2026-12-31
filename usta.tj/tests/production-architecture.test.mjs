@@ -44,7 +44,7 @@ test('auction ranking is unlimited and recalculated from paid bid amounts', asyn
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(sql, /position=1/);
   assert.match(market, /order\('amount_minor',\{ascending:false\}\)/);
-  assert.match(sql, /status in ('pending','paid','won','lost','refunded','cancelled')/);
+  assert.match(sql, /status in \\('pending','paid','won','lost','refunded','cancelled'\\)/);
   assert.match(market, /position:1,amountMinor:minor/);
   assert.match(market, /Позиция рассчитывается автоматически/);
   assert.match(market, /postgres_changes/);
@@ -67,7 +67,7 @@ test('favorites and messaging schema is protected by participant RLS', async () 
 test('marketplace UI wires favorites, buyer-seller chat and image storage', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const html = await readFile(new URL('index_(1).html', root), 'utf8');
-  assert.match(market, /textContent: 'Избранное'/);
+  assert.match(market, /textContent:'Избранное'/);
   assert.match(market, /route = 'favorites'/);
   assert.match(html, /data-bottom-route="messages"/);
   assert.match(market, /function toggleFavorite/);
