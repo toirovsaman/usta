@@ -30,3 +30,19 @@ do $$ begin
     raise exception 'Authenticated profile view must be read-only';
   end if;
 end $$;
+
+do $$ begin
+  if not exists (
+    select 1 from pg_class c
+    where c.oid='public.public_profiles'::regclass
+      and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']
+  ) then raise exception 'public_profiles must use security_invoker'; end if;
+
+  if has_table_privilege('anon','public.profiles','SELECT') then
+    raise exception 'Anonymous role must not have table-wide profile SELECT';
+  end if;
+  if not has_column_privilege('anon','public.profiles','username','SELECT')
+     or has_column_privilege('anon','public.profiles','email','SELECT') then
+    raise exception 'Anonymous profile column grants are not restricted';
+  end if;
+end $$;
