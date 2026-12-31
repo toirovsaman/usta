@@ -31,12 +31,13 @@
     materials: 'Стройматериалы',
     services: 'Мастера и услуги',
     goods: 'Товары и аренда',
-    catalog: 'Материалы и товары'
+    catalog: 'Товары'
   };
 
   let route = 'home';
   let category = 'all';
   let selectedSection = 'all';
+  let categoriesExpanded = false;
   let search = '';
   let cityFilter = '';
   let minPriceFilter = '';
@@ -295,8 +296,9 @@
   function hero() {
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Поиск товаров, материалов и мастеров', value: search, autocomplete: 'off' });
-    const submit = el('button', { type: 'submit', className: 'usta-primary-button', textContent: 'Найти' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск товаров, материалов и мастеров', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
+    const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
+    submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
     form.append(input, submit);
     panel.append(form);
@@ -305,16 +307,17 @@
 
   function renderHome() {
     const panel = hero();
-    const sectionButtons = el('div', { className: 'usta-pro-sections' });
+    const sectionButtons = el('div', { className: 'usta-pro-sections', role: 'group', 'aria-label': 'Тип объявлений' });
     [
-      ['catalog','Материалы и товары'],
-      ['services','Мастера и услуги']
+      ['all','Все'],
+      ['catalog','Товары'],
+      ['services','Мастера']
     ].forEach(([key,title]) => {
-      const b = el('button', { type:'button', className:'usta-pro-section'+(selectedSection===key?' active':''), textContent:title });
-      b.onclick = () => { selectedSection = key; category = 'all'; render(); };
+      const b = el('button', { type:'button', className:'usta-pro-section'+(selectedSection===key?' active':''), textContent:title, 'aria-pressed':String(selectedSection===key) });
+      b.onclick = () => { selectedSection = key; category = 'all'; categoriesExpanded = false; render(); };
       sectionButtons.append(b);
     });
-    const filters = el('div', { className:'usta-category-row usta-pro-categories' });
+    const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
     const visibleCategories = selectedSection === 'all' ? [] : (categorySets[selectedSection] || []);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
@@ -338,7 +341,9 @@
     const heading = el('div',{className:'usta-pro-feed-heading'},
       el('div',{},el('h2',{textContent:selectedSection==='all'?'Объявления':sectionNames[selectedSection]}),
         el('span',{textContent:`${results.length} объявлений`})),
-      el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')})
+      el('div',{className:'usta-pro-feed-actions'},
+        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',hidden:selectedSection==='all',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
+        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')}))
     );
     app().replaceChildren(
       panel,
@@ -725,9 +730,10 @@
     mine.forEach(item=>{
       const card=el('article',{className:'usta-panel'});
       card.append(listingCard(item));
+      const permanent = item.opening_type === 'admin' || (item.opening_type === 'subscription' && !item.expires_at);
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
-      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.')}));
+      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(permanent?'Без срока действия':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.'))}));
       card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Редактировать',onclick:()=>{route='form';listingForm(item);updateBottomNav();}}));
       card.append(el('button',{type:'button',className:'usta-secondary-button',textContent:item.is_paused?'Возобновить':'Пауза',disabled:item.status!=='active'&&!item.is_paused,onclick:async()=>{
         try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await render();}
@@ -769,11 +775,12 @@
         } else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
       }});
       panel.append(installButton);
-      const subscriptionActive = !!(profile.subscription_expires_at && new Date(profile.subscription_expires_at).getTime() > Date.now());
+      const permanentAdmin = profile.role === 'admin';
+      const subscriptionActive = permanentAdmin || !!(profile.subscription_expires_at && (profile.subscription_expires_at === 'infinity' || new Date(profile.subscription_expires_at).getTime() > Date.now()));
       panel.append(el('div',{className:'usta-profile-subscription'},
-        el('div',{},el('strong',{textContent:subscriptionActive?'Подписка активна':'Подписка не активна'}),
-          el('p',{className:'usta-muted',textContent:subscriptionActive?'Действует до '+new Date(profile.subscription_expires_at).toLocaleDateString('ru-RU'):'100 сомони · 3 месяца'})),
-        el('button',{type:'button',className:'usta-primary-button',textContent:subscriptionActive?'Продлить':'Подключить',onclick:()=>openPayment('subscription')})
+        el('div',{},el('strong',{textContent:permanentAdmin?'Администратор · безлимит':subscriptionActive?'Подписка активна':'Подписка не активна'}),
+          el('p',{className:'usta-muted',textContent:permanentAdmin?'Подписка и публикации без ограничений':subscriptionActive?(profile.subscription_expires_at === 'infinity'?'Действует бессрочно':'Действует до '+new Date(profile.subscription_expires_at).toLocaleDateString('ru-RU')):'100 сомони · 3 месяца'})),
+        permanentAdmin ? null : el('button',{type:'button',className:'usta-primary-button',textContent:subscriptionActive?'Продлить':'Подключить',onclick:()=>openPayment('subscription')})
       ));
       panel.append(
         el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Избранное', onclick: () => { route = 'favorites'; render(); } }),

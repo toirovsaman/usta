@@ -324,15 +324,22 @@
       const body = el('tbody');
       (data || []).forEach(user => {
         const blocked = user.is_blocked;
+        const permanentAdmin = user.role === 'admin';
         const expires = el('input', { type: 'datetime-local' });
-        if (user.subscription_expires_at) expires.value = new Date(user.subscription_expires_at).toISOString().slice(0, 16);
-        const type = el('select');
-        ['none', 'usta_3_month'].forEach(v => type.append(el('option', { value: v, textContent: v, selected: v === user.subscription_type })));
+        if (!permanentAdmin && user.subscription_expires_at && user.subscription_expires_at !== 'infinity') {
+          expires.value = new Date(user.subscription_expires_at).toISOString().slice(0, 16);
+        }
+        const type = permanentAdmin
+          ? el('span', { className: 'usta-admin-unlimited', textContent: 'Безлимит' })
+          : el('select');
+        if (!permanentAdmin) {
+          ['none', 'usta_3_month'].forEach(v => type.append(el('option', { value: v, textContent: v, selected: v === user.subscription_type })));
+        }
         const toggle = el('button', { type: 'button', textContent: blocked ? 'Разблокировать' : 'Заблокировать' });
         toggle.onclick = async () => {
           try { await adminSetBlocked(user.id, !blocked); await loadUsers(); } catch (e) { alert(messageFromError(e)); }
         };
-        const save = el('button', { type: 'button', textContent: 'Сохранить подписку' });
+        const save = el('button', { type: 'button', textContent: permanentAdmin ? 'Без ограничений' : 'Сохранить подписку', disabled: permanentAdmin });
         save.onclick = async () => {
           try {
             await adminSetSubscription(user.id, type.value, expires.value ? new Date(expires.value).toISOString() : null);
@@ -343,7 +350,7 @@
           el('td', { textContent: user.email || '' }),
           el('td', { textContent: user.role }),
           el('td', {}, type),
-          el('td', {}, expires),
+          el('td', { textContent: permanentAdmin ? 'Бессрочно' : '' }, ...(permanentAdmin ? [] : [expires])),
           el('td', {}, el('div', { className: 'usta-actions' }, toggle, save))
         ));
       });
@@ -593,7 +600,7 @@
       rental_period: row.rental_period || '',
       is_paused: !!row.is_paused,
       paused_remaining_seconds: row.paused_remaining_seconds,
-      expires_at: row.expires_at,
+      expires_at: row.expires_at === 'infinity' ? null : row.expires_at,
       opening_type: row.opening_type || 'free',
       status: row.status || 'active'
     };

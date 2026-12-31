@@ -61,7 +61,8 @@ test('favorites and messaging schema is protected by participant RLS', async () 
 test('marketplace UI wires favorites, buyer-seller chat and image storage', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const html = await readFile(new URL('index_(1).html', root), 'utf8');
-  assert.match(html, /data-bottom-route="favorites"/);
+  assert.match(market, /textContent: 'Избранное'/);
+  assert.match(market, /route = 'favorites'/);
   assert.match(html, /data-bottom-route="messages"/);
   assert.match(market, /function toggleFavorite/);
   assert.match(market, /function renderMessages/);
