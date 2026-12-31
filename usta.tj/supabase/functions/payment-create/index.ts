@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { createPaymentAdapter, type Provider } from "../_shared/paymentService.ts";
+import { createPaymentAdapter, safeCheckoutUrl, type Provider } from "../_shared/paymentService.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
