@@ -591,7 +591,7 @@
       name: ad.name || null,
       phone: ad.phone || null,
       photo_url: ad.photo || null,
-      photo_urls: Array.isArray(ad.photos) && ad.photos.length ? ad.photos : (ad.photo ? [ad.photo] : [])
+      photo_urls: Array.isArray(ad.photos) && ad.photos.length ? ad.photos : (Array.isArray(ad.photo_urls) && ad.photo_urls.length ? ad.photo_urls : (ad.photo ? [ad.photo] : []))
     };
     const { data, error } = await client.from('listings').insert(payload).select().single();
     if (error) throw error;
