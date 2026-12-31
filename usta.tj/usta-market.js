@@ -91,9 +91,14 @@
     topRanks = new Map();
     if (!supabase) return topRanks;
     if (!eventId) {
-      const { data: events } = await supabase.from('auction_events')
+      const { data: activeEvents } = await supabase.from('auction_events')
         .select('id').eq('status','active').order('ends_at',{ascending:true}).limit(1);
-      eventId = events && events[0] && events[0].id;
+      eventId = activeEvents && activeEvents[0] && activeEvents[0].id;
+      if (!eventId) {
+        const { data: settledEvents } = await supabase.from('auction_events')
+          .select('id').eq('status','settled').order('settled_at',{ascending:false}).limit(1);
+        eventId = settledEvents && settledEvents[0] && settledEvents[0].id;
+      }
     }
     if (!eventId) return topRanks;
     const { data, error } = await supabase.from('auction_public_bids')
@@ -764,14 +769,25 @@
           else if (route === 'home') renderHome();
         }).subscribe();
     }
-    const { data: events, error: eventError } = await supabase
-      .from('auction_events').select('id,title,starts_at,ends_at,status')
+    const { data: activeEvents, error: eventError } = await supabase
+      .from('auction_events').select('id,title,starts_at,ends_at,status,settled_at')
       .eq('status','active').order('ends_at',{ascending:true}).limit(1);
     if (eventError) {
       app().replaceChildren(emptyState('Не удалось загрузить топ', 'Проверьте подключение и попробуйте ещё раз.'));
       return;
     }
-    if (!events || !events.length) {
+    let event=activeEvents&&activeEvents[0];
+    if (!event) {
+      const { data: settledEvents, error: settledError } = await supabase.from('auction_events')
+        .select('id,title,starts_at,ends_at,status,settled_at')
+        .eq('status','settled').order('settled_at',{ascending:false}).limit(1);
+      if (settledError) {
+        app().replaceChildren(emptyState('Не удалось загрузить рейтинг','Обновите страницу и попробуйте ещё раз.'));
+        return;
+      }
+      event=settledEvents&&settledEvents[0];
+    }
+    if (!event) {
       topRanks = new Map();
       app().replaceChildren(
         el('div',{className:'usta-section-head'},el('h1',{textContent:'Выйти в топ'}),el('p',{textContent:'Продвижение объявлений по сумме оплаченной ставки.'})),
@@ -779,7 +795,7 @@
       );
       return;
     }
-    const event=events[0];
+    const acceptingBids=event.status==='active'&&Date.now()>=new Date(event.starts_at).getTime()&&Date.now()<=new Date(event.ends_at).getTime();
     const { data: bids, error: bidsError } = await supabase.from('auction_public_bids')
       .select('event_id,listing_id,amount_minor,status,created_at,listing:listings(id,title,description,price,village,section,cat,photo_url,photo_urls)')
       .eq('event_id',event.id).in('status',['paid','won'])
@@ -816,7 +832,9 @@
     const bidPanel=el('section',{className:'usta-panel usta-auction-bid-panel'},
       el('h3',{textContent:'Продвинуть объявление'}),
       el('p',{className:'usta-muted',textContent:'Чем выше оплаченная сумма, тем выше место. Позиция рассчитывается автоматически; количество мест не ограничено.'}));
-    if(!window.USTA_AUTH.session){
+    if(!acceptingBids){
+      bidPanel.append(el('p',{className:'usta-muted',textContent:'Приём ставок завершён. Текущий рейтинг сохранён.'}));
+    } else if(!window.USTA_AUTH.session){
       bidPanel.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и продвинуть объявление',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()}));
     } else {
       const ownListings=listings.filter(item=>item.user_id===window.USTA_AUTH.session.user.id&&item.status==='active'&&!item.is_paused&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now()));
@@ -853,7 +871,7 @@
     }
     app().replaceChildren(
       el('div',{className:'usta-section-head'},el('h1',{textContent:'Выйти в топ'}),
-        el('p',{textContent:'Рейтинг обновляется автоматически после подтверждения оплаты. Объявлений в рейтинге: '+rows.length})),
+        el('p',{textContent:(acceptingBids?'Рейтинг обновляется автоматически после подтверждения оплаты. ':'Завершённый рейтинг. ')+ 'Объявлений в рейтинге: '+rows.length})),
       board,bidPanel
     );
   }
