@@ -667,7 +667,7 @@
       : purpose === 'listing'
         ? 'Открытие объявления'
         : purpose === 'auction'
-          ? 'Оплата ставки TOP-100'
+          ? 'Оплата продвижения'
           : 'Оплата';
     const amount = purpose === 'subscription'
       ? '100 TJS'
