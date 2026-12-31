@@ -29,6 +29,10 @@
       following = !following;
       button.textContent = following ? 'Вы подписаны' : 'Подписаться';
       button.classList.toggle('is-following', following);
+      const profilePanel = document.querySelector('.usta-profile-page');
+      const socialPanel = profilePanel && profilePanel.querySelector('.usta-social-panel');
+      if (socialPanel) socialPanel.remove();
+      if (profilePanel) profilePanel.dataset.socialReady = '0';
       await renderSocialPanel();
     };
     return button;
@@ -99,6 +103,10 @@
             event.currentTarget.disabled = true;
             const { error: removeError } = await db.from('user_follows').delete().eq('follower_id', id).eq('followed_id', person.id);
             if (removeError) { notify(removeError.message); event.currentTarget.disabled = false; return; }
+            const profilePanel = document.querySelector('.usta-profile-page');
+            const socialPanel = profilePanel && profilePanel.querySelector('.usta-social-panel');
+            if (socialPanel) socialPanel.remove();
+            if (profilePanel) profilePanel.dataset.socialReady = '0';
             await renderSocialPanel();
           } })
         ));
