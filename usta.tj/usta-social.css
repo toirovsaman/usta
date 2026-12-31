@@ -1,0 +1,16 @@
+.usta-social-panel{margin-top:20px;padding:18px;border:1px solid var(--pro-line,#e5ebf3);border-radius:18px;background:var(--pro-surface,#fff)}
+.usta-social-panel h2{font-size:18px;margin:0 0 14px}.usta-social-panel h3{font-size:14px;margin:18px 0 8px}
+.usta-social-stats{display:flex;gap:12px;margin-bottom:16px}
+.usta-social-stats>div{flex:1;padding:12px;border-radius:13px;background:#f1f6fc;display:flex;flex-direction:column;gap:3px}
+.usta-social-stats strong{font-size:21px}.usta-social-stats span,.usta-social-user-copy span{font-size:12px;color:var(--pro-muted,#718096)}
+.usta-social-search{display:flex;gap:8px}.usta-social-search input{min-width:0;flex:1;border:1px solid var(--pro-line,#e5ebf3);border-radius:12px;padding:12px;background:transparent;color:inherit}
+.usta-social-search button{white-space:nowrap}.usta-social-results,.usta-social-following{display:grid;gap:8px;margin-top:12px}
+.usta-social-user{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--pro-line,#e5ebf3);border-radius:14px}
+.usta-social-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;background:#eaf2fc;display:grid;place-items:center}
+.usta-social-avatar img{width:100%;height:100%;object-fit:cover}.usta-social-avatar-fallback{font-weight:700;color:#176ed2}
+.usta-social-user-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.usta-social-user-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.usta-social-follow,.usta-social-unfollow{border:1px solid #1677f8;border-radius:11px;background:#1677f8;color:white;padding:9px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.usta-social-follow.is-following,.usta-social-unfollow{background:transparent;color:#42617f;border-color:var(--pro-line,#e5ebf3)}
+.usta-social-following-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--pro-line,#e5ebf3);font-size:13px}
+html.usta-dark .usta-social-panel{background:#111e31;border-color:#263852}html.usta-dark .usta-social-stats>div{background:#1a2a40}
+@media(max-width:420px){.usta-social-user{gap:7px}.usta-social-follow{padding:8px;font-size:11px}.usta-social-search button{min-width:68px}}
