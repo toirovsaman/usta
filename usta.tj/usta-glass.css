@@ -1,0 +1,44 @@
+
+/* Liquid Glass: визуальная тема USTA. Раскладка и логика приложения не меняются. */
+:root{--usta-bg:#e9f1fc;--usta-ink:#10203a;--usta-muted:#5b6b85;--usta-accent:#0a7cff;--usta-line:rgba(70,110,170,.16);
+--glass:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,255,255,.46));--rim:rgba(255,255,255,.85);
+--depth:inset 0 1px 0 var(--rim),0 10px 28px rgba(30,70,130,.13)}
+html.usta-dark{--usta-bg:#081122;--usta-ink:#eef4ff;--usta-muted:#9fb0cc;--usta-line:rgba(160,190,240,.16);
+--glass:linear-gradient(150deg,rgba(52,76,120,.62),rgba(24,38,68,.5));--rim:rgba(190,215,255,.18);--depth:inset 0 1px 0 var(--rim),0 12px 30px rgba(0,0,0,.4)}
+html body{background:radial-gradient(70% 45% at 0 0,rgba(10,124,255,.22),transparent),radial-gradient(60% 45% at 100% 55%,rgba(40,200,220,.18),transparent),var(--usta-bg);background-attachment:fixed;color:var(--usta-ink);-webkit-font-smoothing:antialiased}
+html .usta-header,html .usta-bottom-nav,html .usta-card,html .usta-panel,html .usta-hero-panel,html .usta-category,html .usta-preference-button,html .usta-secondary-button,html .usta-conversation-card,html .usta-payment-option,html .usta-policy-card,html .usta-auth-card,html .usta-drawer{
+background:var(--glass);border-color:var(--rim);box-shadow:var(--depth);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);color:var(--usta-ink)}
+html .usta-card,html .usta-panel,html .usta-hero-panel,html .usta-auth-card,html .usta-policy-card{border-radius:24px}
+html .usta-card{transition:transform .25s ease}
+html .usta-card:active{transform:perspective(700px) rotateX(3deg) scale(.97)}
+html .usta-card-photo{background-color:rgba(10,124,255,.09)}
+html .usta-brand,html .usta-brand-mini{color:var(--usta-ink)}
+html .usta-category{border-radius:999px}
+html .usta-primary-button,html .usta-category.active,html .usta-category.is-active,html .usta-bottom-create .usta-bottom-icon{
+background:linear-gradient(160deg,#3aa0ff,#0868e0);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px rgba(10,110,235,.34)}
+html .usta-primary-button,html .usta-secondary-button{border-radius:999px}
+html button{transition:transform .18s ease}
+html button:active{transform:scale(.95)}
+html .usta-field input,html .usta-field textarea,html .usta-field select,html .usta-search input,html .usta-message-composer textarea{background:var(--glass);color:var(--usta-ink);border-color:var(--usta-line);border-radius:16px}
+html .usta-bottom-item{color:var(--usta-muted)}
+html .usta-bottom-item.is-active{color:var(--usta-accent);background:rgba(10,124,255,.14);box-shadow:inset 0 1px 0 var(--rim)}
+html .usta-modal-backdrop .usta-auth-card,html .usta-modal-backdrop .usta-policy-card,html .usta-drawer{background-color:var(--usta-bg)}
+@media(prefers-reduced-motion:reduce){html button,html .usta-card{transition:none}}
+html .usta-cookie-card{background:var(--usta-bg);color:var(--usta-ink);border:1px solid var(--rim);border-radius:28px;box-shadow:var(--depth)}
+html .usta-cookie-card :is(h2,h3,strong){color:var(--usta-ink)}
+html .usta-cookie-card p{color:var(--usta-muted)}
+html .usta-cookie-card a{color:var(--usta-accent)}
+html .usta-cookie-actions button{background:var(--glass);color:var(--usta-ink);border:1px solid var(--usta-line);border-radius:999px;min-height:44px}
+html .usta-cookie-actions button.usta-primary-button,html .usta-cookie-actions button:first-child{background:linear-gradient(160deg,#3aa0ff,#0868e0);color:#fff}
+html body .usta-cookie-card a{color:var(--usta-accent)!important}
+html .usta-panel.usta-subscription{background:linear-gradient(145deg,#1a8cff,#0755b8);color:#fff}
+html .usta-shade:not(.open){animation:none;opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Keep the dialog readable above the page shade. */
+html .usta-modal-backdrop > .usta-auth-card,
+html .usta-modal-backdrop > .usta-admin-card,
+html .usta-modal-backdrop > .usta-policy-card {
+  display:block!important;position:relative!important;z-index:1!important;
+  visibility:visible!important;opacity:1!important;filter:none!important;
+  transform:none!important;background:var(--usta-bg)!important;color:var(--usta-ink)!important;
+}
