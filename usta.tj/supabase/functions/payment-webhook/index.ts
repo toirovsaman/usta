@@ -47,6 +47,7 @@ Deno.serve(async (request) => {
 
   const orderLookup = await supabase.from("payment_orders").select("*").eq("id",orderId).maybeSingle();
   if (!orderLookup.data) return new Response("Unknown order", { status:404 });
+  if (orderLookup.data.provider !== provider) return new Response("Payment provider mismatch", { status:400 });
   if (providerOrderId && orderLookup.data.provider_order_id && providerOrderId !== orderLookup.data.provider_order_id) {
     return new Response("Provider order mismatch", { status:400 });
   }
@@ -71,6 +72,11 @@ Deno.serve(async (request) => {
     if (!Number.isFinite(normalizedAmount) || normalizedAmount !== orderLookup.data.amount_minor) {
       return new Response("Payment amount mismatch", { status:400 });
     }
+  }
+
+  const providerCurrency = String(rawStatus.currency ?? rawStatus.currency_code ?? "").toUpperCase();
+  if (providerCurrency && providerCurrency !== String(orderLookup.data.currency).toUpperCase()) {
+    return new Response("Payment currency mismatch", { status:400 });
   }
 
   const providerCurrency = String(rawStatus.currency ?? rawStatus.currency_code ?? "").toUpperCase();
