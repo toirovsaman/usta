@@ -30,5 +30,16 @@ jobs:
           test -f usta.tj/404.html
           grep -q '<base href="/usta/">' usta.tj/404.html
           ! grep -q "location.assign('/admin')" usta.tj/usta-market.js
+          grep -q 'safeCheckoutUrl' usta.tj/supabase/functions/_shared/paymentService.ts
+          grep -q 'toLowerCase()' usta.tj/supabase/functions/_shared/paymentService.ts
+          ! grep -q '\.toLower()' usta.tj/supabase/functions/_shared/paymentService.ts
+          grep -q 'orderLookup.data.provider !== provider' usta.tj/supabase/functions/payment-webhook/index.ts
       - name: Run application regression tests
         run: node --test usta.tj/tests/*.test.mjs
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+
+      - name: Type-check payment Edge Functions
+        working-directory: usta.tj
+        run: deno check --no-lock supabase/functions/payment-create/index.ts supabase/functions/payment-webhook/index.ts

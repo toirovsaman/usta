@@ -21,7 +21,10 @@ Deno.serve(async (request) => {
 
   let payload: Record<string, unknown> = {};
   try { payload = JSON.parse(body); } catch { return new Response("Invalid JSON", { status:400 }); }
-  const orderId = String(payload.order_id ?? payload.metadata?.order_id ?? "");
+  const metadata = payload.metadata && typeof payload.metadata === "object"
+    ? payload.metadata as Record<string, unknown>
+    : {};
+  const orderId = String(payload.order_id ?? metadata.order_id ?? "");
   const providerOrderId = String(payload.provider_order_id ?? payload.order_id ?? "");
   const eventId = verified.eventId ?? String(payload.event_id ?? payload.transaction_id ?? payload.provider_transaction_id ?? "");
   if (!eventId) return new Response("Missing event id", { status:400 });
@@ -47,6 +50,7 @@ Deno.serve(async (request) => {
 
   const orderLookup = await supabase.from("payment_orders").select("*").eq("id",orderId).maybeSingle();
   if (!orderLookup.data) return new Response("Unknown order", { status:404 });
+  if (orderLookup.data.provider !== provider) return new Response("Payment provider mismatch", { status:400 });
   if (providerOrderId && orderLookup.data.provider_order_id && providerOrderId !== orderLookup.data.provider_order_id) {
     return new Response("Provider order mismatch", { status:400 });
   }
@@ -71,6 +75,11 @@ Deno.serve(async (request) => {
     if (!Number.isFinite(normalizedAmount) || normalizedAmount !== orderLookup.data.amount_minor) {
       return new Response("Payment amount mismatch", { status:400 });
     }
+  }
+
+  const providerCurrency = String(rawStatus.currency ?? rawStatus.currency_code ?? "").toUpperCase();
+  if (providerCurrency && providerCurrency !== String(orderLookup.data.currency).toUpperCase()) {
+    return new Response("Payment currency mismatch", { status:400 });
   }
 
   await supabase.from("payment_transactions").upsert({
