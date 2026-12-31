@@ -425,6 +425,8 @@
     function field(label,control,required=false){
       return el('div',{className:'usta-field'},el('label',{textContent:label+(required?' *':'')}),control);
     }
+    const customCatField=field('Своя категория',customCat);
+    const rentalPeriodField=field('Период аренды',rentalPeriod);
     function refreshOptions(){
       const set=categorySets[section.value]||goodsCategories;
       cat.replaceChildren(...set.map(([v,l])=>el('option',{value:v,textContent:l})),el('option',{value:'__custom__',textContent:'Другая категория'}));
@@ -432,11 +434,13 @@
       if(section.value==='services') mode.append(el('option',{value:'service',textContent:'Предоставляю услугу'}));
       else mode.append(el('option',{value:'sale',textContent:'Продажа'}),el('option',{value:'rent',textContent:'Аренда'}));
       rentalPeriod.hidden=mode.value!=='rent';
+      rentalPeriodField.hidden=mode.value!=='rent';
       customCat.hidden=cat.value!=='__custom__';
+      customCatField.hidden=cat.value!=='__custom__';
     }
     section.onchange=refreshOptions;
-    mode.onchange=()=>{rentalPeriod.hidden=mode.value!=='rent';};
-    cat.onchange=()=>{customCat.hidden=cat.value!=='__custom__';};
+    mode.onchange=()=>{rentalPeriod.hidden=mode.value!=='rent';rentalPeriodField.hidden=mode.value!=='rent';};
+    cat.onchange=()=>{customCat.hidden=cat.value!=='__custom__';customCatField.hidden=cat.value!=='__custom__';};
     refreshOptions();
     photoFile.onchange=()=>{
       const files=Array.from(photoFile.files||[]);
@@ -498,13 +502,13 @@
         field('Раздел',section,true),
         field('Тип публикации',mode,true),
         field('Категория',cat,true),
-        field('Своя категория',customCat),
+        customCatField,
         field('Уточнение / специализация',subcategory)),
       field('Название объявления',title,true),
       field('Описание',desc),
       el('div',{className:'usta-create-form-grid'},
         field('Цена, сомони',price),
-        field('Период аренды',rentalPeriod),
+        rentalPeriodField,
         field('Город или район',village)),
       el('div',{className:'usta-create-form-grid'},
         field('Телефон для связи',phone,true),
