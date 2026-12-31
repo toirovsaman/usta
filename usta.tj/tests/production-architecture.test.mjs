@@ -105,7 +105,7 @@ test('listing cards use a square swipe gallery and the add form exposes key fiel
 
 test('auction board uses a public-safe bid mirror and displays listing photos', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  const migration = await readFile(new URL('supabase/migrations/20261231233000_auction_public_board.sql', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20261231135758_auction_public_board.sql', root), 'utf8');
   assert.match(market, /auction_public_bids/);
   assert.match(market, /usta-auction-row/);
   assert.match(market, /listing\.photo_urls/);
