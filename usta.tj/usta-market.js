@@ -330,16 +330,15 @@
     const panel = hero();
     const sectionButtons = el('div', { className: 'usta-pro-sections', role: 'group', 'aria-label': 'Тип объявлений' });
     [
-      ['all','Все'],
-      ['catalog','Товары'],
-      ['services','Мастера']
+      ['catalog','Материалы и товары'],
+      ['services','Мастера и услуги']
     ].forEach(([key,title]) => {
       const b = el('button', { type:'button', className:'usta-pro-section'+(selectedSection===key?' active':''), textContent:title, 'aria-pressed':String(selectedSection===key) });
       b.onclick = () => { selectedSection = key; category = 'all'; categoriesExpanded = false; render(); };
       sectionButtons.append(b);
     });
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
-    const visibleCategories = selectedSection === 'all' ? [] : (categorySets[selectedSection] || []);
+    const visibleCategories = selectedSection === 'all' ? serviceCategories : (categorySets[selectedSection] || []);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();};
@@ -392,7 +391,7 @@
     const customCat = el('input',{type:'text',placeholder:'Если нет в списке — укажите свою категорию'});
     const subcategory = el('input',{type:'text',placeholder:'Название товара, материала или специализация'});
     const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления',required:true});
-    const desc = el('textarea',{maxLength:3000,rows:3,placeholder:'Краткое описание (необязательно)…'});
+    const desc = el('textarea',{maxLength:3000,rows:3,placeholder:'Кратко опишите товар или услугу (необязательно)'});
     const price = el('input',{type:'number',min:'0',step:'1',placeholder:'Цена в сомони'});
     const rentalPeriod = el('select');
     [['hour','За час'],['day','За день'],['week','За неделю'],['month','За месяц']].forEach(([v,l])=>rentalPeriod.append(el('option',{value:v,textContent:l})));
@@ -467,14 +466,20 @@
       }catch(err){error.textContent=err.message||'Не удалось сохранить объявление.';}
       finally{submit.disabled=false;}
     };
-    panel.append(
-      el('div',{className:'usta-section-head'},el('div',{},el('h2',{textContent:existing?'Редактировать объявление':'Новое объявление'}),el('p',{textContent:existing?'Измените данные и сохраните публикацию.':'Выберите направление, категорию и добавьте фото.'}))),
+    const advanced = el('details',{className:'usta-form-advanced'},
+      el('summary',{textContent:'Дополнительные сведения'}),
       field('Направление',section),field('Тип публикации',mode),field('Категория',cat),field('Своя категория',customCat),
-      field('Название / уточнение',subcategory),field('Заголовок объявления',title),field('Описание',desc),
-      el('div',{className:'usta-form-grid'},field('Цена, TJS',price),field('Период аренды',rentalPeriod)),
-      el('div',{className:'usta-form-grid'},field('Город или район',village),field('Имя',name)),
-      field('Телефон',phone),field(existing?'Добавить / заменить фотографии':'Фотографии объявления',photoFile),photoHint,photoPreview,
-      existing&&(existing.photos||existing.photo)?el('p',{className:'usta-muted',textContent:'Если выбрать новые фото, галерея будет заменена. Если не выбирать — текущие фото сохранятся.'}):null,
+      field('Уточнение',subcategory),field('Описание',desc),
+      el('div',{className:'usta-form-grid'},field('Период аренды',rentalPeriod),field('Город или район',village)),
+      field('Имя',name)
+    );
+    panel.append(
+      el('div',{className:'usta-form-title'},el('h1',{textContent:existing?'Изменить объявление':'Новое объявление'}),el('p',{textContent:'Заполните основные данные и добавьте фотографию.'})),
+      field('Заголовок объявления',title),
+      el('div',{className:'usta-form-grid'},field('Цена, сомони',price),field('Телефон',phone)),
+      field(existing?'Добавить фотографии':'Фотографии',photoFile),photoHint,photoPreview,
+      advanced,
+      existing&&(existing.photos||existing.photo)?el('p',{className:'usta-muted',textContent:'Новые фото заменят текущие. Без новых фото старые сохранятся.'}):null,
       error,submit
     );
     app().replaceChildren(panel);
@@ -893,8 +898,7 @@
     }
     const menu = el('div', { className: 'usta-drawer-menu' });
     [
-      ['Главная','home'],['Подать объявление','form'],['Нужен мастер','services'],['Выйти в топ','top'],['Мои объявления','mine'],['Избранное','favorites'],
-      ['Язык','language'],['Тема','theme'],['Политика конфиденциальности','privacy'],['Настройки конфиденциальности','cookies']
+      ['Главная','home'],['Подать объявление','form'],['Нужен мастер','services'],['Выйти в топ','top'],['Язык','language'],['Тема','theme']
     ].forEach(([label,key]) => {
       menu.append(el('button', {
         type: 'button',
