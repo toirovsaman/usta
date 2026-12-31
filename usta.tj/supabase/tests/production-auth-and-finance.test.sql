@@ -30,3 +30,23 @@ do $$ begin
     raise exception 'Authenticated profile view must be read-only';
   end if;
 end $$;
+
+do $$ begin
+  if (select relkind from pg_class where oid='public.public_profiles'::regclass) <> 'r' then
+    raise exception 'public_profiles must be a table, not a view';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.public_profiles'::regclass) then
+    raise exception 'public_profiles must have RLS enabled';
+  end if;
+  if not has_table_privilege('anon','public.public_profiles','SELECT')
+     or has_table_privilege('anon','public.public_profiles','INSERT')
+     or has_table_privilege('anon','public.public_profiles','UPDATE')
+     or has_table_privilege('anon','public.public_profiles','DELETE') then
+    raise exception 'Public profile table must be read-only for anon';
+  end if;
+  if has_table_privilege('authenticated','public.public_profiles','INSERT')
+     or has_table_privilege('authenticated','public.public_profiles','UPDATE')
+     or has_table_privilege('authenticated','public.public_profiles','DELETE') then
+    raise exception 'Public profile table must be read-only for authenticated';
+  end if;
+end $$;
