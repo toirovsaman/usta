@@ -40,9 +40,10 @@ test('payment activation RPC is not executable by public or authenticated users'
 });
 
 test('auction ranking is unlimited and recalculated from paid bid amounts', async () => {
-  const sql = await readFile(new URL('supabase/migrations/20261231190000_unlimited_amount_ranked_top.sql', root), 'utf8');
+  const sql = await readFile(new URL('supabase/migrations/20261231142311_unlimited_amount_ranked_top.sql', root), 'utf8');
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  assert.match(sql, /order by b\.amount_minor desc, b\.created_at asc/);
+  assert.match(sql, /position=1/);
+  assert.match(market, /order\('amount_minor',\{ascending:false\}\)/);
   assert.match(sql, /status in ('pending','paid','won','lost','refunded','cancelled')/);
   assert.match(market, /position:1,amountMinor:minor/);
   assert.match(market, /Позиция рассчитывается автоматически/);
@@ -138,7 +139,7 @@ test('profile is compact, uses the saved avatar and shows favorite listings', as
 
 test('pause and resume refresh server data and preserve permanent admin listings', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  const sql = await readFile(new URL('supabase/migrations/20261231190000_unlimited_amount_ranked_top.sql', root), 'utf8');
+  const sql = await readFile(new URL('supabase/migrations/20261231142311_unlimited_amount_ranked_top.sql', root), 'utf8');
   assert.match(market, /await loadListings\(\);\s*await render\(\);/);
   assert.match(sql, /v_listing\.opening_type = 'admin'/);
   assert.match(sql, /expires_at = 'infinity'::timestamptz/);
