@@ -127,6 +127,11 @@ test('chat messages are enabled for Supabase realtime', async () => {
   assert.match(sql, /grant update\(read_at\) on public\.conversation_messages to authenticated/);
 });
 
+test('permanent top promotion accepts bids without a closing timestamp', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /event\.ends_at==='infinity'/);
+});
+
 test('profile is compact, uses the saved avatar and shows favorite listings', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
