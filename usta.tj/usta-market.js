@@ -481,7 +481,9 @@
           saved=await auth.saveListing({...payload,desc:payload.description,photo});
           toast('Объявление опубликовано. Оно находится в разделе «Мои».');
         }
-        route='mine';\n        await render();\n        updateBottomNav();
+        route='mine';
+        await render();
+        updateBottomNav();
       }catch(err){error.textContent=err.message||'Не удалось сохранить объявление.';}
       finally{submit.disabled=false;}
     };
