@@ -45,9 +45,13 @@
     panel.dataset.socialReady = '1';
     const section = node('section', { className: 'usta-social-panel' });
     section.append(node('h2', { textContent: 'Сообщество' }));
+    const followersValue = node('strong', { textContent: '…' });
+    followersValue.setAttribute('data-stat', 'followers');
+    const followingValue = node('strong', { textContent: '…' });
+    followingValue.setAttribute('data-stat', 'following');
     const stats = node('div', { className: 'usta-social-stats' },
-      node('div', {}, node('strong', { textContent: '…', dataset: { stat: 'followers' } }), node('span', { textContent: 'Подписчики' })),
-      node('div', {}, node('strong', { textContent: '…', dataset: { stat: 'following' } }), node('span', { textContent: 'Подписки' }))
+      node('div', {}, followersValue, node('span', { textContent: 'Подписчики' })),
+      node('div', {}, followingValue, node('span', { textContent: 'Подписки' }))
     );
     section.append(stats);
     const searchForm = node('form', { className: 'usta-social-search' });
