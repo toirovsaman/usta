@@ -82,13 +82,36 @@ test('blue design system and installable app shell are present', async () => {
 });
 
 
-test('users can edit their own listings and filter the marketplace', async () => {
+test('published listings cannot be edited and marketplace filters remain', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(market, /function listingForm\(existing = null\)/);
-  assert.match(market, /\.update\(payload\)\.eq\('id',existing\.id\)/);
+  assert.match(market, /if \(existing\) \{ toast\('Опубликованные объявления нельзя редактировать\.'\); return; \}/);
+  assert.doesNotMatch(market, /\.update\(payload\)\.eq\('id',existing\.id\)/);
   assert.match(market, /cityFilter/);
   assert.match(market, /minPriceFilter/);
   assert.match(market, /maxPriceFilter/);
+});
+
+test('listing cards use a square swipe gallery and the add form exposes key fields', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  assert.match(market, /usta-card-gallery-track/);
+  assert.match(market, /photo_urls/);
+  assert.match(market, /field\('Раздел',section,true\)/);
+  assert.match(market, /field\('Фотографии',photoFile,true\)/);
+  assert.match(market, /Объявление добавлено/);
+  assert.match(styles, /\.usta-card-gallery\s*\{[^}]*aspect-ratio:1\/1/s);
+});
+
+test('auction board uses a public-safe bid mirror and displays listing photos', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20261231233000_auction_public_board.sql', root), 'utf8');
+  assert.match(market, /auction_public_bids/);
+  assert.match(market, /usta-auction-row/);
+  assert.match(market, /listing\.photo_urls/);
+  assert.match(migration, /alter table public\.auction_public_bids enable row level security/);
+  assert.match(migration, /grant select on table public\.auction_public_bids to anon, authenticated/);
+  assert.match(migration, /revoke all on table public\.auction_public_bids from public, anon, authenticated/);
 });
 
 test('chat messages are enabled for Supabase realtime', async () => {
