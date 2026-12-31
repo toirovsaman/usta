@@ -593,7 +593,7 @@
       rental_period: row.rental_period || '',
       is_paused: !!row.is_paused,
       paused_remaining_seconds: row.paused_remaining_seconds,
-      expires_at: row.expires_at,
+      expires_at: row.expires_at === 'infinity' ? null : row.expires_at,
       opening_type: row.opening_type || 'free',
       status: row.status || 'active'
     };
