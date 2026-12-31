@@ -592,7 +592,7 @@
       return;
     }
     const backdrop = el('div', { className: 'usta-modal-backdrop' });
-    const card = el('div', { className: 'usta-auth-card g' });
+    const card = el('div', { className: 'usta-auth-card g usta-payment-modal' });
     const title = purpose === 'subscription'
       ? 'Подписка USTA'
       : purpose === 'listing'

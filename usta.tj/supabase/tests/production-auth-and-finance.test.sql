@@ -17,3 +17,16 @@ do $$ begin
   ) then raise exception 'Unsafe profile policy detected';
   end if;
 end $$;
+
+do $$ begin
+  if has_table_privilege('anon','public.public_profiles','INSERT')
+     or has_table_privilege('anon','public.public_profiles','UPDATE')
+     or has_table_privilege('anon','public.public_profiles','DELETE') then
+    raise exception 'Anonymous profile view must be read-only';
+  end if;
+  if has_table_privilege('authenticated','public.public_profiles','INSERT')
+     or has_table_privilege('authenticated','public.public_profiles','UPDATE')
+     or has_table_privilege('authenticated','public.public_profiles','DELETE') then
+    raise exception 'Authenticated profile view must be read-only';
+  end if;
+end $$;
