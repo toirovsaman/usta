@@ -47,6 +47,8 @@
   let databaseReady = false;
   let subscriptions = null;
   let favoriteIds = new Set();
+  let topRanks = new Map();
+  let auctionChannel = null;
   let currentConversationId = null;
   let messageChannel = null;
   let deferredInstallPrompt = null;
@@ -73,6 +75,7 @@
   async function loadListings() {
     databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
     listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
+    await refreshTopRanks();
     favoriteIds = new Set();
     const auth = window.USTA_AUTH;
     if (auth && auth.session && auth.client) {
@@ -80,6 +83,28 @@
       if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
       await refreshUnreadCount();
     }
+  }
+
+
+  async function refreshTopRanks(eventId = null) {
+    const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
+    topRanks = new Map();
+    if (!supabase) return topRanks;
+    if (!eventId) {
+      const { data: events } = await supabase.from('auction_events')
+        .select('id').eq('status','active').order('ends_at',{ascending:true}).limit(1);
+      eventId = events && events[0] && events[0].id;
+    }
+    if (!eventId) return topRanks;
+    const { data, error } = await supabase.from('auction_public_bids')
+      .select('listing_id,amount_minor,created_at')
+      .eq('event_id',eventId).in('status',['paid','won'])
+      .order('amount_minor',{ascending:false}).order('created_at',{ascending:true});
+    if (error) return topRanks;
+    (data || []).forEach((bid,index) => {
+      if (!topRanks.has(bid.listing_id)) topRanks.set(bid.listing_id,index+1);
+    });
+    return topRanks;
   }
 
   async function toggleFavorite(item) {
@@ -306,6 +331,8 @@
     contentButton.append(content);
     contentButton.onclick=()=>openListing(item);
     card.append(gallery,contentButton);
+    const topRank = topRanks.get(item.id);
+    if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
     favorite.onclick = event => { event.stopPropagation(); toggleFavorite(item); };
     card.append(favorite);
@@ -723,131 +750,111 @@
   }
 
   async function renderTop() {
-    app().replaceChildren(el('div', { className: 'usta-loading', textContent: 'Загрузка аукциона…' }));
+    app().replaceChildren(el('div', { className: 'usta-loading', textContent: 'Загрузка топа…' }));
     const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
     if (!supabase) {
-      app().replaceChildren(emptyState('Аукцион недоступен', 'Настройте подключение базы данных.'));
+      app().replaceChildren(emptyState('Топ недоступен', 'Настройте подключение базы данных.'));
       return;
     }
+    if (!auctionChannel) {
+      auctionChannel = supabase.channel('usta-public-top-live')
+        .on('postgres_changes',{event:'*',schema:'public',table:'auction_public_bids'},async()=>{
+          await refreshTopRanks();
+          if (route === 'top') renderTop();
+          else if (route === 'home') renderHome();
+        }).subscribe();
+    }
     const { data: events, error: eventError } = await supabase
-      .from('auction_events')
-      .select('id,title,starts_at,ends_at,status,max_positions')
-      .eq('status','active')
-      .order('ends_at', { ascending: true })
-      .limit(1);
+      .from('auction_events').select('id,title,starts_at,ends_at,status')
+      .eq('status','active').order('ends_at',{ascending:true}).limit(1);
     if (eventError) {
-      app().replaceChildren(emptyState('Не удалось загрузить аукцион', 'Проверьте подключение и попробуйте ещё раз.'));
+      app().replaceChildren(emptyState('Не удалось загрузить топ', 'Проверьте подключение и попробуйте ещё раз.'));
       return;
     }
     if (!events || !events.length) {
+      topRanks = new Map();
       app().replaceChildren(
-        el('div', { className: 'usta-section-head' },
-          el('div', {}, el('h2', { textContent: 'TOP-100' }), el('p', { textContent: 'Позиции для продвижения объявлений USTA' }))),
-        emptyState('Активных аукционов нет', 'Новый аукцион появится здесь после запуска администратором.')
+        el('div',{className:'usta-section-head'},el('h1',{textContent:'Выйти в топ'}),el('p',{textContent:'Продвижение объявлений по сумме оплаченной ставки.'})),
+        emptyState('Сейчас нет активного продвижения','Новый период продвижения появится здесь после запуска администратором.')
       );
       return;
     }
-
     const event=events[0];
-    const [positionsResult,bidsResult]=await Promise.all([
-      supabase.from('auction_positions').select('id,position,status').eq('event_id',event.id).order('position'),
-      supabase.from('auction_public_bids')
-        .select('event_id,listing_id,position,amount_minor,status,created_at,listing:listings(id,title,description,price,village,section,cat,photo_url,photo_urls)')
-        .eq('event_id',event.id)
-        .in('status',['paid','won'])
-        .order('amount_minor',{ascending:false})
-        .order('created_at',{ascending:true})
-    ]);
-    if(positionsResult.error||bidsResult.error){
-      app().replaceChildren(emptyState('Не удалось загрузить позиции аукциона','Обновите страницу. Если ошибка повторится, сообщите администратору USTA.'));
+    const { data: bids, error: bidsError } = await supabase.from('auction_public_bids')
+      .select('event_id,listing_id,amount_minor,status,created_at,listing:listings(id,title,description,price,village,section,cat,photo_url,photo_urls)')
+      .eq('event_id',event.id).in('status',['paid','won'])
+      .order('amount_minor',{ascending:false}).order('created_at',{ascending:true});
+    if (bidsError) {
+      app().replaceChildren(emptyState('Не удалось загрузить рейтинг','Обновите страницу. Если ошибка повторится, сообщите администратору USTA.'));
       return;
     }
-
-    const bidsByPosition=new Map();
-    (bidsResult.data||[]).forEach(bid=>{
-      const current=bidsByPosition.get(bid.position)||{top:null,count:0};
-      current.count+=1;
-      if(!current.top||Number(bid.amount_minor)>Number(current.top.amount_minor)) current.top=bid;
-      bidsByPosition.set(bid.position,current);
-    });
-    const positionRows=positionsResult.data||[];
-    const filledRows=positionRows.map(position=>{
-      const bids=bidsByPosition.get(position.position);
-      return bids&&bids.top?{...position,bid:bids.top,bidCount:bids.count}:null;
-    }).filter(Boolean);
-
+    const rows=(bids||[]).filter(bid=>bid.listing).map((bid,index)=>({...bid,rank:index+1}));
+    topRanks=new Map(rows.map(row=>[row.listing_id,row.rank]));
     const board=el('section',{className:'usta-auction-board'});
-    if(filledRows.length){
-      filledRows.forEach(row=>{
-        const bid=row.bid;
-        const listing=bid.listing||{};
+    if(rows.length){
+      rows.forEach(row=>{
+        const listing=row.listing||{};
         const photos=Array.isArray(listing.photo_urls)&&listing.photo_urls.length?listing.photo_urls:(listing.photo_url?[listing.photo_url]:[]);
         const image=el('div',{className:'usta-auction-image'});
         if(photos[0]) image.append(el('img',{src:photos[0],alt:listing.title||'Фото объявления',loading:'lazy'}));
         else image.append(el('span',{textContent:'Фото не добавлено'}));
         const info=el('div',{className:'usta-auction-info'},
-          el('div',{className:'usta-auction-position',textContent:'Позиция TOP-'+row.position}),
+          el('div',{className:'usta-auction-position',textContent:row.rank===1?'★ ТОП-1':'ТОП · №'+row.rank}),
           el('h3',{textContent:listing.title||'Объявление'}),
           el('p',{className:'usta-auction-description',textContent:listing.description||'Описание не указано.'}),
           el('div',{className:'usta-auction-meta'},
             el('span',{textContent:listing.price!==null&&listing.price!==undefined?'Цена: '+listing.price+' TJS':'Цена договорная'}),
             el('span',{textContent:listing.village||categoryLabel(listing.cat)})),
           el('div',{className:'usta-auction-bid-line'},
-            el('strong',{textContent:(Number(bid.amount_minor)/100).toLocaleString('ru-RU')+' сомони'}),
-            el('span',{textContent:'Ставок: '+row.bidCount}))
+            el('strong',{textContent:(Number(row.amount_minor)/100).toLocaleString('ru-RU')+' сомони'}),
+            el('span',{textContent:'Ставка'}))
         );
         board.append(el('article',{className:'usta-auction-row'},image,info));
       });
-    } else {
-      board.append(emptyState('Пока нет оплаченных ставок','После подтверждения первой ставки здесь появится объявление с фотографией и информацией.'));
-    }
+    } else board.append(emptyState('Пока никто не вышел в топ','Выберите своё объявление, укажите сумму и оплатите продвижение.'));
 
     const bidPanel=el('section',{className:'usta-panel usta-auction-bid-panel'},
-      el('h3',{textContent:'Продвинуть своё объявление'}));
+      el('h3',{textContent:'Продвинуть объявление'}),
+      el('p',{className:'usta-muted',textContent:'Чем выше оплаченная сумма, тем выше место. Позиция рассчитывается автоматически; количество мест не ограничено.'}));
     if(!window.USTA_AUTH.session){
-      bidPanel.append(el('p',{className:'usta-muted',textContent:'Войдите в аккаунт, чтобы участвовать в аукционе.'}));
+      bidPanel.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и продвинуть объявление',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()}));
     } else {
-      const ownListings=listings.filter(item=>
-        item.user_id===window.USTA_AUTH.session.user.id&&item.status==='active'&&!item.is_paused&&
-        (!item.expires_at||new Date(item.expires_at).getTime()>Date.now())
-      );
-      const openPositions=positionRows.filter(position=>position.status==='open');
+      const ownListings=listings.filter(item=>item.user_id===window.USTA_AUTH.session.user.id&&item.status==='active'&&!item.is_paused&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now()));
       if(!ownListings.length){
         bidPanel.append(el('p',{className:'usta-muted',textContent:'Сначала опубликуйте объявление и дождитесь его активации.'}));
-      } else if(!openPositions.length){
-        bidPanel.append(el('p',{className:'usta-muted',textContent:'Свободных позиций для ставок сейчас нет.'}));
       } else {
         const listingSelect=el('select');
-        ownListings.forEach(item=>listingSelect.append(el('option',{value:item.id,textContent:item.title})));
-        const positionSelect=el('select');
-        openPositions.forEach(position=>positionSelect.append(el('option',{value:String(position.position),textContent:'Позиция TOP-'+position.position})));
-        const amount=el('input',{type:'number',min:'100',step:'1',placeholder:'Минимум 100 сомони'});
-        const submit=el('button',{type:'button',className:'usta-primary-button',textContent:'Перейти к оплате ставки'});
+        ownListings.forEach(item=>{
+          const rank=topRanks.get(item.id);
+          listingSelect.append(el('option',{value:item.id,textContent:item.title+(rank?' · сейчас №'+rank:'')}));
+        });
+        const amount=el('input',{type:'number',min:'1',step:'1',inputMode:'decimal',placeholder:'Сумма в сомони, от 1'});
+        const currentBid=el('p',{className:'usta-muted',textContent:''});
+        const updateCurrent=()=>{
+          const current=rows.find(row=>row.listing_id===listingSelect.value);
+          currentBid.textContent=current?'Сейчас в топе: №'+current.rank+' · ставка '+(Number(current.amount_minor)/100).toLocaleString('ru-RU')+' сомони':'Это объявление ещё не участвует в топе.';
+        };
+        listingSelect.addEventListener('change',updateCurrent);
+        updateCurrent();
+        const submit=el('button',{type:'button',className:'usta-primary-button',textContent:'Поднять в топ'});
         submit.onclick=()=>{
           const minor=Math.round(Number(amount.value)*100);
           const listing=ownListings.find(item=>item.id===listingSelect.value);
-          if(!listing||!positionSelect.value||!Number.isFinite(minor)||minor<10000){
-            toast('Выберите объявление, позицию и укажите ставку от 100 сомони.');
-            return;
-          }
-          openPayment('auction',listing,{eventId:event.id,position:Number(positionSelect.value),amountMinor:minor});
+          if(!listing||!Number.isFinite(minor)||minor<100){toast('Укажите сумму от 1 сомони.');return;}
+          openPayment('auction',listing,{eventId:event.id,position:1,amountMinor:minor});
         };
         bidPanel.append(
           el('div',{className:'usta-auction-bid-fields'},
             el('div',{className:'usta-field'},el('label',{textContent:'Моё объявление'}),listingSelect),
-            el('div',{className:'usta-field'},el('label',{textContent:'Позиция'}),positionSelect),
             el('div',{className:'usta-field'},el('label',{textContent:'Сумма ставки, сомони'}),amount)),
-          submit
+          currentBid,submit
         );
       }
     }
-
     app().replaceChildren(
-      el('div',{className:'usta-section-head'},
-        el('div',{},el('h1',{textContent:event.title||'Аукцион TOP-100'}),
-          el('p',{textContent:'Завершение: '+new Date(event.ends_at).toLocaleString('ru-RU')}))),
-      board,
-      bidPanel
+      el('div',{className:'usta-section-head'},el('h1',{textContent:'Выйти в топ'}),
+        el('p',{textContent:'Рейтинг обновляется автоматически после подтверждения оплаты. Объявлений в рейтинге: '+rows.length})),
+      board,bidPanel
     );
   }
 
@@ -876,8 +883,10 @@
           try{
             if(item.is_paused) await window.USTA_AUTH.resumeListing(item.id);
             else await window.USTA_AUTH.pauseListing(item.id);
+            const wasPaused = item.is_paused;
+            await loadListings();
             await render();
-            toast(item.is_paused?'Публикация возобновлена':'Публикация приостановлена');
+            toast(wasPaused?'Публикация возобновлена':'Публикация приостановлена');
           } catch(e){
             toast(e.message||'Не удалось изменить статус');
             toggle.disabled=false;
@@ -895,55 +904,60 @@
   }
 
   function renderProfile() {
-    const auth = window.USTA_AUTH;
-    const signedIn = !!(auth && auth.session);
-    const profile = auth && auth.profile ? auth.profile : {};
-    const panel = el('section', { className: 'usta-panel usta-profile-page' });
-    const name = profile.full_name || profile.name || (profile.email ? profile.email.split('@')[0] : 'Пользователь USTA');
-    if (signedIn) {
-      const avatar = el('div', { className: 'usta-profile-avatar', textContent: String(name).trim().charAt(0).toUpperCase() || 'U' });
+    const auth=window.USTA_AUTH;
+    const signedIn=!!(auth&&auth.session);
+    const profile=auth&&auth.profile?auth.profile:{};
+    const panel=el('section',{className:'usta-panel usta-profile-page'});
+    if(!signedIn){
       panel.append(
-        el('div', { className: 'usta-profile-summary' }, avatar,
-          el('div', {}, el('strong', { textContent: name }),
-            el('p', { className: 'usta-muted', textContent: profile.email || auth.session.user && auth.session.user.email || '' })))
+        el('h1',{textContent:'Профиль'}),
+        el('p',{className:'usta-muted',textContent:'Войдите, чтобы сохранять объявления и публиковать свои.'}),
+        el('button',{type:'button',className:'usta-primary-button',textContent:'Войти или зарегистрироваться',onclick:()=>auth&&auth.showAuthModal()}),
+        el('button',{type:'button',className:'usta-secondary-button',textContent:'Установить приложение',onclick:()=>toast('Откройте меню браузера и выберите «Добавить на главный экран».')})
       );
-      const installButton = el('button',{type:'button',className:'usta-secondary-button',textContent:'Установить приложение USTA',onclick:async()=>{
-        if(deferredInstallPrompt){
-          await deferredInstallPrompt.prompt();
-          const choice=await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt=null;
-          toast(choice.outcome==='accepted'?'USTA добавлен на главный экран.':'Установка отменена.');
-        } else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
-      }});
-      panel.append(installButton);
-      const permanentAdmin = profile.role === 'admin';
-      const subscriptionActive = permanentAdmin || !!(profile.subscription_expires_at && (profile.subscription_expires_at === 'infinity' || new Date(profile.subscription_expires_at).getTime() > Date.now()));
-      panel.append(el('div',{className:'usta-profile-subscription'},
-        el('div',{},el('strong',{textContent:permanentAdmin?'Администратор · безлимит':subscriptionActive?'Подписка активна':'Подписка не активна'}),
-          el('p',{className:'usta-muted',textContent:permanentAdmin?'Подписка и публикации без ограничений':subscriptionActive?(profile.subscription_expires_at === 'infinity'?'Действует бессрочно':'Действует до '+new Date(profile.subscription_expires_at).toLocaleDateString('ru-RU')):'100 сомони · 3 месяца'})),
-        permanentAdmin ? null : el('button',{type:'button',className:'usta-primary-button',textContent:subscriptionActive?'Продлить':'Подключить',onclick:()=>openPayment('subscription')})
-      ));
-      panel.append(
-        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Избранное', onclick: () => { route = 'favorites'; render(); } }),
-        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Мои объявления', onclick: () => { route = 'mine'; render(); } }),
-        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Политика конфиденциальности', onclick: () => auth.showPrivacyPolicy && auth.showPrivacyPolicy() }),
-        el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Настройки cookies', onclick: () => auth.showCookieSettings && auth.showCookieSettings() })
-      );
-      if (profile.role === 'admin') panel.append(el('button', { type: 'button', className: 'usta-secondary-button', textContent: 'Административная панель', onclick: () => location.assign(new URL('admin', location.origin + location.pathname.replace(/[^/]*$/, '')).href) }));
-      panel.append(
-        el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Выйти из аккаунта', onclick: async () => { await auth.signOut(); route = 'home'; render(); } }),
-        el('button', { type: 'button', className: 'usta-link', textContent: 'Удалить аккаунт', onclick: () => auth.deleteAccount && auth.deleteAccount() })
-      );
-    } else {
-      panel.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Установить приложение USTA',onclick:()=>{
-        if(deferredInstallPrompt) deferredInstallPrompt.prompt();
-        else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
-      }}));
-      panel.append(
-        el('p', { className: 'usta-muted', textContent: 'После входа здесь будут ваши данные, объявления и настройки.' }),
-        el('button', { type: 'button', className: 'usta-primary-button', textContent: 'Войти или зарегистрироваться', onclick: () => auth && auth.showAuthModal() })
-      );
+      app().replaceChildren(panel);
+      return;
     }
+    const name=profile.full_name||profile.name||(profile.email?profile.email.split('@')[0]:'Пользователь USTA');
+    const avatar=el('div',{className:'usta-profile-avatar'});
+    if(profile.avatar_url){
+      avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
+    } else avatar.textContent=String(name).trim().charAt(0).toUpperCase()||'U';
+    const rating=Number(profile.rating||profile.average_rating||0);
+    const ratingLine=rating>0&&Number.isFinite(rating)
+      ? rating.toFixed(1)+' ★★★★★'
+      : 'Пока нет отзывов';
+    panel.append(el('div',{className:'usta-profile-summary'},avatar,
+      el('div',{className:'usta-profile-identity'},el('strong',{textContent:name}),
+        el('p',{className:'usta-profile-rating',textContent:ratingLine}))));
+
+    const saved=listings.filter(item=>favoriteIds.has(item.id)&&item.status==='active'&&!item.is_paused&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now()));
+    const favorites=el('section',{className:'usta-profile-favorites'},
+      el('h2',{textContent:'Избранное'}));
+    if(saved.length){
+      const list=el('div',{className:'usta-profile-favorite-list'});
+      saved.slice(0,3).forEach(item=>list.append(listingCard(item)));
+      favorites.append(list);
+    } else favorites.append(el('p',{className:'usta-muted',textContent:'Здесь будут сохранённые объявления.'}));
+    panel.append(favorites);
+
+    const permanentAdmin=profile.role==='admin';
+    const subscriptionActive=permanentAdmin||!!(profile.subscription_expires_at&&(profile.subscription_expires_at==='infinity'||new Date(profile.subscription_expires_at).getTime()>Date.now()));
+    const subscription=el('div',{className:'usta-profile-subscription'},
+      el('div',{},el('strong',{textContent:permanentAdmin?'Публикации без ограничений':'Подписка: 100 сомони / 3 месяца'}),
+        el('p',{className:'usta-muted',textContent:permanentAdmin?'Администратор · все публикации бесплатно':subscriptionActive?'Подписка активна':'Дополнительные публикации без ограничений'})));
+    if(!permanentAdmin&&!subscriptionActive) subscription.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Подключить',onclick:()=>openPayment('subscription')}));
+    panel.append(subscription);
+
+    const installButton=el('button',{type:'button',className:'usta-primary-button usta-profile-install',textContent:'Установить приложение',onclick:async()=>{
+      if(deferredInstallPrompt){
+        await deferredInstallPrompt.prompt();
+        const choice=await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt=null;
+        toast(choice.outcome==='accepted'?'USTA добавлен на главный экран.':'Установка отменена.');
+      } else toast('Откройте меню браузера и выберите «Добавить на главный экран».');
+    }});
+    panel.append(installButton);
     app().replaceChildren(panel);
   }
 
