@@ -795,7 +795,7 @@
       );
       return;
     }
-    const acceptingBids=event.status==='active'&&Date.now()>=new Date(event.starts_at).getTime()&&Date.now()<=new Date(event.ends_at).getTime();
+    const acceptingBids=event.status==='active'&&Date.now()>=new Date(event.starts_at).getTime()&&(event.ends_at==='infinity'||Date.now()<=new Date(event.ends_at).getTime());
     const { data: bids, error: bidsError } = await supabase.from('auction_public_bids')
       .select('event_id,listing_id,amount_minor,status,created_at,listing:listings(id,title,description,price,village,section,cat,photo_url,photo_urls)')
       .eq('event_id',event.id).in('status',['paid','won'])
