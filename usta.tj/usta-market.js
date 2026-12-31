@@ -277,7 +277,7 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'});
-        frame.append(el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy'}));
+        frame.append(el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
         track.append(frame);
       });
       dots.append(...dotNodes);
@@ -401,28 +401,30 @@
   function listingForm(existing = null) {
     const auth = window.USTA_AUTH;
     if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
-    if (existing && existing.user_id !== auth.session.user.id) { toast('Редактировать можно только своё объявление.'); return; }
-    const panel = el('section', { className:'usta-panel usta-form' });
+    if (existing) { toast('Опубликованные объявления нельзя редактировать.'); return; }
+
+    const panel = el('section', { className:'usta-panel usta-form usta-create-form' });
     const section = el('select');
-    [['materials','Стройматериалы'],['services','Мастер / Услуга'],['goods','Товары и аренда']].forEach(([v,l])=>section.append(el('option',{value:v,textContent:l})));
+    [['materials','Стройматериалы'],['goods','Товары и аренда'],['services','Мастер / Услуга']].forEach(([v,l])=>section.append(el('option',{value:v,textContent:l})));
     const mode = el('select');
     const cat = el('select');
-    const customCat = el('input',{type:'text',placeholder:'Если нет в списке — укажите свою категорию'});
-    const subcategory = el('input',{type:'text',placeholder:'Название товара, материала или специализация'});
-    const title = el('input',{type:'text',maxLength:80,placeholder:'Название объявления',required:true});
-    const desc = el('textarea',{maxLength:3000,rows:3,placeholder:'Кратко опишите товар или услугу (необязательно)'});
+    const customCat = el('input',{type:'text',placeholder:'Введите свою категорию',hidden:true});
+    const subcategory = el('input',{type:'text',maxLength:80,placeholder:'Например: цемент М400, сварка ворот'});
+    const title = el('input',{type:'text',maxLength:80,placeholder:'Что предлагаете?',required:true});
+    const desc = el('textarea',{maxLength:3000,rows:4,placeholder:'Опишите состояние, характеристики и условия (необязательно)'});
     const price = el('input',{type:'number',min:'0',step:'1',placeholder:'Цена в сомони'});
     const rentalPeriod = el('select');
     [['hour','За час'],['day','За день'],['week','За неделю'],['month','За месяц']].forEach(([v,l])=>rentalPeriod.append(el('option',{value:v,textContent:l})));
     const village = el('input',{type:'text',maxLength:80,placeholder:'Город или район'});
-    const name = el('input',{type:'text',maxLength:80,placeholder:'Имя'});
-    const phone = el('input',{type:'tel',maxLength:20,placeholder:'Телефон'});
+    const name = el('input',{type:'text',maxLength:80,placeholder:'Как к вам обращаться'});
+    const phone = el('input',{type:'tel',maxLength:20,placeholder:'+992 XX XXX XX XX',required:true});
     const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true});
-    const photoHint = el('p',{className:'usta-muted',textContent:'До 10 фотографий · JPG, PNG или WebP · до 8 МБ каждая'});
+    const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте от 1 до 10 фотографий. JPG, PNG или WebP, до 8 МБ каждая.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
-    photoFile.onchange=()=>{const files=Array.from(photoFile.files||[]);photoPreview.replaceChildren(...files.slice(0,10).map(file=>{const img=el('img',{alt:file.name});img.src=URL.createObjectURL(file);return el('div',{className:'usta-upload-preview'},img);}));if(files.length>10)photoHint.textContent='Выбрано '+files.length+' файлов. Будут загружены первые 10.';else photoHint.textContent='Выбрано фотографий: '+files.length+' из 10.';};
-    const error = el('p',{className:'usta-error'});
-    function field(label,control){return el('div',{className:'usta-field'},el('label',{textContent:label}),control);}
+    const error = el('p',{className:'usta-error','aria-live':'polite'});
+    function field(label,control,required=false){
+      return el('div',{className:'usta-field'},el('label',{textContent:label+(required?' *':'')}),control);
+    }
     function refreshOptions(){
       const set=categorySets[section.value]||goodsCategories;
       cat.replaceChildren(...set.map(([v,l])=>el('option',{value:v,textContent:l})),el('option',{value:'__custom__',textContent:'Другая категория'}));
@@ -430,78 +432,88 @@
       if(section.value==='services') mode.append(el('option',{value:'service',textContent:'Предоставляю услугу'}));
       else mode.append(el('option',{value:'sale',textContent:'Продажа'}),el('option',{value:'rent',textContent:'Аренда'}));
       rentalPeriod.hidden=mode.value!=='rent';
+      customCat.hidden=cat.value!=='__custom__';
     }
     section.onchange=refreshOptions;
     mode.onchange=()=>{rentalPeriod.hidden=mode.value!=='rent';};
     cat.onchange=()=>{customCat.hidden=cat.value!=='__custom__';};
     refreshOptions();
-    if(existing){
-      section.value=existing.section||'services'; refreshOptions();
-      mode.value=existing.listing_mode||'service';
-      subcategory.value=existing.subcategory||'';
-      title.value=existing.title||''; desc.value=existing.desc||'';
-      price.value=existing.price||''; village.value=existing.village||'';
-      name.value=existing.name||''; phone.value=existing.phone||'';
-      rentalPeriod.value=existing.rental_period||'day';
-      if([...cat.options].some(option=>option.value===existing.cat)) cat.value=existing.cat;
-      else {cat.value='__custom__';customCat.value=existing.cat||'';}
-      customCat.hidden=cat.value!=='__custom__';
-      rentalPeriod.hidden=mode.value!=='rent';
-    } else { customCat.hidden=true; rentalPeriod.hidden=true; }
-    const submit=el('button',{type:'button',className:'usta-primary-button',textContent:existing?'Сохранить изменения':'Опубликовать объявление'});
+    photoFile.onchange=()=>{
+      const files=Array.from(photoFile.files||[]);
+      photoPreview.replaceChildren(...files.slice(0,10).map(file=>{
+        const img=el('img',{alt:file.name});
+        img.src=URL.createObjectURL(file);
+        return el('div',{className:'usta-upload-preview'},img);
+      }));
+      photoHint.textContent=files.length>10
+        ? 'Выбрано '+files.length+' фото. Будут загружены первые 10.'
+        : 'Выбрано фотографий: '+files.length+' из 10.';
+    };
+
+    const submit=el('button',{type:'button',className:'usta-primary-button usta-publish-button',textContent:'Опубликовать объявление'});
     submit.onclick=async()=>{
       const digits=phone.value.replace(/\D/g,'');
-      if(!title.value.trim()||digits.length<9||digits.length>15){error.textContent='Укажите название и корректный телефон.';return;}
       const selectedPhotos=Array.from(photoFile.files||[]).slice(0,10);
-      if(!existing&&!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию.';return;}
-      if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';return;}
+      if(!title.value.trim()){error.textContent='Укажите название объявления.';title.focus();return;}
+      if(digits.length<9||digits.length>15){error.textContent='Укажите корректный номер телефона.';phone.focus();return;}
+      if(!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию.';photoFile.focus();return;}
+      if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';customCat.focus();return;}
       if(mode.value==='rent'&&!rentalPeriod.value){error.textContent='Выберите период аренды.';return;}
-      submit.disabled=true;error.textContent='';
+      if(price.value && Number(price.value)<0){error.textContent='Цена не может быть отрицательной.';return;}
+      submit.disabled=true;
+      error.textContent='';
+      photoHint.textContent='Загружаем фотографии…';
       try{
-        const uploadedPhotos=selectedPhotos.length?await Promise.all(selectedPhotos.map(uploadListingPhoto)):(existing?(existing.photos&&existing.photos.length?existing.photos:(existing.photo?[existing.photo]:[])):[]);
-        const photo=uploadedPhotos[0]||null;
+        const uploadedPhotos=await Promise.all(selectedPhotos.map(uploadListingPhoto));
         const payload={
-          kind:'offer',section:section.value,listing_mode:mode.value,
+          kind:'offer',
+          section:section.value,
+          listing_mode:mode.value,
           cat:cat.value==='__custom__'?customCat.value.trim():cat.value,
-          subcategory:subcategory.value.trim(),title:title.value.trim(),description:desc.value.trim()||null,
-          price:price.value?Number(price.value):null,village:village.value.trim(),name:name.value.trim(),
-          phone:phone.value.trim(),photo_url:photo,photo_urls:uploadedPhotos,rental_period:mode.value==='rent'?rentalPeriod.value:null
+          subcategory:subcategory.value.trim(),
+          title:title.value.trim(),
+          description:desc.value.trim()||null,
+          price:price.value?Number(price.value):null,
+          village:village.value.trim(),
+          name:name.value.trim(),
+          phone:phone.value.trim(),
+          photo_url:uploadedPhotos[0]||null,
+          photo_urls:uploadedPhotos,
+          rental_period:mode.value==='rent'?rentalPeriod.value:null
         };
-        let saved;
-        if(existing){
-          const {data,error:updateError}=await auth.client.from('listings').update(payload).eq('id',existing.id).eq('user_id',auth.session.user.id).select().single();
-          if(updateError) throw updateError;
-          saved=auth.client && data ? {
-            ...existing,cat:data.cat,title:data.title,desc:data.description,price:data.price?String(data.price):'',
-            village:data.village,name:data.name,phone:data.phone,photo:data.photo_url,photos:data.photo_urls||[data.photo_url].filter(Boolean),section:data.section,
-            listing_mode:data.listing_mode,subcategory:data.subcategory,rental_period:data.rental_period
-          } : existing;
-          toast('Изменения сохранены');
-        } else {
-          saved=await auth.saveListing({...payload,desc:payload.description,photo});
-          toast('Объявление опубликовано. Оно находится в разделе «Мои».');
-        }
+        await auth.saveListing({...payload,desc:payload.description,photo:uploadedPhotos[0],photos:uploadedPhotos});
         route='mine';
         await render();
         updateBottomNav();
-      }catch(err){error.textContent=err.message||'Не удалось сохранить объявление.';}
-      finally{submit.disabled=false;}
+        toast('Объявление добавлено. Проверьте его в разделе «Мои».');
+      }catch(err){
+        error.textContent=err.message||'Не удалось опубликовать объявление.';
+        photoHint.textContent='Проверьте интернет и попробуйте снова.';
+      }finally{submit.disabled=false;}
     };
-    const advanced = el('details',{className:'usta-form-advanced'},
-      el('summary',{textContent:'Дополнительные сведения'}),
-      field('Направление',section),field('Тип публикации',mode),field('Категория',cat),field('Своя категория',customCat),
-      field('Уточнение',subcategory),field('Описание',desc),
-      el('div',{className:'usta-form-grid'},field('Период аренды',rentalPeriod),field('Город или район',village)),
-      field('Имя',name)
-    );
+
     panel.append(
-      el('div',{className:'usta-form-title'},el('h1',{textContent:existing?'Изменить объявление':'Новое объявление'}),el('p',{textContent:'Заполните основные данные и добавьте фотографию.'})),
-      field('Заголовок объявления',title),
-      el('div',{className:'usta-form-grid'},field('Цена, сомони',price),field('Телефон',phone)),
-      field(existing?'Добавить фотографии':'Фотографии',photoFile),photoHint,photoPreview,
-      advanced,
-      existing&&(existing.photos||existing.photo)?el('p',{className:'usta-muted',textContent:'Новые фото заменят текущие. Без новых фото старые сохранятся.'}):null,
-      error,submit
+      el('div',{className:'usta-form-title'},el('h1',{textContent:'Новое объявление'}),el('p',{textContent:'Заполните информацию и добавьте фотографии. Поля со звёздочкой обязательны.'})),
+      el('div',{className:'usta-create-form-grid'},
+        field('Раздел',section,true),
+        field('Тип публикации',mode,true),
+        field('Категория',cat,true),
+        field('Своя категория',customCat),
+        field('Уточнение / специализация',subcategory)),
+      field('Название объявления',title,true),
+      field('Описание',desc),
+      el('div',{className:'usta-create-form-grid'},
+        field('Цена, сомони',price),
+        field('Период аренды',rentalPeriod),
+        field('Город или район',village)),
+      el('div',{className:'usta-create-form-grid'},
+        field('Телефон для связи',phone,true),
+        field('Имя',name)),
+      field('Фотографии',photoFile,true),
+      photoHint,
+      photoPreview,
+      error,
+      submit
     );
     app().replaceChildren(panel);
   }
@@ -707,82 +719,130 @@
   }
 
   async function renderTop() {
-    app().replaceChildren(el('div', { className: 'usta-loading', textContent: 'Загрузка аукционов…' }));
+    app().replaceChildren(el('div', { className: 'usta-loading', textContent: 'Загрузка аукциона…' }));
     const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
     if (!supabase) {
       app().replaceChildren(emptyState('Аукцион недоступен', 'Настройте подключение базы данных.'));
       return;
     }
-    const { data, error } = await supabase
+    const { data: events, error: eventError } = await supabase
       .from('auction_events')
-      .select('*')
+      .select('id,title,starts_at,ends_at,status,max_positions')
       .eq('status','active')
       .order('ends_at', { ascending: true })
       .limit(1);
-    if (error) {
-      app().replaceChildren(emptyState('Аукцион недоступен', 'Не удалось загрузить данные.'));
+    if (eventError) {
+      app().replaceChildren(emptyState('Не удалось загрузить аукцион', 'Проверьте подключение и попробуйте ещё раз.'));
       return;
     }
-    if (!data || !data.length) {
+    if (!events || !events.length) {
       app().replaceChildren(
         el('div', { className: 'usta-section-head' },
-          el('div', {}, el('h2', { textContent: 'TOP-100' }), el('p', { textContent: 'Актуальные позиции участников' }))),
-        emptyState('Активных аукционов нет', 'Новый аукцион будет показан здесь после запуска администратором.')
+          el('div', {}, el('h2', { textContent: 'TOP-100' }), el('p', { textContent: 'Позиции для продвижения объявлений USTA' }))),
+        emptyState('Активных аукционов нет', 'Новый аукцион появится здесь после запуска администратором.')
       );
       return;
     }
-    const event = data[0];
-    const positions = await supabase.from('auction_positions').select('*').eq('event_id', event.id).order('position');
-    const ownListings = listings.filter(item =>
-      window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id
-    );
-    const bidPanel = el('section', { className: 'usta-panel' });
-    bidPanel.append(el('h3', { textContent: 'Подача ставки' }));
-    if (!window.USTA_AUTH.session) {
-      bidPanel.append(el('p', { className: 'usta-muted', textContent: 'Для участия войдите в аккаунт.' }));
-    } else if (!ownListings.length) {
-      bidPanel.append(el('p', { className: 'usta-muted', textContent: 'Для ставки сначала опубликуйте объявление.' }));
+
+    const event=events[0];
+    const [positionsResult,bidsResult]=await Promise.all([
+      supabase.from('auction_positions').select('id,position,status').eq('event_id',event.id).order('position'),
+      supabase.from('auction_public_bids')
+        .select('event_id,listing_id,position,amount_minor,status,created_at,listing:listings(id,title,description,price,village,section,cat,photo_url,photo_urls)')
+        .eq('event_id',event.id)
+        .in('status',['paid','won'])
+        .order('amount_minor',{ascending:false})
+        .order('created_at',{ascending:true})
+    ]);
+    if(positionsResult.error||bidsResult.error){
+      app().replaceChildren(emptyState('Не удалось загрузить позиции аукциона','Обновите страницу. Если ошибка повторится, сообщите администратору USTA.'));
+      return;
+    }
+
+    const bidsByPosition=new Map();
+    (bidsResult.data||[]).forEach(bid=>{
+      const current=bidsByPosition.get(bid.position)||{top:null,count:0};
+      current.count+=1;
+      if(!current.top||Number(bid.amount_minor)>Number(current.top.amount_minor)) current.top=bid;
+      bidsByPosition.set(bid.position,current);
+    });
+    const positionRows=positionsResult.data||[];
+    const filledRows=positionRows.map(position=>{
+      const bids=bidsByPosition.get(position.position);
+      return bids&&bids.top?{...position,bid:bids.top,bidCount:bids.count}:null;
+    }).filter(Boolean);
+
+    const board=el('section',{className:'usta-auction-board'});
+    if(filledRows.length){
+      filledRows.forEach(row=>{
+        const bid=row.bid;
+        const listing=bid.listing||{};
+        const photos=Array.isArray(listing.photo_urls)&&listing.photo_urls.length?listing.photo_urls:(listing.photo_url?[listing.photo_url]:[]);
+        const image=el('div',{className:'usta-auction-image'});
+        if(photos[0]) image.append(el('img',{src:photos[0],alt:listing.title||'Фото объявления',loading:'lazy'}));
+        else image.append(el('span',{textContent:'Фото не добавлено'}));
+        const info=el('div',{className:'usta-auction-info'},
+          el('div',{className:'usta-auction-position',textContent:'Позиция TOP-'+row.position}),
+          el('h3',{textContent:listing.title||'Объявление'}),
+          el('p',{className:'usta-auction-description',textContent:listing.description||'Описание не указано.'}),
+          el('div',{className:'usta-auction-meta'},
+            el('span',{textContent:listing.price!==null&&listing.price!==undefined?'Цена: '+listing.price+' TJS':'Цена договорная'}),
+            el('span',{textContent:listing.village||categoryLabel(listing.cat)})),
+          el('div',{className:'usta-auction-bid-line'},
+            el('strong',{textContent:(Number(bid.amount_minor)/100).toLocaleString('ru-RU')+' сомони'}),
+            el('span',{textContent:'Ставок: '+row.bidCount}))
+        );
+        board.append(el('article',{className:'usta-auction-row'},image,info));
+      });
     } else {
-      const listingSelect = el('select');
-      ownListings.forEach(item => listingSelect.append(el('option', { value:item.id, textContent:item.title })));
-      const positionSelect = el('select');
-      (positions.data || []).filter(position => position.status === 'open')
-        .forEach(position => positionSelect.append(el('option', { value:String(position.position), textContent:`Позиция ${position.position}` })));
-      const amount = el('input', { type:'number', min:'100', step:'1', placeholder:'Ставка, TJS' });
-      const submit = el('button', {
-        type:'button', className:'usta-primary-button', textContent:'Перейти к оплате ставки',
-        onclick: () => {
-          const minor = Math.round(Number(amount.value) * 100);
-          const listing = ownListings.find(item => item.id === listingSelect.value);
-          if (!listing || minor <= 0 || !positionSelect.value) {
-            toast('Выберите объявление, позицию и сумму ставки.');
+      board.append(emptyState('Пока нет оплаченных ставок','После подтверждения первой ставки здесь появится объявление с фотографией и информацией.'));
+    }
+
+    const bidPanel=el('section',{className:'usta-panel usta-auction-bid-panel'},
+      el('h3',{textContent:'Продвинуть своё объявление'}));
+    if(!window.USTA_AUTH.session){
+      bidPanel.append(el('p',{className:'usta-muted',textContent:'Войдите в аккаунт, чтобы участвовать в аукционе.'}));
+    } else {
+      const ownListings=listings.filter(item=>
+        item.user_id===window.USTA_AUTH.session.user.id&&item.status==='active'&&!item.is_paused&&
+        (!item.expires_at||new Date(item.expires_at).getTime()>Date.now())
+      );
+      const openPositions=positionRows.filter(position=>position.status==='open');
+      if(!ownListings.length){
+        bidPanel.append(el('p',{className:'usta-muted',textContent:'Сначала опубликуйте объявление и дождитесь его активации.'}));
+      } else if(!openPositions.length){
+        bidPanel.append(el('p',{className:'usta-muted',textContent:'Свободных позиций для ставок сейчас нет.'}));
+      } else {
+        const listingSelect=el('select');
+        ownListings.forEach(item=>listingSelect.append(el('option',{value:item.id,textContent:item.title})));
+        const positionSelect=el('select');
+        openPositions.forEach(position=>positionSelect.append(el('option',{value:String(position.position),textContent:'Позиция TOP-'+position.position})));
+        const amount=el('input',{type:'number',min:'100',step:'1',placeholder:'Минимум 100 сомони'});
+        const submit=el('button',{type:'button',className:'usta-primary-button',textContent:'Перейти к оплате ставки'});
+        submit.onclick=()=>{
+          const minor=Math.round(Number(amount.value)*100);
+          const listing=ownListings.find(item=>item.id===listingSelect.value);
+          if(!listing||!positionSelect.value||!Number.isFinite(minor)||minor<10000){
+            toast('Выберите объявление, позицию и укажите ставку от 100 сомони.');
             return;
           }
-          openPayment('auction', listing, {
-            eventId:event.id,
-            position:Number(positionSelect.value),
-            amountMinor:minor
-          });
-        }
-      });
-      bidPanel.append(
-        el('div', { className:'usta-form-grid' },
-          el('div', { className:'usta-field' }, el('label', { textContent:'Моё объявление' }), listingSelect),
-          el('div', { className:'usta-field' }, el('label', { textContent:'Позиция TOP-100' }), positionSelect)),
-        el('div', { className:'usta-field' }, el('label', { textContent:'Ставка в TJS' }), amount),
-        submit
-      );
+          openPayment('auction',listing,{eventId:event.id,position:Number(positionSelect.value),amountMinor:minor});
+        };
+        bidPanel.append(
+          el('div',{className:'usta-auction-bid-fields'},
+            el('div',{className:'usta-field'},el('label',{textContent:'Моё объявление'}),listingSelect),
+            el('div',{className:'usta-field'},el('label',{textContent:'Позиция'}),positionSelect),
+            el('div',{className:'usta-field'},el('label',{textContent:'Сумма ставки, сомони'}),amount)),
+          submit
+        );
+      }
     }
+
     app().replaceChildren(
-      el('div', { className: 'usta-section-head' },
-        el('div', {}, el('h2', { textContent: event.title }), el('p', { textContent: `Завершение: ${new Date(event.ends_at).toLocaleString('ru-RU')}` })),
-      el('section', { className: 'usta-panel' },
-        ...(positions.data && positions.data.length
-          ? positions.data.map(position => el('div', { className: 'usta-top-row' },
-            el('div', { className: 'usta-position', textContent: position.position }),
-            el('div', {}, el('strong', { textContent: position.status === 'filled' ? 'Позиция занята' : 'Свободная позиция' })),
-            el('span', { className: 'usta-muted', textContent: position.status })))
-          : [emptyState('Позиции не созданы', 'Администратор ещё не сформировал позиции аукциона.')]))),
+      el('div',{className:'usta-section-head'},
+        el('div',{},el('h1',{textContent:event.title||'Аукцион TOP-100'}),
+          el('p',{textContent:'Завершение: '+new Date(event.ends_at).toLocaleString('ru-RU')}))),
+      board,
       bidPanel
     );
   }
@@ -791,12 +851,13 @@
     const mine=listings.filter(x=>window.USTA_AUTH.profile&&x.user_id===window.USTA_AUTH.profile.id);
     const wrap=el('section',{className:'usta-grid'});
     mine.forEach(item=>{
-      const card=el('article',{className:'usta-panel'});
+      const card=el('article',{className:'usta-panel usta-mine-listing'});
       card.append(listingCard(item));
       const permanent = item.opening_type === 'admin' || (item.opening_type === 'subscription' && !item.expires_at);
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
       card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(permanent?'Без срока действия':(item.is_paused?'На паузе · осталось '+days+' дн.':'Осталось '+days+' дн.'))}));
+      if(item.status==='pending_payment') card.append(el('button',{type:'button',className:'usta-primary-button usta-listing-pay-button',textContent:'Оплатить и опубликовать · 10 сомони',onclick:()=>openPayment('listing',item)}));
       const canResume = !!item.is_paused;
       const canPause = item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now());
       const toggle = el('button',{
@@ -826,7 +887,7 @@
       app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},el('h1',{textContent:'Мои объявления'}),el('p',{className:'usta-muted',textContent:'Войдите, чтобы управлять своими публикациями.'}),el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
       return;
     }
-    app().replaceChildren(...(mine.length?[wrap]:[]));
+    app().replaceChildren(...(mine.length?[wrap]:[el('div',{className:'usta-section-head'},el('h1',{textContent:'Мои объявления'})),emptyState('Пока нет объявлений','Нажмите «Добавить», чтобы создать первую публикацию.')]));
   }
 
   function renderProfile() {
