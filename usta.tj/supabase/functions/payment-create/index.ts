@@ -44,9 +44,16 @@ Deno.serve(async (request) => {
         ?? order.provider_payload?.checkout_result?.redirect_url
         ?? "");
       if (existingCheckout) {
-        return new Response(JSON.stringify({ checkout_url:existingCheckout, order_id:orderId }), {
-          status:200, headers:{...cors,"content-type":"application/json"}
-        });
+        try {
+          const safeUrl = safeCheckoutUrl(existingCheckout);
+          return new Response(JSON.stringify({ checkout_url:safeUrl, order_id:orderId }), {
+            status:200, headers:{...cors,"content-type":"application/json"}
+          });
+        } catch {
+          return new Response(JSON.stringify({ error:"Сохранённая ссылка оплаты небезопасна. Создайте новый заказ." }), {
+            status:502, headers:{...cors,"content-type":"application/json"}
+          });
+        }
       }
     }
 
