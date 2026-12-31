@@ -100,3 +100,93 @@ html.usta-dark .usta-profile-summary,html.usta-dark .usta-profile-subscription{b
 html.usta-dark .usta-drawer-menu button{color:#edf4ff}
 html.usta-dark .usta-field input,html.usta-dark .usta-field textarea,html.usta-dark .usta-field select{background:#0c1726!important;color:#edf4ff}
 html.usta-dark .usta-bottom-item{color:#a8b8cc!important}
+
+
+/* Final pass: match the supplied USTA mobile reference */
+:root{--usta-bg:#eaf1ff;--usta-accent:#087cff}
+html,body{min-height:100%;background:linear-gradient(145deg,#e4edff 0%,#e9e4ff 48%,#dff5f4 100%)!important}
+body{background-attachment:fixed!important}
+.usta-shell{width:min(760px,calc(100% - 26px))}
+.usta-header{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.usta-header-inner{min-height:62px!important;height:62px!important;gap:10px!important}
+.usta-menu-trigger{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 5px 18px rgba(56,82,130,.10)}
+.usta-brand{font-size:21px!important;font-weight:800!important;letter-spacing:-.7px}
+.usta-brand-mark{display:none!important}
+.usta-brand span:last-child:after{content:".tj";color:#1677f8}
+#app{padding-top:7px!important;padding-bottom:100px!important;max-width:760px}
+.usta-pro-search-panel{padding:0!important;margin:0 0 12px!important}
+.usta-pro-search-panel .usta-search{gap:8px!important}
+.usta-pro-search-panel .usta-search input{height:48px!important;min-height:48px!important;border:0!important;border-radius:28px!important;background:rgba(255,255,255,.91)!important;box-shadow:0 7px 20px rgba(61,83,133,.09)!important;padding:0 18px!important}
+.usta-pro-search-panel .usta-search-submit{height:48px!important;width:48px!important;min-width:48px!important;border-radius:50%!important;background:#087cff!important;color:#fff!important}
+.usta-pro-sections{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0 0 9px!important}
+.usta-pro-section{height:42px!important;min-height:42px!important;border-radius:22px!important;background:rgba(255,255,255,.83)!important;color:#4e5c73!important;font-size:12px!important;box-shadow:0 4px 14px rgba(56,82,130,.07)!important;padding:6px 8px!important}
+.usta-pro-section:first-child{display:flex!important}
+.usta-pro-section.active{background:#087cff!important;color:white!important}
+.usta-pro-categories{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:7px!important;margin:0 0 12px!important;padding:0 0 2px!important}
+.usta-pro-categories .usta-category{height:33px!important;min-height:33px!important;padding:0 13px!important;border:0!important;border-radius:22px!important;background:rgba(255,255,255,.82)!important;color:#4c5a70!important;font-size:12px!important;white-space:nowrap!important}
+.usta-pro-categories .usta-category.active{background:#087cff!important;color:#fff!important}
+.usta-pro-feed-heading{display:none!important}
+.usta-advanced-filters{display:none!important}
+.usta-advanced-filters.is-open{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;padding:12px!important;margin-bottom:12px!important;background:rgba(255,255,255,.8)!important;border:0!important;border-radius:18px!important}
+.usta-pro-feed.usta-grid{display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+.usta-pro-feed .usta-card{position:relative!important;display:block!important;min-height:0!important;padding:10px!important;border:0!important;border-radius:24px!important;background:rgba(255,255,255,.86)!important;box-shadow:0 8px 24px rgba(56,82,130,.09)!important;overflow:hidden!important}
+.usta-pro-feed .usta-card-button{display:grid!important;grid-template-columns:1fr!important;gap:0!important}
+.usta-pro-feed .usta-card-photo{width:100%!important;height:132px!important;min-height:132px!important;border-radius:19px!important;background:#e3e8f5!important;display:grid!important;place-items:center!important;color:#98a3b8!important}
+.usta-pro-feed .usta-card-photo img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:19px!important}
+.usta-pro-feed .usta-card-content{padding:9px 5px 2px!important}
+.usta-pro-feed .usta-card-content h3{font-size:14px!important;line-height:1.35!important;margin:3px 0!important;color:#30394b!important;font-weight:650!important}
+.usta-pro-feed .usta-price{font-size:14px!important;font-weight:800!important;color:#263246!important}
+.usta-pro-feed .usta-card-meta{font-size:11px!important;color:#8c97a9!important}
+.usta-pro-feed .usta-favorite-toggle{top:18px!important;right:17px!important;width:31px!important;height:31px!important;border-radius:50%!important;background:rgba(255,255,255,.9)!important;color:#8d98a9!important;box-shadow:none!important}
+.usta-pro-feed .usta-card:has(.usta-price):before{content:"";display:none}
+.usta-panel,.usta-profile-page,.usta-feature-page,.usta-form{background:rgba(255,255,255,.86)!important;border:0!important;border-radius:24px!important;box-shadow:0 8px 24px rgba(56,82,130,.08)!important}
+.usta-form{padding:16px!important;gap:10px!important}
+.usta-form-title h1{font-size:20px!important;margin:0 0 4px!important}
+.usta-form-title p{font-size:12px!important;color:#8995a6!important;margin:0 0 8px!important}
+.usta-field{gap:5px!important}
+.usta-field label{font-size:11px!important;font-weight:650!important;color:#58677d!important}
+.usta-field input,.usta-field textarea,.usta-field select{min-height:42px!important;padding:10px 12px!important;border:0!important;border-radius:14px!important;background:#f1f4fa!important;font-size:13px!important}
+.usta-field textarea{min-height:82px!important}
+.usta-form-grid{gap:8px!important}
+.usta-form-advanced{margin:2px 0 4px!important;border-top:1px solid rgba(120,140,170,.16);padding-top:9px}
+.usta-form-advanced summary{font-size:12px;font-weight:700;color:#52647d;padding:7px 0;cursor:pointer}
+.usta-form-advanced[open]{display:grid;gap:9px}
+.usta-upload-previews{display:flex;gap:7px;flex-wrap:wrap}
+.usta-upload-preview img{width:62px;height:62px;border-radius:12px;object-fit:cover}
+.usta-primary-button{min-height:43px!important;border-radius:24px!important;background:#087cff!important;box-shadow:none!important}
+.usta-secondary-button{min-height:42px!important;border:0!important;border-radius:22px!important;background:rgba(255,255,255,.9)!important}
+.usta-message-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 15px}
+.usta-message-topbar h1{font-size:20px;font-weight:750;margin:0}
+.usta-message-actions{display:flex;gap:6px}
+.usta-message-actions button{font-size:11px!important;min-height:36px!important;padding:0 10px!important;white-space:nowrap}
+.usta-conversation-list{display:grid;gap:8px}
+.usta-subscription-offer{position:fixed;inset:0;z-index:9999;background:rgba(28,43,68,.34);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.usta-subscription-offer-card{position:relative;width:min(360px,100%);padding:25px 20px 20px;border-radius:25px;background:#fff;box-shadow:0 20px 60px rgba(20,35,65,.2);text-align:center;display:grid;gap:12px}
+.usta-subscription-offer-card h2{font-size:21px;margin:0}
+.usta-subscription-offer-card p{font-size:13px;line-height:1.5;color:#748198;margin:0}
+.usta-subscription-offer-card strong{font-size:16px;color:#1d2b42}
+.usta-offer-icon{width:48px;height:48px;margin:auto;border-radius:16px;background:#eaf3ff;color:#087cff;display:grid;place-items:center;font-size:24px}
+.usta-offer-close{position:absolute;right:12px;top:10px;border:0;background:#f2f5f9;border-radius:50%;width:30px;height:30px;font-size:20px;color:#718096}
+.usta-link{border:0;background:transparent;color:#718096;padding:8px}
+.usta-profile-page{padding:16px!important;gap:10px!important}
+.usta-profile-summary{padding:14px!important;background:#f0f5ff!important;border-radius:22px!important}
+.usta-profile-avatar{background:#d3e2f8!important;color:#31557f!important}
+.usta-profile-summary strong{font-size:15px!important}
+.usta-profile-summary p{font-size:11px!important}
+.usta-profile-subscription{background:#f8f9fc!important;border-radius:18px!important;padding:13px!important}
+.usta-profile-page>.usta-secondary-button{text-align:left!important;padding:0 14px!important}
+.usta-bottom-nav{position:fixed!important;z-index:220!important;left:50%!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(440px,calc(100% - 24px))!important;height:64px!important;min-height:64px!important;padding:5px 8px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:26px!important;background:rgba(255,255,255,.84)!important;box-shadow:0 7px 24px rgba(49,73,120,.13)!important;backdrop-filter:blur(18px)!important}
+.usta-bottom-item{min-height:50px!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#8792a3!important;font-size:10px!important;gap:2px!important}
+.usta-bottom-item.is-active{background:#dcecff!important;color:#1668c5!important}
+.usta-bottom-create{transform:none!important}
+.usta-bottom-create .usta-bottom-icon{width:29px!important;height:29px!important;background:transparent!important;box-shadow:none!important;color:#526174!important}
+.usta-bottom-create .usta-bottom-icon svg{stroke:#526174!important}
+.usta-bottom-icon{width:21px!important;height:21px!important}
+.usta-bottom-icon svg{width:19px!important;height:19px!important}
+.usta-empty{display:none!important}
+@media(max-width:480px){.usta-pro-feed .usta-card-photo{height:132px!important;min-height:132px!important}.usta-message-topbar h1{font-size:18px}.usta-message-actions button{padding:0 8px!important;font-size:10px!important}}
+html.usta-dark body{background:#0c1627!important}
+html.usta-dark .usta-pro-feed .usta-card,html.usta-dark .usta-panel,html.usta-dark .usta-form,html.usta-dark .usta-profile-page{background:#17263b!important}
+html.usta-dark .usta-pro-feed .usta-card-content h3,html.usta-dark .usta-pro-feed .usta-price{color:#edf4ff!important}
+html.usta-dark .usta-profile-summary,html.usta-dark .usta-profile-subscription{background:#21334c!important}
+html.usta-dark .usta-field input,html.usta-dark .usta-field textarea,html.usta-dark .usta-field select{background:#0e1c30!important;color:#edf4ff!important}
