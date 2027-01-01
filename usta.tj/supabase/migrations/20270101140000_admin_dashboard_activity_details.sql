@@ -15,7 +15,7 @@ begin
     'visitors_7d',(select count(distinct visitor_key) from public.page_view_events where created_at>=now()-interval '7 days'),
     'visits_by_day',(select coalesce(jsonb_agg(jsonb_build_object('date',g.day_start::date,'views',coalesce(v.views,0)) order by g.day_start),'[]'::jsonb)
       from generate_series(date_trunc('day',now()) - interval '6 days',date_trunc('day',now()),interval '1 day') as g(day_start)
-      left join (select date_trunc('day',created_at)::date day,count(*) views from public.page_view_events where created_at>=current_date-6 group by 1) v on v.day=g.day_start::date),
+      left join (select date_trunc('day',created_at)::date as visit_date,count(*) as views from public.page_view_events where created_at>=current_date-6 group by 1) v on v.visit_date=g.day_start::date),
     'top_routes',(select coalesce(jsonb_agg(jsonb_build_object('route',route,'views',views) order by views desc),'[]'::jsonb)
       from (select route,count(*) views from public.page_view_events where created_at>=now()-interval '7 days' group by route order by count(*) desc limit 8) q),
     'recent_activity',(select coalesce(jsonb_agg(jsonb_build_object('route',route,'created_at',created_at) order by created_at desc),'[]'::jsonb)
