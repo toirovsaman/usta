@@ -1655,7 +1655,7 @@
     ]);
     const followingState=!ownProfile?await auth.client.from('user_follows').select('follower_id').eq('follower_id',userId).eq('followed_id',targetId).maybeSingle():{data:null};
     let isFollowing=!!followingState.data;
-    const avatar=el('button',{type:'button',className:'usta-profile-avatar','aria-label':ownProfile?'Изменить фото профиля':'Фото профиля',onclick:()=>{if(ownProfile)showProfileMediaMenu();}});
+    const avatar=el('button',{type:'button',className:'usta-profile-avatar','aria-label':'Фото профиля',onclick:()=>{if(ownProfile)showProfileMediaMenu();}});
     if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
     else avatar.append(el('span',{textContent:String(name).trim().charAt(0).toUpperCase()||'U'}));
     const stats=el('div',{className:'usta-profile-stats'},
