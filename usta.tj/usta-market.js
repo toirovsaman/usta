@@ -1976,6 +1976,7 @@
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
+    else if (route === 'search') renderSearch();
     else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
