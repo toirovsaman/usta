@@ -637,7 +637,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v57/);
+  assert.match(sw, /usta-shell-v58/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -656,7 +656,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /startDirectConversation\(community\.owner_id\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\.set\('v','56'\)/);
+  assert.match(market, /searchParams\.set\('v','58'\)/);
 });
 
 
@@ -672,4 +672,42 @@ test('v57 navigation icons use shape-clipped animated liquid fill with light neu
   assert.match(styles, /sin\(var\(--usta-wave-phase/);
   assert.match(styles, /html:not\(\.usta-dark\).*?usta-nav-liquid/s);
   assert.match(styles, /html\.usta-dark.*?usta-nav-liquid/s);
+});
+
+
+test('v58 update button is manual-only and disabled when no waiting worker exists', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const sw = await readFile(new URL('sw.js', root), 'utf8');
+  assert.match(market, /checkUstaAppUpdate/);
+  assert.match(market, /setUpdateButtonAvailability\(button,!!registration\.waiting/);
+  assert.match(market, /Новых обновлений нет/);
+  assert.match(market, /registration\.waiting\.postMessage\(\{type:'SKIP_WAITING'\}\)/);
+  assert.doesNotMatch(sw, /install[^]*?skipWaiting\(\)/);
+});
+test('v58 home feed galleries support touch swipe and media stays fully contained', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /function attachHorizontalMediaSwipe/);
+  assert.match(market, /touchmove/);
+  assert.match(market, /attachHorizontalMediaSwipe\(track/);
+  assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame>video[\s\S]*?object-fit:contain!important/);
+  assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame:not\(\.is-video\)>img[\s\S]*?object-fit:contain!important/);
+  assert.match(styles, /\.usta-community-media-frame img,.usta-community-media-frame video[\s\S]*?object-fit:contain!important/);
+});
+test('v58 profile engagement is one bottom row with likes left and views right', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /usta-profile-post-stats/);
+  assert.match(styles, /usta-profile-post-stats[\s\S]*?justify-content:space-between/);
+});
+test('v58 community profile photos use owner-only updates and compact headers', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020002_community_avatar_path.sql', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /uploadCommunityAvatar/);
+  assert.match(market, /avatar_path/);
+  assert.match(market, /usta-community-avatar-input/);
+  assert.match(styles, /usta-community-feed-heading\.usta-telegram-community-header[\s\S]*?min-height:54px/);
+  assert.match(migration, /create policy "Community owners can update avatar path"/);
+  assert.match(migration, /storage\.objects\.name/);
 });
