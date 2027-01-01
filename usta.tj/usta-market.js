@@ -1319,7 +1319,7 @@
           el('button',{type:'button',className:'usta-media-control',textContent:'↓',title:'Переместить позже','aria-label':'Переместить позже',disabled:index===selectedMediaFiles.length-1,onclick:()=>moveSelectedMedia(index,index+1)}),
           el('button',{type:'button',className:'usta-media-control',textContent:'↻',title:'Заменить файл','aria-label':'Заменить файл',onclick:()=>{
             const picker=el('input',{type:'file',accept:photoFile.accept});
-            picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\\/(jpeg|png|webp)|video\\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;renderSelectedMedia();};
+            picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;renderSelectedMedia();};
             picker.click();
           }}),
           el('button',{type:'button',className:'usta-media-control is-remove',textContent:'×',title:'Удалить файл','aria-label':'Удалить файл',onclick:()=>{selectedMediaFiles.splice(index,1);renderSelectedMedia();}})
@@ -1334,7 +1334,7 @@
     }
     photoFile.onchange=()=>{
       const incoming=Array.from(photoFile.files||[]);
-      const valid=incoming.filter(file=>/^(image\\/(jpeg|png|webp)|video\\/(mp4|webm|quicktime|x-m4v))$/.test(file.type));
+      const valid=incoming.filter(file=>/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type));
       const remaining=Math.max(0,10-selectedMediaFiles.length);
       selectedMediaFiles.push(...valid.slice(0,remaining));
       photoFile.value='';
