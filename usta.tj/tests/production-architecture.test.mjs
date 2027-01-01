@@ -637,7 +637,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v59/);
+  assert.match(sw, /usta-shell-v60/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -656,22 +656,18 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /startDirectConversation\(community\.owner_id\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\.set\('v','59'\)/);
+  assert.match(market, /searchParams\.set\('v','60'\)/);
 });
 
 
-test('v57 navigation icons use shape-clipped animated liquid fill with light neutral colors in both themes', async () => {
+test('v60 navigation icons fill solidly with theme-aware contrast and no clip-path wave', async () => {
   const index = await readFile(new URL('index.html', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
-  assert.match(index, /usta-nav-home-clip/);
-  assert.match(index, /usta-nav-messages-clip/);
-  assert.match(index, /usta-nav-search-clip/);
-  assert.match(index, /usta-nav-profile-clip/);
-  assert.match(index, /class="usta-nav-liquid"/);
-  assert.match(styles, /@property --usta-wave-phase/);
-  assert.match(styles, /sin\(var\(--usta-wave-phase/);
-  assert.match(styles, /html:not\(\.usta-dark\).*?usta-nav-liquid/s);
-  assert.match(styles, /html\.usta-dark.*?usta-nav-liquid/s);
+  assert.doesNotMatch(index, /clipPath|usta-nav-liquid/);
+  assert.doesNotMatch(styles, /sin\(/);
+  assert.match(styles, /is-active[^]*?fill:currentColor!important/);
+  assert.match(styles, /--usta-nav-cutout:#fff/);
+  assert.match(styles, /--usta-nav-cutout:#101318/);
 });
 
 
@@ -734,4 +730,47 @@ test('v59 story likes, notifications, and story navigation are wired to persiste
   assert.match(migration, /usta_notify_story_like/);
   assert.match(migration, /usta_notify_story_comment/);
   assert.match(migration, /usta_notify_follow/);
+});
+
+
+test('v60 auth supports email and username sign-in, strong passwords, Google and field-level errors', async () => {
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const edge = await readFile(new URL('supabase/functions/username-login/index.ts', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020004_username_login_chat_attachments.sql', root), 'utf8');
+  assert.match(auth, /functions\/v1\/username-login/);
+  assert.match(auth, /setSession\(\{access_token:result\.access_token,refresh_token:result\.refresh_token\}\)/);
+  assert.match(auth, /function strongPassword/);
+  assert.match(auth, /is-invalid/);
+  assert.match(auth, /Войти с Google/);
+  assert.match(auth, /Войти с email/);
+  assert.doesNotMatch(auth, /gmailView|Войти через Gmail/);
+  assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(edge, /Неверное имя пользователя или пароль/);
+  assert.match(migration, /profiles_username_lower_uidx/);
+});
+
+test('v60 direct chats and communities support voice, media, location, and Telegram-style message views', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020004_username_login_chat_attachments.sql', root), 'utf8');
+  assert.match(market, /usta-chat-attachment-audio/);
+  assert.match(market, /getUserMedia/);
+  assert.match(market, /geolocation\.getCurrentPosition/);
+  assert.match(market, /media_types:mediaTypes/);
+  assert.match(market, /media_path:mediaPath/);
+  assert.match(market, /route='messages';currentConversationId=conversation\.id/);
+  assert.match(styles, /usta-telegram-chat/);
+  assert.match(styles, /is-group-chat/);
+  assert.match(migration, /chat-media/);
+  assert.match(migration, /latitude double precision/);
+});
+
+test('v60 notifications are rendered as a dedicated route rather than a modal', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /route='notifications';/);
+  assert.match(market, /async function renderNotificationsPage/);
+  assert.match(market, /route === 'notifications'/);
+  assert.match(styles, /usta-notifications-page/);
+  assert.doesNotMatch(market, /usta-notifications-backdrop/);
 });
