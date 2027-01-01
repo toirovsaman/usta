@@ -271,3 +271,69 @@ html.usta-dark .usta-drawer-menu .usta-drawer-item:focus-visible{
 }
 @keyframes usta-media-shimmer{to{background-position-x:-220%}}
 @media(prefers-reduced-motion:reduce){.usta-media-placeholder{animation:none!important}}
+
+
+/* Fix drawer positioning and make each menu row a soft glass tile */
+.usta-drawer{
+  position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;
+  width:min(340px,calc(100vw - 24px))!important;max-width:88vw!important;
+  height:100vh!important;height:100dvh!important;box-sizing:border-box!important;
+  padding:16px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  transform:translate3d(-105%,0,0)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;
+  z-index:310!important;border-radius:0 24px 24px 0!important;
+}
+.usta-drawer.open{transform:translate3d(0,0,0)!important}
+.usta-drawer-head{position:sticky!important;top:-16px!important;z-index:2!important;
+  margin:-16px -16px 14px!important;padding:14px 16px!important;
+  background:rgba(255,255,255,.72)!important;backdrop-filter:blur(18px)!important;
+  -webkit-backdrop-filter:blur(18px)!important}
+.usta-drawer-menu{display:grid!important;gap:7px!important}
+.usta-drawer-menu .usta-drawer-item,
+.usta-drawer-settings>.usta-drawer-item,
+.usta-drawer-footer>.usta-drawer-item{
+  width:100%!important;min-height:50px!important;box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.58)!important;border-radius:17px!important;
+  background:rgba(255,255,255,.42)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62)!important;
+  padding:8px 12px!important;margin:0!important;
+  transition:background .16s ease,transform .16s ease!important;
+}
+.usta-drawer-menu .usta-drawer-item:hover,
+.usta-drawer-menu .usta-drawer-item:focus-visible,
+.usta-drawer-menu .usta-drawer-item:active,
+.usta-drawer-settings>.usta-drawer-item:hover,
+.usta-drawer-footer>.usta-drawer-item:hover{
+  background:rgba(255,255,255,.86)!important;transform:translateX(2px)!important;
+}
+.usta-drawer-item-icon{width:38px!important;height:38px!important;flex:0 0 38px!important;
+  border-radius:50%!important;background:rgba(255,255,255,.72)!important;
+  box-shadow:inset 0 0 0 1px rgba(120,135,155,.10)!important}
+.usta-drawer-settings{display:grid!important;gap:7px!important}
+.usta-drawer-appearance{padding:8px 2px 12px!important}
+.usta-shade{z-index:300!important}
+.usta-pro-feed .usta-card-gallery{
+  position:relative!important;display:block!important;width:100%!important;
+  aspect-ratio:4/3!important;min-height:180px!important;max-height:520px!important;
+  overflow:hidden!important;contain:layout paint!important;
+  background:linear-gradient(110deg,#f1f3f5 25%,#fafbfc 38%,#f1f3f5 62%)!important;
+  background-size:220% 100%!important;animation:usta-media-placeholder 1.4s ease-in-out infinite!important;
+}
+.usta-pro-feed .usta-card-gallery-track,.usta-pro-feed .usta-card-gallery-frame{
+  width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;
+}
+.usta-pro-feed .usta-card-gallery img,
+.usta-pro-feed .usta-card-gallery video{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;
+  object-fit:contain!important;background:#eef0f3!important;
+}
+@keyframes usta-media-placeholder{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.usta-pro-feed .usta-card-gallery{animation:none!important}}
+html.usta-dark .usta-drawer-head{background:rgba(24,31,42,.88)!important}
+html.usta-dark .usta-drawer-menu .usta-drawer-item,
+html.usta-dark .usta-drawer-settings>.usta-drawer-item,
+html.usta-dark .usta-drawer-footer>.usta-drawer-item{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important}
+html.usta-dark .usta-drawer-menu .usta-drawer-item:hover{background:rgba(255,255,255,.15)!important}
+@media(max-width:520px){
+ .usta-drawer{width:min(330px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important}
+ .usta-pro-feed .usta-card-gallery{min-height:160px!important;max-height:440px!important}
+}
