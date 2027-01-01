@@ -667,7 +667,7 @@
         if(isVideoMedia(path)){
           const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
           video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
-          video.addEventListener('loadedmetadata',()=>{mediaPlaceholder.remove();},{once:true});observeInstagramVideo(video);frame.append(video);
+          video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});observeInstagramVideo(video);frame.append(video);
         }else{const photo=el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'});photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;},{once:true});frame.append(photo);}
         mediaTrack.append(frame);
       });
