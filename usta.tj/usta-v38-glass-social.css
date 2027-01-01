@@ -1448,3 +1448,43 @@ html:not(.usta-dark) .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create)
 html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active{color:#f3f5f8!important}
 html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg .usta-nav-liquid{fill:#e4e9f0!important}
 @media(prefers-reduced-motion:reduce){.usta-bottom-nav .usta-nav-liquid{animation:none!important;transform:none!important}}
+
+
+/* USTA v58 — touch-friendly media carousels, full uncropped media, profile stats and compact communities. */
+.usta-card-gallery{height:auto!important;aspect-ratio:auto!important;overflow:hidden!important;background:#000!important}
+.usta-card-gallery-track{display:flex!important;flex-direction:row!important;align-items:stretch!important;width:100%!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-y!important;scrollbar-width:none!important;gap:0!important}
+.usta-card-gallery-track::-webkit-scrollbar{display:none!important}
+.usta-card-gallery-frame{position:relative!important;display:block!important;flex:0 0 100%!important;width:100%!important;min-width:100%!important;height:auto!important;min-height:0!important;max-height:78vh!important;aspect-ratio:9/16!important;overflow:hidden!important;scroll-snap-align:start!important;background:#000!important}
+.usta-card-gallery-frame>img,.usta-card-gallery-frame>video,.usta-pro-feed .usta-card-gallery-frame:not(.is-video)>img,.usta-pro-feed .usta-card-gallery-frame>video{position:absolute!important;left:50%!important;top:50%!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:center!important;transform:translate(-50%,-50%)!important;background:#000!important;aspect-ratio:auto!important}
+.usta-pro-feed .usta-card-gallery{aspect-ratio:auto!important;height:auto!important}
+.usta-pro-feed .usta-card-gallery-track{height:auto!important;min-height:0!important}
+.usta-pro-feed .usta-card-gallery-frame{aspect-ratio:9/16!important;height:auto!important;max-height:78vh!important}
+.usta-detail-photo>img,.usta-detail-photo>video{width:100%!important;height:100%!important;max-width:100%!important;max-height:82vh!important;object-fit:contain!important;object-position:center!important;transform:none!important;background:#000!important}
+.usta-profile-page .usta-profile-post{position:relative!important;display:block!important}
+.usta-profile-page .usta-profile-post img,.usta-profile-page .usta-profile-post video{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;background:#000!important}
+.usta-profile-page .usta-profile-post-stats{position:absolute!important;z-index:4!important;left:7px!important;right:7px!important;bottom:7px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;pointer-events:none!important}
+.usta-profile-page .usta-profile-post-meta{display:inline-flex!important;align-items:center!important;min-height:23px!important;padding:3px 7px!important;border-radius:20px!important;background:rgba(0,0,0,.58)!important;color:#fff!important;font-size:11px!important;font-weight:750!important;line-height:1!important;white-space:nowrap!important}
+.usta-community-media{width:100%!important;overflow:hidden!important;background:#000!important}
+.usta-community-post-track{display:flex!important;flex-direction:row!important;gap:0!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-y!important;scrollbar-width:none!important}
+.usta-community-media-frame{position:relative!important;display:block!important;flex:0 0 100%!important;width:100%!important;min-width:100%!important;height:auto!important;aspect-ratio:9/16!important;max-height:78vh!important;overflow:hidden!important;scroll-snap-align:start!important;background:#000!important}
+.usta-community-media-frame img,.usta-community-media-frame video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;background:#000!important}
+.usta-community-avatar{position:relative!important;overflow:hidden!important;display:grid!important;place-items:center!important}
+.usta-community-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:inherit!important}
+.usta-community-avatar.is-editable{padding:0!important;border:0!important;cursor:pointer!important}
+.usta-community-avatar-edit{position:absolute!important;right:-1px!important;bottom:-1px!important;width:17px!important;height:17px!important;display:grid!important;place-items:center!important;border:1.5px solid var(--usta-surface,#fff)!important;border-radius:50%!important;background:#f5d34b!important;color:#171717!important;font-size:14px!important;line-height:1!important}
+.usta-community-avatar-input{display:none!important}
+.usta-community-avatar-preview{display:grid!important;place-items:center!important;width:72px!important;height:72px!important;margin:0 auto 8px!important;overflow:hidden!important;border-radius:50%!important;background:rgba(120,130,145,.13)!important;font-size:25px!important}
+.usta-community-avatar-preview img{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-community-avatar-choose{display:block!important;margin:0 auto 12px!important;padding:8px 12px!important;border:0!important;border-radius:18px!important;background:rgba(120,130,145,.12)!important;color:inherit!important}
+.usta-community-back{display:grid!important;place-items:center!important;flex:0 0 32px!important;width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:inherit!important;font-size:26px!important;line-height:1!important}
+.usta-community-feed-heading.usta-telegram-community-header{display:flex!important;align-items:center!important;gap:8px!important;min-height:54px!important;height:auto!important;padding:6px 9px!important;overflow:hidden!important}
+.usta-community-feed-heading .usta-community-avatar{width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:50%!important}
+.usta-community-feed-heading .usta-community-copy{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+.usta-community-feed-heading .usta-community-copy h1{display:block!important;max-width:100%!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:14px!important;line-height:1.2!important}
+.usta-community-feed-heading .usta-community-copy p{margin:2px 0 0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;line-height:1.1!important}
+.usta-community-feed-heading .usta-community-owner{flex:0 0 auto!important;font-size:9px!important;white-space:nowrap!important}
+.usta-community-feed-heading .usta-community-write-button{flex:0 0 auto!important;min-height:32px!important;padding:6px 9px!important;font-size:11px!important}
+.usta-drawer-update:disabled{opacity:.42!important;filter:grayscale(.75)!important;cursor:not-allowed!important;box-shadow:none!important}
+.usta-drawer-update.has-update{opacity:1!important;filter:none!important;border-color:rgba(245,211,75,.7)!important}
+.usta-drawer-update.is-checking .usta-app-refresh-mark svg{animation:usta-refresh-spin .8s linear infinite!important}
+.usta-drawer-update.is-updating{cursor:progress!important}
