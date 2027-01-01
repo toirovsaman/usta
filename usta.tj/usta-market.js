@@ -2060,7 +2060,12 @@
       stop();
       if(!navigator.mediaDevices?.getUserMedia){status.textContent='Камера недоступна. Выберите файл из галереи.';return;}
       try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1080},height:{ideal:1920}}});video.srcObject=stream;status.textContent='';}
-      catch(error){status.textContent='Разрешите доступ к камере или выберите фото из галереи.';}
+      catch(error){
+        const blocked=error&&['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error.name);
+        status.textContent=blocked
+          ?'Браузер не открыл запрос камеры. Закройте другие всплывающие окна, затем в настройках сайта разрешите доступ к камере и нажмите «Повторить». Можно также выбрать фото или видео из галереи.'
+          :'Камера временно недоступна. Проверьте разрешение и выберите файл из галереи.';
+      }
     };
     gallery.onclick=()=>picker.click();
     picker.onchange=async()=>{const file=picker.files?.[0];if(file){selectedFile=file;const url=URL.createObjectURL(file);preview.replaceChildren(isVideoMedia(file.name)?el('video',{src:url,controls:true,playsInline:true}):el('img',{src:url,alt:'Предпросмотр'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Предпросмотр из галереи';}};
