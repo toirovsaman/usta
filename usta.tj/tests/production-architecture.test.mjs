@@ -273,9 +273,9 @@ test('community feed includes group posts, channel announcements, comments and r
 });
 
 test('custom categories are shared and listing cards in My are portrait-first', async () => {
-  const market = await read('usta-market.js');
-  const css = await read('usta-reference-redesign.css');
-  const migration = await read('supabase/migrations/20270101120000_custom_categories.sql');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const css = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101120000_custom_categories.sql', root), 'utf8');
   assert.match(market, /from\('custom_categories'\)/);
   assert.match(market, /categoryValue = 'custom:' \+ savedCategory\.id/);
   assert.match(market, /function categoryOptions/);
