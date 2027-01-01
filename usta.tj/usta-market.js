@@ -1003,7 +1003,7 @@
     };
     advancedFilters.append(city,minPrice,maxPrice,applyFilters);
     const results = filteredListings('offer');
-    const heading = el('div',{className:'usta-pro-feed-heading',
+    const heading = el('div',{className:'usta-pro-feed-heading'},
       el('div',{},el('h2',{textContent:selectedSection==='all'?'':sectionNames[selectedSection]})),
       el('div',{className:'usta-pro-feed-actions'},
         el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',hidden:selectedSection==='all',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
