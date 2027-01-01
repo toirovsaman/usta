@@ -769,12 +769,20 @@
     updateBottomNav();
     const back = el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{currentConversationId=null;renderMessages();}});
     const thread = el('div',{className:'usta-message-thread'});
+    let previousMessageDay='';
     (messages || []).forEach(message => {
-      const mine = message.sender_id === userId;
+      const messageDate=new Date(message.created_at),dayKey=messageDate.toLocaleDateString('ru-RU');
+      if(dayKey!==previousMessageDay){
+        previousMessageDay=dayKey;
+        const today=new Date().toLocaleDateString('ru-RU'),yesterday=new Date(Date.now()-86400000).toLocaleDateString('ru-RU');
+        const dayLabel=dayKey===today?'Сегодня':dayKey===yesterday?'Вчера':messageDate.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:messageDate.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+        thread.append(el('div',{className:'usta-chat-day-divider'},el('span',{textContent:dayLabel})));
+      }
+      const mine=message.sender_id===userId;
       thread.append(el('div',{className:'usta-message-row'+(mine?' mine':'')},
         el('div',{className:'usta-message-bubble'},
           el('p',{textContent:message.body}),
-          el('time',{textContent:new Date(message.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}))));
+          el('time',{textContent:messageDate.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));
     });
     const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
     const {data:otherProfile}=await client.from('public_profiles').select('full_name,username,avatar_url').eq('id',otherId).maybeSingle();
@@ -1526,16 +1534,22 @@
     if (detailPhotos.length) {
       let activePhotoIndex=0;
       let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false});
-      const showPhoto=index=>{if(!detailPhotos.length)return;activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;const url=detailPhotos[activePhotoIndex];const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false});mainImage.replaceWith(next);mainImage=next;photo.querySelectorAll('.usta-photo-thumb').forEach((b,i)=>b.classList.toggle('active',i===activePhotoIndex));};
+      const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
+      const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
+      const showPhoto=index=>{
+        if(!detailPhotos.length)return;
+        activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
+        const url=detailPhotos[activePhotoIndex];
+        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false});
+        mainImage.replaceWith(next);mainImage=next;
+        dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
+      };
       let swipeStartX=0;
-      mainImage.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
-      mainImage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
+      photo.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
+      photo.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
       photo.append(mainImage);
-      if (detailPhotos.length > 1) {
-        const thumbs = el('div', { className: 'usta-photo-thumbs', 'aria-label': 'Фотографии объявления' });
-        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>showPhoto(index)},isVideoMedia(url)?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:'Фото '+(index+1)}))));
-        photo.append(thumbs);
-      }
+      if(detailPhotos.length>1){dots.append(...dotNodes);photo.append(dots);}
+      photo.append(el('div',{className:'usta-detail-view-count',textContent:'◉ '+compactCount(Number(item.view_count||0))}));
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
     const metadata=el('div',{className:'usta-listing-metadata'},
