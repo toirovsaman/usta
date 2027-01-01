@@ -374,10 +374,12 @@ test('custom categories are shared, visible in all sections and update live', as
   assert.match(migration, /alter publication supabase_realtime add table public\.custom_categories/i);
 });
 
-test('profile does not expose internal admin role as a public label', async () => {
+test('profile hides internal access labels and keeps owner controls', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.doesNotMatch(market, /permanentAdmin\?'Администратор'/);
-  assert.match(market, /permanentAdmin\?'Доступ USTA'/);
+  assert.doesNotMatch(market, /Доступ USTA/);
+  assert.match(market, /editListingPrice/);
+  assert.match(market, /usta-owner-action/);
 });
 
 
