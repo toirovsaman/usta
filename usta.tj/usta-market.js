@@ -992,7 +992,7 @@
     const progress=el('div',{className:'usta-story-progress'},el('span'));
     const avatar=el('span',{className:'usta-story-viewer-avatar'});
     if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:''}));else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
-    const share=el('button',{type:'button',className:'usta-story-share',textContent:'↗',title:'Поделиться историей',onclick:async()=>{
+    const share=el('button',{type:'button',className:'usta-story-share',textContent:'➤',title:'Поделиться историей',onclick:async()=>{
       const url=new URL(location.href);url.search='';url.hash='profile/'+encodeURIComponent(story.user_id);
       if(navigator.share){try{await navigator.share({title:'История USTA',text:'Посмотри историю в USTA',url:url.toString()});return;}catch(error){if(error&&error.name==='AbortError')return;}}
       await copyText(url.toString(),'Ссылка на профиль с историей скопирована.');
@@ -1009,6 +1009,7 @@
     const likeButton=el('button',{type:'button',className:'usta-story-action usta-story-like-button','aria-label':'Нравится',textContent:'♡'});
     const shareButton=el('button',{type:'button',className:'usta-story-action usta-story-share-button','aria-label':'Поделиться историей',textContent:'➤',onclick:()=>share.click()});
     const storyActions=el('div',{className:'usta-story-actions'},likeButton,shareButton);
+    const commentHeading=el('strong',{className:'usta-story-comment-heading',textContent:'Комментарии'});
     const commentList=el('div',{className:'usta-story-comment-list'});
     const commentInput=el('input',{type:'text',maxLength:1000,placeholder:'Ответить на историю…',className:'usta-story-comment-input'});
     const send=el('button',{type:'submit',className:'usta-story-comment-send',textContent:'➤','aria-label':'Отправить сообщение'});
@@ -1029,13 +1030,14 @@
       commentList.replaceChildren();
       if(result.error){commentList.append(el('small',{textContent:'Комментарии временно недоступны.'}));return;}
       const rows=result.data||[];
+      commentHeading.textContent='Комментарии · '+rows.length;
       const ids=[...new Set(rows.map(row=>row.user_id))];
       const people=ids.length?await db.from('public_profiles').select('id,username,full_name').in('id',ids):{data:[]};
       const names=new Map((people.data||[]).map(p=>[p.id,p.username?'@'+p.username:(p.full_name||'Пользователь')]));
       rows.forEach(row=>commentList.append(el('p',{className:'usta-story-comment'},el('strong',{textContent:names.get(row.user_id)||'Пользователь'}),document.createTextNode(' '+row.body))));
-      if(!rows.length)commentList.append(el('small',{textContent:'Пока нет ответов.'}));
+      if(!rows.length)commentList.append(el('small',{textContent:'Пока нет комментариев.'}));
     };
-    send.onclick=submitStoryComment;
+    send.removeAttribute('onclick');
     let storyLikeRows=[];
     if(db){
       const [likeRows,myLike]=await Promise.all([
@@ -1069,7 +1071,7 @@
             const people=await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
             const peopleMap=new Map((people.data||[]).map(item=>[item.id,item]));
             const list=el('div',{className:'usta-story-viewers'});
-            storyLikeRows.forEach(row=>{const personRow=peopleMap.get(row.user_id)||{};list.append(el('span',{textContent:personRow.username?'@'+personRow.username:(personRow.full_name||'Пользователь')}));});
+            storyLikeRows.forEach(row=>{const personRow=peopleMap.get(row.user_id)||{};const chip=el('span',{className:'usta-story-viewer-chip'});if(personRow.avatar_url)chip.append(el('img',{src:personRow.avatar_url,alt:'',loading:'lazy'}));chip.append(el('small',{textContent:personRow.username?'@'+personRow.username:(personRow.full_name||'Пользователь')}));list.append(chip);});
             likes.append(list);
           }
         }
@@ -1085,12 +1087,12 @@
         const people=await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
         const map=new Map((people.data||[]).map(p=>[p.id,p]));
         const viewers=el('div',{className:'usta-story-viewers'});
-        viewerRows.data.forEach(row=>{const p=map.get(row.viewer_id)||{};viewers.append(el('span',{textContent:p.username?'@'+p.username:(p.full_name||'Пользователь')}));});
+        viewerRows.data.forEach(row=>{const p=map.get(row.viewer_id)||{};const chip=el('span',{className:'usta-story-viewer-chip'});if(p.avatar_url)chip.append(el('img',{src:p.avatar_url,alt:'',loading:'lazy'}));chip.append(el('small',{textContent:p.username?'@'+p.username:(p.full_name||'Пользователь')}));viewers.append(chip);});
         content.append(views,viewers);
       }else content.append(views);
     }
-    comments.append(commentList);
-    content.append(likes,comments,storyActions,form);
+    comments.append(commentHeading,commentList);
+    content.append(comments,likes,storyActions,form);
     if(storyGroup&&storyGroup.length>1){
       let swipeStart=null;
       overlay.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,video,form'))return;swipeStart={x:event.clientX,y:event.clientY};});
@@ -2495,7 +2497,7 @@
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
     const finish=()=>{if(button)button.classList.remove('is-updating');};
-    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','58');location.replace(target.href);};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','59');location.replace(target.href);};
     try{
       if(!('serviceWorker' in navigator)){finish();setUpdateButtonAvailability(button,false,'Обновления недоступны');toast('Проверка обновлений недоступна.');return;}
       const registration=await navigator.serviceWorker.getRegistration();
@@ -2603,8 +2605,9 @@
 
   async function refreshNotificationBadge(){
     const auth=window.USTA_AUTH,button=document.querySelector('[data-notifications]');
-    if(!button||!auth||!auth.session||!auth.client){if(button)button.hidden=true;return;}
+    if(!button)return;
     button.hidden=false;
+    if(!auth||!auth.session||!auth.client)return;
     const result=await auth.client.from('user_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',auth.session.user.id).eq('is_read',false);
     const count=result.error?0:Number(result.count||0);
     let badge=button.querySelector('.usta-notification-badge');
