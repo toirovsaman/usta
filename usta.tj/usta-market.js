@@ -1334,6 +1334,9 @@
             photoPreview.classList.add('is-reordering');
             toast('Перетащите файл в нужное место');
           },360);
+          document.addEventListener('pointermove',handleDocPointerMove,{passive:false});
+          document.addEventListener('pointerup',finishPointer);
+          document.addEventListener('pointercancel',finishPointer);
         });
         const handleDocPointerMove=event=>{
           if(dragPointerId!==event.pointerId)return;
@@ -1362,9 +1365,6 @@
           document.removeEventListener('pointerup',finishPointer);
           document.removeEventListener('pointercancel',finishPointer);
         };
-        document.addEventListener('pointermove',handleDocPointerMove,{passive:false});
-        document.addEventListener('pointerup',finishPointer);
-        document.addEventListener('pointercancel',finishPointer);
         const controls=el('div',{className:'usta-upload-preview-controls'});
         controls.append(
           el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length}),
