@@ -14,8 +14,8 @@ html .usta-bottom-item.is-active{color:#17191d!important;background:rgba(227,181
 html.usta-dark .usta-bottom-item.is-active{color:#f4c928!important;background:rgba(227,181,0,.14)!important}
 html .usta-bottom-create .usta-bottom-icon{width:38px!important;height:38px!important;border-radius:13px!important;background:#edc400!important;color:#17191d!important}
 html #app{padding-bottom:112px!important}
-html .usta-drawer{left:0!important;right:auto!important;width:min(340px,86vw)!important;background:rgba(255,255,255,.72)!important;border-right:1px solid rgba(255,255,255,.8)!important;box-shadow:14px 0 50px rgba(20,30,50,.16)!important;backdrop-filter:blur(28px) saturate(185%)!important;-webkit-backdrop-filter:blur(28px) saturate(185%)!important}
-html.usta-dark .usta-drawer{background:rgba(20,25,34,.82)!important;border-color:rgba(255,255,255,.12)!important}
+html .usta-drawer{left:0!important;right:auto!important;transform:translateX(-105%)!important;width:min(340px,86vw)!important;background:rgba(255,255,255,.72)!important;border-right:1px solid rgba(255,255,255,.8)!important;box-shadow:14px 0 50px rgba(20,30,50,.16)!important;backdrop-filter:blur(28px) saturate(185%)!important;-webkit-backdrop-filter:blur(28px) saturate(185%)!important}
+html .usta-drawer.open{transform:none!important}\nhtml.usta-dark .usta-drawer{background:rgba(20,25,34,.82)!important;border-color:rgba(255,255,255,.12)!important}
 html .usta-shade.open{background:rgba(20,25,35,.16)!important;backdrop-filter:blur(5px)!important}
 html .usta-drawer-profile{display:none!important}
 html .usta-drawer-menu button,html .usta-drawer-settings button,html .usta-drawer-footer button{border:0!important;background:transparent!important;border-radius:14px!important}
@@ -28,7 +28,7 @@ html .usta-drawer-appearance svg{width:21px;height:21px;fill:none;stroke:current
 html .usta-drawer-languages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
 html .usta-drawer-languages button{min-width:0;padding:9px 3px!important;border:1px solid var(--usta-line)!important;border-radius:11px!important;background:rgba(255,255,255,.35)!important;font-size:11px!important}
 html .usta-drawer-languages button[aria-pressed=true]{border-color:#e3b500!important;background:rgba(227,181,0,.16)!important}
-html .usta-pro-sections{display:none!important}
+html .usta-pro-sections{display:none!important}\nhtml .usta-panel,html .usta-hero-panel,html .usta-category,html .usta-conversation-card,html .usta-social-panel{background:rgba(255,255,255,.68)!important;border-color:rgba(255,255,255,.78)!important;backdrop-filter:blur(18px) saturate(165%)!important;-webkit-backdrop-filter:blur(18px) saturate(165%)!important}\nhtml.usta-dark .usta-panel,html.usta-dark .usta-hero-panel,html.usta-dark .usta-category,html.usta-dark .usta-social-panel{background:rgba(28,34,45,.72)!important;border-color:rgba(255,255,255,.1)!important}
 html .usta-pro-feed.usta-grid{gap:22px!important}
 html .usta-pro-feed .usta-card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;border-bottom:1px solid rgba(20,30,40,.08)!important;padding-bottom:12px!important}
 html .usta-pro-feed .usta-card-gallery{aspect-ratio:16/9!important;max-height:none!important;width:100%!important;background:#f1f2f4!important;border-radius:0!important;overflow:hidden!important}
