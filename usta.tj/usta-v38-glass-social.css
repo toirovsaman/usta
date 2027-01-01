@@ -1241,3 +1241,13 @@ html.usta-dark .usta-share-sheet{background:#191d23!important;color:#f4f6f8!impo
   .usta-search-category-grid{grid-auto-rows:102px!important;gap:8px!important}
   .usta-card-gallery-frame,.usta-card-gallery-frame>img,.usta-card-gallery-frame>video{max-height:72vh!important}
 }
+
+/* Light theme create glyph is dark blue-black; dark theme glyph is white. */
+.usta-bottom-nav>.usta-bottom-create svg,
+.usta-bottom-nav>.usta-bottom-create .usta-bottom-icon svg{
+  stroke:#17212f!important;fill:none!important;
+}
+html.usta-dark .usta-bottom-nav>.usta-bottom-create svg,
+html.usta-dark .usta-bottom-nav>.usta-bottom-create .usta-bottom-icon svg{
+  stroke:#fff!important;fill:none!important;
+}
