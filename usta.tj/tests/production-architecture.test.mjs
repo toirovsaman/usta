@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v32/);
+  assert.match(sw, /usta-shell-v33/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -401,4 +401,42 @@ test('profile avatar has no plus badge and still opens the two media actions', a
   assert.match(market, /Добавить фото профиля/);
   assert.match(market, /Добавить историю/);
   assert.match(market, /showProfileMediaMenu\(\)/);
+});
+
+
+test('Instagram-style direct messages, profile actions, and instant likes', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101180000_instagram_messages_community_media.sql', root), 'utf8');
+  const styles = await readFile(new URL('usta-social.css', root), 'utf8');
+  assert.match(market, /get_or_create_direct_conversation/);
+  assert.match(market, /startDirectConversation\(targetId\)/);
+  assert.match(market, /usta-message-search/);
+  assert.match(market, /usta-conversation-avatar/);
+  assert.match(market, /thread\.append\(el\('div',\{className:'usta-message-row mine'/);
+  assert.match(market, /like\.textContent='♥ '/);
+  assert.doesNotMatch(market, /if \(route === 'favorites'\) renderFavorites\(\);[\s\S]*?else renderHome\(\);/);
+  assert.match(market, /textContent:'Сообщение'/);
+  assert.match(market, /textContent:isFollowing\?'Вы подписаны':'Подписаться'/);
+  assert.match(market, /showCommunityCreationMenu/);
+  assert.match(market, /media_paths:paths/);
+  assert.match(market, /createSignedUrl\(path,3600\)/);
+  assert.match(migration, /get_or_create_direct_conversation/);
+  assert.match(migration, /conversations_direct_pair_uidx/);
+  assert.match(migration, /community-media/);
+  assert.match(migration, /add column if not exists media_paths/);
+  assert.match(styles, /usta-message-search/);
+  assert.match(styles, /usta-story-ring\.is-viewed/);
+  assert.match(styles, /translateY\(2px\)/);
+});
+
+test('stories use colored unseen rings and gray viewed rings; admins bypass subscription', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101130000_instagram_stories_admin_analytics.sql', root), 'utf8');
+  const styles = await readFile(new URL('usta-social.css', root), 'utf8');
+  assert.match(market, /storyWasViewed/);
+  assert.match(market, /markStoryViewed/);
+  assert.match(market, /profile\.role==='admin'\|\|/);
+  assert.match(migration, /p\.role='admin' or p\.subscription_expires_at>now\(\)/);
+  assert.match(styles, /conic-gradient/);
+  assert.match(styles, /background:#b8c0ca/);
 });
