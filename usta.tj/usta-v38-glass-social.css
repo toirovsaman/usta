@@ -337,3 +337,18 @@ html.usta-dark .usta-drawer-menu .usta-drawer-item:hover{background:rgba(255,255
  .usta-drawer{width:min(330px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important}
  .usta-pro-feed .usta-card-gallery{min-height:160px!important;max-height:440px!important}
 }
+
+
+/* Reserved media stage: keeps layout stable while lazy media is loading */
+.usta-pro-feed .usta-card-gallery-frame{position:relative!important;min-height:160px!important}
+.usta-media-placeholder{
+  position:absolute!important;inset:0!important;z-index:1!important;display:block!important;
+  background:linear-gradient(110deg,#eef1f4 8%,#f9fafb 18%,#eef1f4 33%)!important;
+  background-size:220% 100%!important;animation:usta-media-shimmer 1.25s linear infinite!important;
+  pointer-events:none!important;
+}
+.usta-media-placeholder.is-error{animation:none!important;background:#f1f3f5!important}
+.usta-card-gallery-frame img,.usta-card-gallery-frame video{position:relative!important;z-index:0!important}
+@keyframes usta-media-shimmer{to{background-position-x:-220%}}
+html.usta-dark .usta-media-placeholder{background:linear-gradient(110deg,#202a38 8%,#2b3748 18%,#202a38 33%)!important;background-size:220% 100%!important}
+@media(prefers-reduced-motion:reduce){.usta-media-placeholder{animation:none!important}}
