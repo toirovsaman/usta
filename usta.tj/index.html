@@ -11,23 +11,23 @@
   <title>USTA — материалы, товары и услуги</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="usta-market.css?v=56">
-  <link rel="stylesheet" href="usta-auth.css?v=56">
-  <link rel="stylesheet" href="usta-redesign.css?v=56">
-  <link rel="stylesheet" href="usta-visual-v2.css?v=56">
-  <link rel="stylesheet" href="usta-blue-theme.css?v=56">
-  <link rel="stylesheet" href="usta-features.css?v=56">
-  <link rel="stylesheet" href="usta-glass.css?v=56">
-  <link rel="stylesheet" href="usta-pro.css?v=56">
-  <link rel="stylesheet" href="usta-listing-gallery.css?v=56">
-  <link rel="stylesheet" href="usta-social.css?v=56">
-  <link rel="stylesheet" href="usta-reference-redesign.css?v=56">
-  <link rel="stylesheet" href="usta-v38-glass-social.css?v=56">
+  <link rel="stylesheet" href="usta-market.css?v=57">
+  <link rel="stylesheet" href="usta-auth.css?v=57">
+  <link rel="stylesheet" href="usta-redesign.css?v=57">
+  <link rel="stylesheet" href="usta-visual-v2.css?v=57">
+  <link rel="stylesheet" href="usta-blue-theme.css?v=57">
+  <link rel="stylesheet" href="usta-features.css?v=57">
+  <link rel="stylesheet" href="usta-glass.css?v=57">
+  <link rel="stylesheet" href="usta-pro.css?v=57">
+  <link rel="stylesheet" href="usta-listing-gallery.css?v=57">
+  <link rel="stylesheet" href="usta-social.css?v=57">
+  <link rel="stylesheet" href="usta-reference-redesign.css?v=57">
+  <link rel="stylesheet" href="usta-v38-glass-social.css?v=57">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=56"></script>
-  <script src="usta-auth.js?v=56"></script>
-  <script src="usta-market.js?v=56" defer></script>
-  <script src="usta-social.js?v=56" defer></script>
+  <script src="config.js?v=57"></script>
+  <script src="usta-auth.js?v=57"></script>
+  <script src="usta-market.js?v=57" defer></script>
+  <script src="usta-social.js?v=57" defer></script>
 </head>
 <body>
   <header class="usta-header">
@@ -57,19 +57,35 @@
   <div id="ustaShade" class="usta-shade" data-close-drawer></div>
   <nav class="usta-bottom-nav" aria-label="Основная навигация">
     <button type="button" data-bottom-route="home" class="usta-bottom-item is-active" aria-label="Главная">
-      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>
+      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+        <defs><clipPath id="usta-nav-home-clip"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></clipPath></defs>
+        <path class="usta-nav-liquid" clip-path="url(#usta-nav-home-clip)" d="M0 14 C4 12.4 8 12.4 12 14 S20 15.6 24 14 V24 H0Z"/>
+        <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
+      </svg></span>
     </button>
     <button type="button" data-bottom-route="messages" class="usta-bottom-item" aria-label="Сообщения">
-      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5z"/><path d="M8 11h8M8 14h5"/></svg></span>
+      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+        <defs><clipPath id="usta-nav-messages-clip"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5z"/></clipPath></defs>
+        <path class="usta-nav-liquid" clip-path="url(#usta-nav-messages-clip)" d="M0 14 C4 12.4 8 12.4 12 14 S20 15.6 24 14 V24 H0Z"/>
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5z"/><path d="M8 11h8M8 14h5"/>
+      </svg></span>
     </button>
     <button type="button" data-bottom-route="form" data-bottom-create class="usta-bottom-item usta-bottom-create" aria-label="Добавить объявление">
       <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
     </button>
     <button type="button" data-bottom-route="search" class="usta-bottom-item" aria-label="Поиск">
-      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg></span>
+      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+        <defs><clipPath id="usta-nav-search-clip"><circle cx="11" cy="11" r="7"/></clipPath></defs>
+        <path class="usta-nav-liquid" clip-path="url(#usta-nav-search-clip)" d="M0 14 C4 12.4 8 12.4 12 14 S20 15.6 24 14 V24 H0Z"/>
+        <circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>
+      </svg></span>
     </button>
     <button type="button" data-bottom-profile class="usta-bottom-item" aria-label="Профиль">
-      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.5 7-5.5s6.3 2 7 5.5"/></svg></span>
+      <span class="usta-bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+        <defs><clipPath id="usta-nav-profile-clip"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.5 7-5.5s6.3 2 7 5.5"/></clipPath></defs>
+        <path class="usta-nav-liquid" clip-path="url(#usta-nav-profile-clip)" d="M0 14 C4 12.4 8 12.4 12 14 S20 15.6 24 14 V24 H0Z"/>
+        <circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.5 7-5.5s6.3 2 7 5.5"/>
+      </svg></span>
     </button>
   </nav>
   <div id="toast" class="usta-toast" role="status" aria-live="polite"></div>
