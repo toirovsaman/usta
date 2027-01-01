@@ -464,7 +464,7 @@
       }
       const body=el('p',{className:'usta-post-body',textContent:post.body});
       const actions=el('div',{className:'usta-post-actions'});
-      const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:'♡ '+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Нравится':'Войдите, чтобы поставить реакцию',onclick:async()=>{
+      const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:'♡ '+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
         like.disabled=true;
         if(reacted.has(post.id)){
           const result=await client.from('community_post_reactions').delete().eq('post_id',post.id).eq('user_id',userId);
@@ -1121,12 +1121,12 @@
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
     const likeRow=el('div',{className:'usta-detail-like-row'});
-    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Нравится':'♡ Нравится',onclick:()=>toggleFavorite(item)});
-    const likeCount=el('strong',{textContent:'…','aria-label':'Количество отметок нравится'});
+    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item)});
+    const likeCount=el('strong',{textContent:'…','aria-label':'Количество лайков'});
     if(window.USTA_AUTH?.client) {
       const countResult=await window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id});
-      likeCount.textContent=String(countResult.error?0:(countResult.data||0));
-    } else likeCount.textContent='0';
+      likeCount.textContent=Number(countResult.error?0:(countResult.data||0))+' лайков';
+    } else likeCount.textContent='0 лайков';
     likeRow.append(likeButton,likeCount);
     info.append(likeRow,metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
