@@ -129,15 +129,14 @@ test('chat messages are enabled for Supabase realtime', async () => {
 
 test('listing details show call, WhatsApp and in-app message actions with expiry progress', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   assert.match(market, /usta-whatsapp-button/);
   assert.match(market, /startConversation\(item\)/);
   assert.match(market, /contactIcon\('call'\)/);
-  assert.match(market, /contactIcon\('message'\)/);
+  assert.match(market, /usta-detail-message-standalone/);
   assert.match(market, /durationLabel/);
   assert.match(market, /usta-listing-time-track/);
-  assert.match(styles, /\.usta-whatsapp-button[^}]*#25d366/);
-  assert.match(styles, /\.usta-listing-time-track/);
+  assert.match(styles, /\.usta-whatsapp-button[^{]*\{[^}]*background:#171717/s);
 });
 
 test('permanent top promotion accepts bids without a closing timestamp', async () => {
@@ -355,7 +354,8 @@ test('profile editing, avatar uploads and Instagram post author actions are wire
   assert.match(market, /Добавить историю/);
   assert.match(market, /\['camera','Добавить историю','add-story'\]/);
   assert.match(market, /usta-post-author/);
-  assert.match(market, /♥ Лайк/);
+  assert.match(market, /usta-detail-like/);
+  assert.match(market, /innerHTML:'♡'/);
   assert.doesNotMatch(market, /♥ Нравится|♡ Нравится/);
   assert.match(auth, /refreshProfile: loadProfile/);
   assert.match(migration, /profiles_username_lower_uidx/);
@@ -492,4 +492,55 @@ test('all dynamically created input text stays visible in light and dark themes'
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   assert.match(styles, /#app input:not\(\[type=file\]\)/);
   assert.match(styles, /-webkit-text-fill-color:#f4f7fb!important/);
+});
+
+
+test('listing actions copy ID by tapping the ID, share inline, and provide a dedicated message action; Russian only', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const tools = market.slice(market.indexOf('const listingTools='), market.indexOf("info.append(", market.indexOf('const listingTools=')));
+  assert.match(tools, /usta-listing-id/);
+  assert.match(tools, /copyText\(String\(item.public_id\)/);
+  assert.match(tools, /Поделиться/);
+  assert.doesNotMatch(tools, /Скопировать ID/);
+  assert.match(market, /usta-detail-message-standalone/);
+  assert.match(market, /startConversation\(item\)/);
+  assert.match(market, /currentLanguage='ru'/);
+  assert.doesNotMatch(market, /const languagePicker=/);
+  assert.match(styles, /\.usta-listing-tools\{display:flex!important/);
+  assert.match(styles, /\.usta-listing-copy-button/);
+});
+
+
+test('active bottom navigation highlights only the icon glyph without a filled tile in light or dark mode', async () => {
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(styles, /v50: active bottom navigation highlights the glyph only/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{color:#f5c400!important\}/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{[\s\S]*?background:transparent!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{background:transparent!important;color:#f5c400!important\}/);
+  assert.match(styles, /data-bottom-route="home"\]\.is-active \.usta-bottom-icon svg path:first-child/);
+});
+
+
+test('selected listing media can be reordered with a long press and horizontal drag on touch devices', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /holdTimer=setTimeout\([\s\S]*?360\)/);
+  assert.match(market, /document\.elementFromPoint\(event\.clientX,event\.clientY\)/);
+  assert.match(market, /selectedMediaFiles\.splice\(targetIndex,0,moving\)/);
+  assert.match(market, /photoPreview\.classList\.add\('is-reordering'\)/);
+  assert.match(styles, /\.usta-upload-preview\{touch-action:pan-y!important/);
+});
+
+test('search discovery shows existing active publications before a query and monochrome controls', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const search = market.slice(market.indexOf('function renderSearch'), market.indexOf('function renderNeeds'));
+  assert.match(search, /Популярные публикации/);
+  assert.match(search, /\.slice\(0,12\)/);
+  assert.match(search, /matches\.map\(listingCard\)/);
+  assert.match(search, /Ничего не найдено/);
+  assert.match(styles, /v50: neutral monochrome controls/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#171717!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#f2f2f2!important/);
 });
