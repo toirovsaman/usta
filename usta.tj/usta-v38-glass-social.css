@@ -841,3 +841,43 @@ html.usta-dark .usta-create-choice-copy small{color:#a1adbd!important}
 .usta-upload-preview.is-video{aspect-ratio:9/16!important;max-height:260px!important}
 .usta-upload-preview.is-video video{object-fit:contain!important;background:#080808!important}
 .usta-upload-previews:has(.usta-upload-preview.is-video){align-items:start!important}
+
+
+/* USTA v49: restore horizontal media swiping and preserve native media proportions */
+.usta-card-gallery{height:auto!important;aspect-ratio:auto!important;overflow:hidden!important;position:relative!important}
+.usta-card-gallery-track{display:flex!important;flex-direction:row!important;align-items:stretch!important;width:100%!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;scrollbar-width:none!important}
+.usta-card-gallery-track::-webkit-scrollbar{display:none!important}
+.usta-card-gallery-frame{flex:0 0 100%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:72vh!important;aspect-ratio:auto!important;overflow:hidden!important;scroll-snap-align:start!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#f1f3f5!important}
+.usta-card-gallery-frame>img,.usta-card-gallery-frame>video{display:block!important;width:100%!important;height:auto!important;max-height:72vh!important;min-height:0!important;object-fit:contain!important;object-position:center!important;background:#111!important}
+.usta-card-gallery-frame.is-video{aspect-ratio:auto!important}
+.usta-card-gallery-dots{position:absolute!important;z-index:5!important;left:50%!important;bottom:9px!important;transform:translateX(-50%)!important;display:flex!important;gap:5px!important;padding:5px 8px!important;border-radius:20px!important;background:rgba(0,0,0,.42)!important;pointer-events:none!important}
+.usta-card-gallery-dot{width:6px!important;height:6px!important;border-radius:50%!important;background:rgba(255,255,255,.55)!important}
+.usta-card-gallery-dot.active{background:#fff!important;transform:scale(1.18)!important}
+.usta-community-post-track{display:flex!important;flex-direction:row!important;width:100%!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important}
+.usta-community-media-frame{flex:0 0 100%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:72vh!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;scroll-snap-align:start!important}
+.usta-community-media-frame img,.usta-community-media-frame video{display:block!important;width:100%!important;height:auto!important;max-height:72vh!important;object-fit:contain!important;object-position:center!important;background:#111!important}
+.usta-upload-previews{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important;align-items:start!important;gap:12px!important}
+.usta-upload-preview{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:112px!important;height:auto!important;aspect-ratio:4/5!important;overflow:hidden!important;border-radius:16px!important;background:#e9edf2!important}
+.usta-upload-preview>img,.usta-upload-preview>video{display:block!important;width:100%!important;height:100%!important;max-height:180px!important;object-fit:contain!important;background:#15191f!important}
+.usta-upload-preview-controls{position:absolute!important;z-index:4!important;left:5px!important;right:5px!important;bottom:5px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px!important;border-radius:12px!important;background:rgba(12,17,24,.78)!important;backdrop-filter:blur(8px)!important}
+.usta-upload-position{margin-right:auto!important;color:#fff!important;font-size:10px!important;font-weight:700!important}
+.usta-media-control{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;min-width:27px!important;padding:0!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;font-size:17px!important;line-height:1!important}
+.usta-media-control:disabled{opacity:.3!important}
+.usta-media-control.is-remove{background:#d92d20!important;color:#fff!important}
+html.usta-dark .usta-upload-preview{background:#202a38!important}
+html.usta-dark .usta-card-gallery-frame{background:#111923!important}
+html.usta-dark .usta-community-media-frame{background:#111923!important}
+/* Typed text must remain visible in every field, including dynamically-created forms */
+#app input:not([type=file]),#app textarea,#app select,
+.usta-modal-backdrop input:not([type=file]),.usta-modal-backdrop textarea,.usta-modal-backdrop select,
+.usta-drawer input:not([type=file]),.usta-drawer textarea,.usta-drawer select{
+ color:#18212d!important;-webkit-text-fill-color:#18212d!important;caret-color:#18212d!important;opacity:1!important;text-shadow:none!important;
+}
+#app input::placeholder,#app textarea::placeholder{color:#788394!important;-webkit-text-fill-color:#788394!important;opacity:1!important}
+html.usta-dark #app input:not([type=file]),html.usta-dark #app textarea,html.usta-dark #app select,
+html.usta-dark .usta-modal-backdrop input:not([type=file]),html.usta-dark .usta-modal-backdrop textarea,html.usta-dark .usta-modal-backdrop select,
+html.usta-dark .usta-drawer input:not([type=file]),html.usta-dark .usta-drawer textarea,html.usta-dark .usta-drawer select{
+ color:#f4f7fb!important;-webkit-text-fill-color:#f4f7fb!important;caret-color:#f4f7fb!important;background-color:#202a38!important;
+}
+html.usta-dark #app input::placeholder,html.usta-dark #app textarea::placeholder{color:#a1adbd!important;-webkit-text-fill-color:#a1adbd!important;opacity:1!important}
+@media(max-width:520px){.usta-card-gallery-frame,.usta-community-media-frame{max-height:68vh!important}.usta-card-gallery-frame>img,.usta-card-gallery-frame>video,.usta-community-media-frame img,.usta-community-media-frame video{max-height:68vh!important}.usta-upload-previews{grid-template-columns:repeat(2,minmax(0,1fr))!important}}

@@ -471,3 +471,25 @@ test('plus create menu opens publication, story and community choices', async ()
   assert.match(market, /История/);
   assert.match(market, /Публикация/);
 });
+
+test('listing media picker supports replace, remove, reorder and multiple additions', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /let selectedMediaFiles=\[\]/);
+  assert.match(market, /moveSelectedMedia/);
+  assert.match(market, /Заменить файл/);
+  assert.match(market, /Удалить файл/);
+  assert.match(market, /const selectedPhotos=selectedMediaFiles\.slice\(0,10\)/);
+});
+test('media galleries swipe horizontally and preserve original image and video proportions', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /frame\.style\.aspectRatio=photo\.naturalWidth/);
+  assert.match(market, /frame\.style\.aspectRatio=video\.videoWidth/);
+  assert.match(styles, /\.usta-card-gallery-track\{[^}]*overflow-x:auto/s);
+  assert.match(styles, /object-fit:contain!important/);
+});
+test('all dynamically created input text stays visible in light and dark themes', async () => {
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(styles, /#app input:not\(\[type=file\]\)/);
+  assert.match(styles, /-webkit-text-fill-color:#f4f7fb!important/);
+});
