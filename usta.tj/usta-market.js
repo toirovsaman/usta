@@ -1622,7 +1622,7 @@
           const button=event.currentTarget;button.disabled=true;
           try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await loadListings();const refreshed=listings.find(row=>row.id===item.id)||item;await openListing(refreshed);}
           catch(error){toast(error.message||'Не удалось изменить статус объявления.');button.disabled=false;}
-        },'is-pause usta-icon-only-action'));
+        },(item.is_paused?'is-resume':'is-pause')+' usta-icon-only-action'));
       ownerActions.append(
         ownerInlineActions,
         ownerAction('×','Удалить объявление',async()=>{
