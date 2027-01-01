@@ -227,19 +227,19 @@
     return topRanks;
   }
 
-  async function toggleFavorite(item) {
+  async function toggleFavorite(item,button=null,countNode=null) {
     const auth = window.USTA_AUTH;
     if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
     if (!auth.client) { toast('База данных не подключена.'); return; }
     const exists = favoriteIds.has(item.id);
+    if(button)button.disabled=true;
     const result = exists
       ? await auth.client.from('favorites').delete().eq('listing_id', item.id).eq('user_id', auth.session.user.id)
       : await auth.client.from('favorites').insert({ listing_id: item.id, user_id: auth.session.user.id });
-    if (result.error) { toast(result.error.message || 'Не удалось изменить избранное.'); return; }
+    if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
-    if (route === 'favorites') renderFavorites();
-    else if (route === 'listing' && currentListing) openListing(currentListing);
-    else renderHome();
+    if(button){button.classList.toggle('is-liked',!exists);button.textContent=!exists?'♥ Лайк':'♡ Лайк';button.disabled=false;}
+    if(countNode){const current=parseInt(String(countNode.textContent||'0').replace(/[^0-9]/g,''),10)||0;countNode.textContent=Math.max(0,current+(exists?-1:1))+' лайков';}
   }
 
   function renderFavorites() {
@@ -757,7 +757,7 @@
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
     const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк','aria-label':'Лайк'});
-    like.onclick=event=>{event.stopPropagation();toggleFavorite(item);};
+    like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
     const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
     if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{likeCount.textContent='0 лайков';});
     const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
@@ -1193,7 +1193,7 @@
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
     const likeRow=el('div',{className:'usta-detail-like-row'});
-    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item)});
+    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item,likeButton,likeCount)});
     const likeCount=el('strong',{textContent:'…','aria-label':'Количество лайков'});
     if(window.USTA_AUTH?.client) {
       const countResult=await window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id});
