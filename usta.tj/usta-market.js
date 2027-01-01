@@ -859,7 +859,7 @@
     const repost=el('button',{type:'button',className:'usta-post-repost',textContent:'⇄',title:'Поделиться публикацией',onclick:event=>{event.stopPropagation();shareListing(item);}});
     const share=el('button',{type:'button',className:'usta-post-share',textContent:'➤',title:'Отправить',onclick:event=>{event.stopPropagation();shareListing(item);}});
     const bookmark=el('button',{type:'button',className:'usta-post-bookmark'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'▣':'▢',title:'Сохранить',onclick:event=>{event.stopPropagation();toggleFavorite(item,bookmark,likeCount);}});
-    engagement.append(like,comment,repost,share,bookmark,likeCount);card.append(engagement);
+    engagement.append(like,likeCount,comment,repost,share,bookmark);card.append(engagement);
     const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
     const authorAvatar=el('span',{className:'usta-post-author-avatar'});
     const authorCopy=el('span',{className:'usta-post-author-copy'},el('strong',{textContent:'Автор объявления'}),el('small',{textContent:'@usta'}));
