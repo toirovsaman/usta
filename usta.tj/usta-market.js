@@ -1208,15 +1208,26 @@
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск публикаций',style:'color:#171717!important;caret-color:#171717!important;'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск публикаций',value:search,autocomplete:'off','aria-label':'Поиск публикаций',style:'color:#171717!important;caret-color:#171717!important;'});
+    const heading=el('div',{className:'usta-search-section-heading',textContent:'Популярные публикации'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
     const paint=()=>{
       search=input.value.trim();
-      const matches=search?filteredListings('offer'):[];
-      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[]));
+      const matches=search
+        ? filteredListings('offer')
+        : listings.filter(item=>item.status==='active'&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())&&!item.is_paused&&item.kind==='offer')
+            .sort((a,b)=>(Number(topRanks.get(b.id)||0)-Number(topRanks.get(a.id)||0))||new Date(b.created_at||0)-new Date(a.created_at||0))
+            .slice(0,12);
+      heading.textContent=search?'Результаты поиска':'Популярные публикации';
+      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[
+        el('div',{className:'usta-search-empty'},
+          el('strong',{textContent:search?'Ничего не найдено':'Пока нет опубликованных объявлений'}),
+          el('p',{textContent:search?'Попробуйте изменить запрос или найти публикацию по ID.':'Новые объявления появятся здесь после публикации.'})
+        )
+      ]));
     };
     input.addEventListener('input',paint);
-    panel.append(input,resultsBox);
+    panel.append(input,heading,resultsBox);
     app().replaceChildren(panel);
     paint();
   }
@@ -1312,6 +1323,45 @@
         const url=URL.createObjectURL(file),isVideo=file.type.startsWith('video/');
         const preview=isVideo?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:file.name,loading:'lazy'});
         const tile=el('div',{className:'usta-upload-preview'+(isVideo?' is-video':'')});
+        let holdTimer=null,holdStarted=false,dragPointerId=null,lastHoverIndex=index;
+        const clearHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}};
+        tile.addEventListener('pointerdown',event=>{
+          if(event.target.closest('button'))return;
+          holdStarted=false;dragPointerId=event.pointerId;lastHoverIndex=index;
+          clearHold();
+          holdTimer=setTimeout(()=>{
+            holdStarted=true;tile.classList.add('is-long-press-dragging');
+            photoPreview.classList.add('is-reordering');
+            toast('Перетащите файл в нужное место');
+          },360);
+        });
+        tile.addEventListener('pointermove',event=>{
+          if(dragPointerId!==event.pointerId)return;
+          if(!holdStarted)return;
+          event.preventDefault();
+          const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.usta-upload-preview');
+          if(!target||!photoPreview.contains(target))return;
+          const targetIndex=Array.from(photoPreview.children).indexOf(target);
+          const currentIndex=selectedMediaFiles.indexOf(file);
+          if(targetIndex>=0&&currentIndex>=0&&targetIndex!==currentIndex&&targetIndex!==lastHoverIndex){
+            const [moving]=selectedMediaFiles.splice(currentIndex,1);
+            selectedMediaFiles.splice(targetIndex,0,moving);
+            lastHoverIndex=targetIndex;
+            renderSelectedMedia();
+            const active=Array.from(photoPreview.children).find((_,i)=>selectedMediaFiles[i]===file);
+            if(active)active.classList.add('is-long-press-dragging');
+            photoPreview.classList.add('is-reordering');
+          }
+        });
+        const finishPointer=event=>{
+          if(dragPointerId!==event.pointerId)return;
+          clearHold();
+          if(holdStarted){event.preventDefault();photoPreview.classList.remove('is-reordering');photoPreview.querySelectorAll('.is-long-press-dragging').forEach(node=>node.classList.remove('is-long-press-dragging'));}
+          dragPointerId=null;holdStarted=false;
+        };
+        tile.addEventListener('pointerup',finishPointer);
+        tile.addEventListener('pointercancel',finishPointer);
+        tile.addEventListener('lostpointercapture',finishPointer);
         const controls=el('div',{className:'usta-upload-preview-controls'});
         controls.append(
           el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length}),
