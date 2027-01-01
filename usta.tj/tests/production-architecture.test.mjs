@@ -104,7 +104,7 @@ test('listing cards use a square swipe gallery and the add form exposes key fiel
   assert.match(market, /usta-card-gallery-track/);
   assert.match(market, /photo_urls/);
   assert.match(market, /field\('Раздел',section,true\)/);
-  assert.match(market, /field\('Фотографии',photoFile,true\)/);
+  assert.match(market, /field\('Фото и видео',photoFile,true\)/);
   assert.match(market, /Объявление добавлено/);
   assert.match(styles, /\.usta-card-gallery\s*\{[^}]*aspect-ratio:1\/1/s);
 });
