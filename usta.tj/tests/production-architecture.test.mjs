@@ -774,3 +774,27 @@ test('v60 notifications are rendered as a dedicated route rather than a modal', 
   assert.match(styles, /usta-notifications-page/);
   assert.doesNotMatch(market, /usta-notifications-backdrop/);
 });
+
+
+test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const story = market.slice(market.indexOf('async function openStoryViewer'), market.indexOf('function renderLoadingSkeleton'));
+  assert.match(story, /startDirectConversation\(story\.user_id\)/);
+  assert.match(story, /from\('conversation_messages'\)\.insert/);
+  assert.match(story, /usta-story-chat-reply-form/);
+  assert.doesNotMatch(story, /user_story_comments|usta-story-comment-list|Комментарии/);
+});
+
+test('v61 listing media is displayed after listing information and profile listing views are hidden', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /detail\.append\(info, photo\)/);
+  const profile = market.slice(market.indexOf('async function renderProfile'), market.indexOf('async function installUstaApp'));
+  assert.doesNotMatch(profile, /usta-profile-post-meta is-views/);
+});
+
+test('v61 confirms sign-out and styles viewed story rings yellow', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /confirm\('Выйти из аккаунта\?'/);
+  assert.match(styles, /\.usta-story-ring\.is-viewed\{border:3px solid #f5c400/);
+});
