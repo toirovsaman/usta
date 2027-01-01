@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v28/);
+  assert.match(sw, /usta-shell-v30/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -342,4 +342,22 @@ test('Instagram post actions, video uploads and random public IDs are wired', as
   assert.match(migration, /generate_listing_public_id/);
   assert.match(migration, /random\(\)/);
   assert.doesNotMatch(html, /data-header-route="favorites"/);
+});
+
+
+test('profile editing, avatar uploads and Instagram post author actions are wired', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101150000_profile_edit_avatar_storage.sql', root), 'utf8');
+  assert.match(market, /Редактировать профиль/);
+  assert.match(market, /profiles'\)\.update\(\{full_name:cleanName,username:handle\}/);
+  assert.match(market, /storage\.from\('usta-avatars'\)/);
+  assert.match(market, /Добавить историю/);
+  assert.match(market, /\['camera','Добавить историю','add-story'\]/);
+  assert.match(market, /usta-post-author/);
+  assert.match(market, /♥ Лайк/);
+  assert.doesNotMatch(market, /♥ Нравится|♡ Нравится/);
+  assert.match(auth, /refreshProfile: loadProfile/);
+  assert.match(migration, /profiles_username_lower_uidx/);
+  assert.match(migration, /usta-avatars/);
 });
