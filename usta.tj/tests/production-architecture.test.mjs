@@ -544,3 +544,25 @@ test('search discovery shows existing active publications before a query and mon
   assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#171717!important/);
   assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#f2f2f2!important/);
 });
+
+
+test('create button stays circular and yellow, with install/update controls and profile spacing', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /Скачать приложение/);
+  assert.match(market, /Обновить приложение/);
+  assert.match(market, /function installUstaApp/);
+  assert.match(market, /function updateUstaApp/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create[\s\S]*?border-radius:50%!important/);
+  assert.match(styles, /background:#f6d54a!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create svg\{stroke:#fff!important\}/);
+  assert.match(styles, /\.usta-profile-edit-button[\s\S]*?width:80%!important/);
+  assert.match(styles, /margin:0 0 5px 10%!important/);
+});
+
+test('mobile form fields stay editable and camera permission errors explain recovery', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /Закройте другие всплывающие окна/);
+  assert.match(styles, /\.usta-create-form input[\s\S]*?user-select:text!important/);
+});
