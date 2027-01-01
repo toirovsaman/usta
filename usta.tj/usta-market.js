@@ -47,6 +47,8 @@
   let listings = [];
   let listingsLoadedAt = 0;
   let listingsRefreshInFlight = null;
+  let messageListCache = null;
+  let communityListCache = null;
   let messageTab = 'chats';
   let currentLanguage = 'ru';
   let customCategories = [];
@@ -425,10 +427,18 @@
 
   async function renderCommunities(client,userId,kind=null) {
     const section=el('section',{className:'usta-community-section usta-telegram-list'});
-    const {data:communities,error}=await client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60);
-
-    if(error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
-    const {data:members}=await client.from('community_members').select('community_id').eq('user_id',userId);
+    let communities,members;
+    if(communityListCache&&communityListCache.userId===userId&&Date.now()-communityListCache.at<15000){
+      communities=communityListCache.communities;members=communityListCache.members;
+    }else{
+      const [communityResult,memberResult]=await Promise.all([
+        client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60),
+        client.from('community_members').select('community_id').eq('user_id',userId)
+      ]);
+      if(communityResult.error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
+      communities=communityResult.data||[];members=memberResult.data||[];
+      communityListCache={userId,communities,members,at:Date.now()};
+    }
     const joined=new Set((members||[]).map(row=>row.community_id));
     const list=el('div',{className:'usta-community-list'});
     (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
@@ -450,7 +460,7 @@
           event.stopPropagation();const button=event.currentTarget;button.disabled=true;
           const result=await client.rpc('join_community',{p_community_id:item.id});
           if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
-          toast('Вы вступили в сообщество.');await renderMessages();
+          communityListCache=null;toast('Вы вступили в сообщество.');await renderMessages();
         }}));
       }
       tile.append(controls);
@@ -669,22 +679,28 @@
     if (!conversationId) {
       if (messageChannel) { client.removeChannel(messageChannel); messageChannel = null; }
       app().replaceChildren(renderLoadingSkeleton('messages',7));
-      const { data, error } = await client.from('conversations')
-        .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
-        .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId)
-        .order('updated_at',{ascending:false});
-      if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
-      const rows = data || [];
-      const ids=rows.map(row=>row.id);
-      const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
-      const [unreadResult,peopleResult,lastResult]=await Promise.all([
-        client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
-        counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
-        ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
-      ]);
-      const unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
-      const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
-      const lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+      let rows,unreadCounts,people,lastMessages;
+      if(messageListCache&&messageListCache.userId===userId&&Date.now()-messageListCache.at<15000){
+        rows=messageListCache.rows;unreadCounts={...messageListCache.unreadCounts};
+        people=new Map(messageListCache.people);lastMessages=new Map(messageListCache.lastMessages);
+      }else{
+        const {data,error}=await client.from('conversations')
+          .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
+          .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false});
+        if(error){app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message));return;}
+        rows=data||[];
+        const ids=rows.map(row=>row.id);
+        const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+        const [unreadResult,peopleResult,lastResult]=await Promise.all([
+          client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
+          counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
+          ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
+        ]);
+        unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
+        people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
+        lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+        messageListCache={userId,rows,unreadCounts:{...unreadCounts},people:[...people.entries()],lastMessages:[...lastMessages.entries()],at:Date.now()};
+      }
       const list=el('section',{className:'usta-conversation-list'});
       const searchBox=el('input',{type:'search',className:'usta-message-search',placeholder:'Поиск сообщений и людей…'});
       rows.forEach(conversation=>{
@@ -755,7 +771,7 @@
       const { data:sent,error:sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body}).select('id,sender_id,body,created_at').single();
       send.disabled = false;
       if (sendError) { toast(sendError.message || 'Не удалось отправить сообщение.'); return; }
-      input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
+      messageListCache=null;input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
     };
     composer.append(input,send);
     const chatHeader=el('header',{className:'usta-message-heading'},
@@ -767,6 +783,7 @@
     thread.scrollTop = thread.scrollHeight;
     messageChannel = client.channel('usta-chat-' + conversationId)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+        messageListCache=null;
         if(route==='messages' && currentConversationId===conversationId && payload.new && payload.new.sender_id!==userId) renderMessages(conversationId);
       }).subscribe();
   }
