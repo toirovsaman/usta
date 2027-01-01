@@ -1637,8 +1637,8 @@ html.usta-dark .usta-search-page-input{color:#f4f7fb!important;-webkit-text-fill
 .usta-card-gallery-track{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;touch-action:pan-y!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;}
 .usta-card-gallery-track>*{flex:0 0 100%!important;scroll-snap-align:start!important;}
 .usta-detail{display:flex!important;flex-direction:column!important;}
-.usta-detail>.usta-panel{order:1!important;}
-.usta-detail>.usta-detail-photo{order:2!important;}
+ .usta-detail>.usta-detail-photo{order:1!important;}
+.usta-detail>.usta-panel{order:2!important;}
 
 
 /* USTA v62: consistent active icon contrast and natural celestial theme controls */
