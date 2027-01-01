@@ -660,10 +660,9 @@
         }
       });
       if(blockReadError) blockButton.disabled=true;
-      info.append(el('div',{className:'usta-detail-actions'},blockButton,
-        el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
+      info.append(el('div',{className:'usta-detail-actions'},blockButton));
     } else if (!signedInUserId) {
-      info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и написать продавцу',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
+
     }
     detail.append(photo, info);
     app().replaceChildren(detail);
