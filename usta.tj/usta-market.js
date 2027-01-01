@@ -2555,11 +2555,13 @@
     );
     content.append(menu,settings);
     if(auth&&auth.session){
+      const refreshMark=el('span',{className:'usta-app-action-mark usta-app-refresh-mark','aria-hidden':'true'});
+      refreshMark.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg>';
       const footer=el('div',{className:'usta-drawer-footer'},
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-install',onclick:installUstaApp},
           el('span',{className:'usta-app-action-mark',textContent:'U'}),el('span',{textContent:'Скачать приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-update',onclick:updateUstaApp},
-          el('span',{className:'usta-app-action-mark usta-app-refresh-mark','aria-hidden':'true'},el('svg',{viewBox:'0 0 24 24'},el('path',{d:'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3'}))),el('span',{textContent:'Обновить приложение'})),
+          refreshMark,el('span',{textContent:'Обновить приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-delete',onclick:()=>auth.deleteAccount()},el('span',{className:'usta-drawer-item-icon',textContent:'⌫'}),el('span',{textContent:'Удалить аккаунт'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
       );
