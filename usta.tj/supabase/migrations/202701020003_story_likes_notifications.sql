@@ -35,7 +35,8 @@ drop policy if exists user_notifications_read_own on public.user_notifications;
 create policy user_notifications_read_own on public.user_notifications for select to authenticated using(recipient_id=auth.uid());
 drop policy if exists user_notifications_update_own on public.user_notifications;
 create policy user_notifications_update_own on public.user_notifications for update to authenticated using(recipient_id=auth.uid()) with check(recipient_id=auth.uid());
-grant select, update on public.user_notifications to authenticated;
+grant select on public.user_notifications to authenticated;
+grant update (is_read) on public.user_notifications to authenticated;
 grant usage, select on sequence public.user_notifications_id_seq to authenticated;
 
 create or replace function public.usta_notify_story_like() returns trigger language plpgsql security definer set search_path=public as $$
