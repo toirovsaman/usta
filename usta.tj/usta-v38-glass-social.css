@@ -352,3 +352,5 @@ html.usta-dark .usta-drawer-menu .usta-drawer-item:hover{background:rgba(255,255
 @keyframes usta-media-shimmer{to{background-position-x:-220%}}
 html.usta-dark .usta-media-placeholder{background:linear-gradient(110deg,#202a38 8%,#2b3748 18%,#202a38 33%)!important;background-size:220% 100%!important}
 @media(prefers-reduced-motion:reduce){.usta-media-placeholder{animation:none!important}}
+
+/* Deployment trigger: drawer and media refinements v41 */
