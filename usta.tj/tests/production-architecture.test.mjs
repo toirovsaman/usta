@@ -242,6 +242,32 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v20/);
+  assert.match(sw, /usta-shell-v21/);
   assert.match(sw, /privacy-policy\.html/);
+});
+
+
+test('community feed includes group posts, channel announcements, comments and reactions with realtime refresh', async () => {
+  const sql = await readFile(new URL('supabase/migrations/20270101110000_community_posts_comments_reactions.sql', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const counters = await readFile(new URL('supabase/migrations/20270101113000_community_post_public_counters.sql', root), 'utf8');
+  const realtime = await readFile(new URL('supabase/migrations/20270101114500_community_post_stats_realtime.sql', root), 'utf8');
+  assert.match(sql, /create table public\.community_posts/);
+  assert.match(sql, /create table public\.community_post_comments/);
+  assert.match(sql, /create table public\.community_post_reactions/);
+  assert.match(sql, /Members can post in groups and owners can post in channels/);
+  assert.match(sql, /Group members can comment/);
+  assert.match(sql, /alter publication supabase_realtime add table public\.community_posts/);
+  assert.match(market, /async function renderCommunity/);
+  assert.match(market, /function openCommunity/);
+  assert.match(sql, /community_post_reactions/);
+  assert.match(market, /from\('community_post_stats'\)/);
+  assert.match(counters, /private\.sync_community_post_stats/);
+  assert.match(counters, /create table public\.community_post_stats/);
+  assert.match(realtime, /alter publication supabase_realtime add table public\.community_post_stats/);
+  assert.match(market, /community_posts/);
+  assert.match(market, /community_post_comments/);
+  assert.match(market, /community_post_reactions/);
+  assert.match(market, /community\/\'\+encodeURIComponent\(currentCommunityId\)/);
+  assert.match(market, /usta-community-\W/);
 });

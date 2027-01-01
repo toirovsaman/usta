@@ -50,6 +50,8 @@
   let topRanks = new Map();
   let auctionChannel = null;
   let currentConversationId = null;
+  let currentCommunityId = null;
+  let communityFeedChannel = null;
   let messageChannel = null;
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
@@ -318,16 +320,183 @@
       );
       if(own) tile.append(el('span',{className:'usta-community-owner',textContent:'Владелец'}));
       else if(isJoined) tile.append(el('span',{className:'usta-community-owner',textContent:'Вы участник'}));
-      else if(item.visibility==='public') tile.append(el('button',{type:'button',className:'usta-secondary-button usta-community-join',textContent:'Вступить',onclick:async event=>{
-        const button=event.currentTarget;button.disabled=true;
-        const result=await client.rpc('join_community',{p_community_id:item.id});
-        if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
-        toast('Вы вступили в сообщество.');await renderMessages();
-      }}));
+      const controls=el('div',{className:'usta-community-card-actions'});
+      if(own||isJoined||item.visibility==='public'){
+        controls.append(el('button',{type:'button',className:'usta-secondary-button usta-community-open',textContent:'Открыть',onclick:()=>openCommunity(item.id)}));
+      }
+      if(!own&&!isJoined&&item.visibility==='public'){
+        controls.append(el('button',{type:'button',className:'usta-secondary-button usta-community-join',textContent:'Вступить',onclick:async event=>{
+          const button=event.currentTarget;button.disabled=true;
+          const result=await client.rpc('join_community',{p_community_id:item.id});
+          if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
+          toast('Вы вступили в сообщество.');await renderMessages();
+        }}));
+      }
+      tile.append(controls);
       list.append(tile);
     });
     if(!(communities||[]).length) list.append(emptyState('Пока нет сообществ','Создайте первую группу или канал.'));
     section.append(list);return section;
+  }
+
+  function openCommunity(communityId) {
+    currentCommunityId=communityId;
+    currentConversationId=null;
+    route='community';
+    render();
+  }
+
+  async function renderCommunity(communityId) {
+    const auth=window.USTA_AUTH;
+    const client=auth&&auth.client;
+    if(!client){app().replaceChildren(emptyState('Сообщества недоступны','Подключение к базе данных не настроено.'));return;}
+    app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загружаем ленту…'}));
+    const {data:community,error:communityError}=await client.from('communities')
+      .select('id,owner_id,kind,name,description,visibility,allow_comments,created_at')
+      .eq('id',communityId).maybeSingle();
+    if(communityError||!community){app().replaceChildren(emptyState('Сообщество недоступно','Возможно, оно закрыто или удалено.'));return;}
+    const userId=auth.session?auth.session.user.id:null;
+    const isOwner=!!(userId&&community.owner_id===userId);
+    let isMember=isOwner;
+    if(userId&&!isOwner){
+      const membership=await client.from('community_members').select('community_id')
+        .eq('community_id',communityId).eq('user_id',userId).maybeSingle();
+      isMember=!!membership.data;
+    }
+    if(community.visibility==='private'&&!isMember){
+      app().replaceChildren(el('section',{className:'usta-panel usta-community-page'},
+        el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщества',onclick:()=>{route='messages';currentCommunityId=null;render();}}),
+        el('h1',{textContent:community.name}),emptyState('Закрытое сообщество','Публикации доступны только участникам.')));
+      return;
+    }
+    const {data:posts,error}=await client.from('community_posts')
+      .select('id,community_id,author_id,body,created_at,updated_at')
+      .eq('community_id',communityId).order('created_at',{ascending:false}).limit(60);
+    if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
+    const rows=posts||[];
+    const authorIds=[...new Set(rows.map(post=>post.author_id))];
+    const profileResult=authorIds.length?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',authorIds):{data:[]};
+    const profileMap=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
+    const postIds=rows.map(post=>post.id);
+    const commentResult=community.allow_comments&&postIds.length
+      ?await client.from('community_post_comments').select('id,post_id,author_id,body,created_at').in('post_id',postIds).order('created_at',{ascending:true})
+      :{data:[]};
+    const comments=commentResult.data||[];
+    const commentAuthors=[...new Set(comments.map(comment=>comment.author_id))];
+    const commentProfileResult=commentAuthors.length
+      ?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',commentAuthors)
+      :{data:[]};
+    const commentProfileMap=new Map((commentProfileResult.data||[]).map(profile=>[profile.id,profile]));
+    const [statsResult,ownReactions]=await Promise.all([
+      postIds.length?client.from('community_post_stats').select('post_id,reaction_count,comment_count').in('post_id',postIds):Promise.resolve({data:[]}),
+      userId&&postIds.length?client.from('community_post_reactions').select('post_id').eq('user_id',userId).in('post_id',postIds):Promise.resolve({data:[]})
+    ]);
+    const statsMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,stat]));
+    const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
+    const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
+    const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Все сообщества',onclick:()=>{route='messages';currentCommunityId=null;render();}});
+    const heading=el('div',{className:'usta-community-feed-heading'},
+      el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
+      el('div',{className:'usta-community-copy'},
+        el('h1',{textContent:community.name}),
+        el('p',{textContent:(community.kind==='group'?'Группа':'Канал')+' · '+(community.visibility==='public'?'Открытое':'Закрытое')}),
+        ...(community.description?[el('small',{textContent:community.description})]:[])),
+      ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[])
+    );
+    const feed=el('section',{className:'usta-community-feed'});
+    if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
+      const composer=el('form',{className:'usta-post-composer'});
+      const input=el('textarea',{rows:3,maxLength:5000,required:true,placeholder:community.kind==='group'?'Напишите сообщение участникам группы…':'Опубликуйте новость или объявление в канале…'});
+      const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Опубликовать'});
+      composer.append(el('label',{textContent:community.kind==='group'?'Новое сообщение':'Новая публикация'}),input,submit);
+      composer.onsubmit=async event=>{
+        event.preventDefault();const body=input.value.trim();if(!body)return;
+        submit.disabled=true;
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body});
+        submit.disabled=false;
+        if(result.error){toast(result.error.message||'Не удалось опубликовать.');return;}
+        toast('Публикация добавлена.');await renderCommunity(communityId);
+      };
+      feed.append(composer);
+    }else if(community.kind==='group'&&!isMember&&community.visibility==='public'){
+      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Вступите в группу, чтобы писать сообщения и комментировать публикации.'}));
+    }else if(community.kind==='channel'&&!isOwner){
+      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Лента канала. Публиковать новости может только владелец.'}));
+    }
+    if(!rows.length)feed.append(emptyState('Пока нет публикаций',community.kind==='channel'?'В этом канале ещё нет новостей.':'Будьте первым — начните обсуждение.'));
+    rows.forEach(post=>{
+      const profile=profileMap.get(post.author_id)||{};
+      const authorName=profile.full_name||profile.username||'Участник USTA';
+      const avatar=el('span',{className:'usta-post-avatar'});
+      if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=authorName.slice(0,1).toUpperCase();
+      const postCard=el('article',{className:'usta-post-card'});
+      const meta=el('div',{className:'usta-post-author'},avatar,
+        el('div',{className:'usta-community-copy'},el('strong',{textContent:authorName}),
+          el('small',{textContent:new Date(post.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})));
+      if(userId&&(post.author_id===userId||isOwner)){
+        meta.append(el('button',{type:'button',className:'usta-post-delete',textContent:'Удалить',onclick:async()=>{
+          if(!confirm('Удалить эту публикацию?'))return;
+          const result=await client.from('community_posts').delete().eq('id',post.id);
+          if(result.error){toast(result.error.message||'Не удалось удалить.');return;}
+          await renderCommunity(communityId);
+        }}));
+      }
+      const body=el('p',{className:'usta-post-body',textContent:post.body});
+      const actions=el('div',{className:'usta-post-actions'});
+      const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:'♡ '+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Нравится':'Войдите, чтобы поставить реакцию',onclick:async()=>{
+        like.disabled=true;
+        if(reacted.has(post.id)){
+          const result=await client.from('community_post_reactions').delete().eq('post_id',post.id).eq('user_id',userId);
+          if(result.error)toast(result.error.message||'Не удалось убрать реакцию.');
+        }else{
+          const result=await client.from('community_post_reactions').insert({post_id:post.id,user_id:userId});
+          if(result.error)toast(result.error.message||'Не удалось поставить реакцию.');
+        }
+        await renderCommunity(communityId);
+      }});
+      actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
+      postCard.append(meta,body,actions);
+      if(community.allow_comments){
+        const postComments=comments.filter(comment=>comment.post_id===post.id);
+        const commentList=el('div',{className:'usta-post-comments'});
+        postComments.forEach(comment=>{
+          const commenter=commentProfileMap.get(comment.author_id)||{};
+          commentList.append(el('div',{className:'usta-post-comment'},
+            el('strong',{textContent:commenter.full_name||commenter.username||'Участник'}),
+            el('p',{textContent:comment.body}),
+            el('time',{textContent:new Date(comment.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})})));
+        });
+        if(userId&&isMember){
+          const commentForm=el('form',{className:'usta-comment-form'});
+          const commentInput=el('input',{type:'text',maxLength:2000,required:true,placeholder:'Написать комментарий…'});
+          const commentButton=el('button',{type:'submit',textContent:'Отправить'});
+          commentForm.append(commentInput,commentButton);
+          commentForm.onsubmit=async event=>{
+            event.preventDefault();const body=commentInput.value.trim();if(!body)return;
+            commentButton.disabled=true;
+            const result=await client.from('community_post_comments').insert({post_id:post.id,author_id:userId,body});
+            commentButton.disabled=false;
+            if(result.error){toast(result.error.message||'Не удалось отправить комментарий.');return;}
+            await renderCommunity(communityId);
+          };
+          commentList.append(commentForm);
+        }
+        postCard.append(commentList);
+      }
+      feed.append(postCard);
+    });
+    app().replaceChildren(el('section',{className:'usta-community-page'},back,heading,feed));
+    if(communityFeedChannel)client.removeChannel(communityFeedChannel);
+    communityFeedChannel=client.channel('usta-community-'+communityId)
+      .on('postgres_changes',{event:'*',schema:'public',table:'community_posts',filter:'community_id=eq.'+communityId},()=>{
+        if(route==='community'&&currentCommunityId===communityId)renderCommunity(communityId);
+      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'community_post_comments'},()=>{
+        if(route==='community'&&currentCommunityId===communityId&&community.allow_comments)renderCommunity(communityId);
+      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'community_post_stats'},()=>{
+        if(route==='community'&&currentCommunityId===communityId)renderCommunity(communityId);
+      }).subscribe();
   }
 
   async function renderMessages(conversationId) {
@@ -1264,7 +1433,7 @@
   });
 
   function updateBottomNav() {
-    const activeRoute = route === 'listing' ? 'home' : route;
+    const activeRoute = route === 'listing' ? 'home' : route==='community'?'messages':route;
     document.querySelectorAll('[data-bottom-route]').forEach(button => {
       const isActive = button.dataset.bottomRoute === activeRoute;
       button.classList.toggle('is-active', isActive);
@@ -1287,30 +1456,41 @@
   }
 
   function persistNavigationState() {
-    const allowed=['home','messages','profile','form','mine','favorites','top','listing'];
+    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing'];
     if(!allowed.includes(route)) return;
     try {
       localStorage.setItem('usta_last_route',route);
       if(route==='messages' && currentConversationId) localStorage.setItem('usta_last_conversation',currentConversationId);
       else if(route!=='messages') localStorage.removeItem('usta_last_conversation');
+      if(route==='community'&&currentCommunityId)localStorage.setItem('usta_last_community',currentCommunityId);
+      else if(route!=='community')localStorage.removeItem('usta_last_community');
     } catch (_) {}
     try {
       const url=new URL(location.href);
       if(route!=='listing') url.searchParams.delete('listing');
       url.hash=route==='messages' && currentConversationId
         ? 'messages/'+encodeURIComponent(currentConversationId)
-        : route;
-      history.replaceState({...history.state,ustaRoute:route,ustaConversationId:currentConversationId||null},'',url);
+        : route==='community'&&currentCommunityId
+          ? 'community/'+encodeURIComponent(currentCommunityId)
+          : route;
+      history.replaceState({...history.state,ustaRoute:route,ustaConversationId:currentConversationId||null,ustaCommunityId:currentCommunityId||null},'',url);
     } catch (_) {}
   }
 
   function restoreNavigationState() {
-    const allowed=['home','messages','profile','form','mine','favorites','top','listing'];
+    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
     if(hash.startsWith('messages/')) {
       route='messages';
       currentConversationId=hash.slice('messages/'.length)||null;
+      currentCommunityId=null;
+      return;
+    }
+    if(hash.startsWith('community/')) {
+      route='community';
+      currentCommunityId=hash.slice('community/'.length)||null;
+      currentConversationId=null;
       return;
     }
     if(allowed.includes(hash)) {
@@ -1322,13 +1502,17 @@
       const saved=localStorage.getItem('usta_last_route');
       if(allowed.includes(saved)) route=saved;
       currentConversationId=route==='messages'?localStorage.getItem('usta_last_conversation'):null;
-    } catch (_) { route='home'; currentConversationId=null; }
+      currentCommunityId=route==='community'?localStorage.getItem('usta_last_community'):null;
+    } catch (_) { route='home'; currentConversationId=null;currentCommunityId=null; }
   }
 
   async function render() {
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
       messageChannel = null;
+    }
+    if(route!=='community'&&communityFeedChannel&&window.USTA_AUTH&&window.USTA_AUTH.client){
+      window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
     await loadListings();
     if(!sharedListingHandled){
@@ -1347,6 +1531,7 @@
     else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
+    else if (route === 'community') await renderCommunity(currentCommunityId);
     else if (route === 'profile') renderProfile();
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
