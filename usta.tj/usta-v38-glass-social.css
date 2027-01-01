@@ -577,3 +577,19 @@ html.usta-dark .usta-message-heading,html.usta-dark .usta-message-composer{backg
 html.usta-dark .usta-message-bubble{background:#273342!important}
 html.usta-dark .usta-message-row.mine .usta-message-bubble{background:#51451d!important}
 @media(max-width:520px){.usta-chat-shell{height:calc(100dvh - 132px);min-height:400px;border-radius:16px}.usta-message-thread{padding:14px 9px!important}.usta-message-heading{padding:8px 10px!important}.usta-conversation-card{min-height:72px!important}}
+
+/* YouTube-style loading skeleton: calm grey shimmer columns and rows */
+.usta-media-placeholder{border-radius:12px!important;background:linear-gradient(100deg,#e8ebef 8%,#f5f6f8 18%,#e8ebef 33%)!important;background-size:220% 100%!important;animation:usta-skeleton-shimmer 1.45s ease-in-out infinite!important}
+.usta-loading-skeleton{display:flex!important;flex-direction:column!important;gap:17px!important;width:100%!important;padding:14px 12px 30px!important}
+.usta-skeleton-post{display:flex!important;flex-direction:column!important;gap:11px!important;width:100%!important;padding:0 0 17px!important}
+.usta-skeleton-post-head{display:flex!important;align-items:center!important;gap:10px!important}
+.usta-skeleton-avatar{display:block!important;flex:0 0 42px!important;width:42px!important;height:42px!important;border-radius:50%!important;background:linear-gradient(100deg,#e7eaee 8%,#f5f6f8 18%,#e7eaee 33%)!important;background-size:220% 100%!important;animation:usta-skeleton-shimmer 1.45s ease-in-out infinite!important}
+.usta-skeleton-line{display:block!important;height:11px!important;border-radius:8px!important;background:linear-gradient(100deg,#e7eaee 8%,#f5f6f8 18%,#e7eaee 33%)!important;background-size:220% 100%!important;animation:usta-skeleton-shimmer 1.45s ease-in-out infinite!important}
+.usta-skeleton-line.wide{width:68%!important}.usta-skeleton-line.medium{width:42%!important}.usta-skeleton-line.short{width:30%!important}
+.usta-skeleton-media{display:block!important;width:100%!important;aspect-ratio:1.15/1!important;border-radius:13px!important;background:linear-gradient(100deg,#e7eaee 8%,#f5f6f8 18%,#e7eaee 33%)!important;background-size:220% 100%!important;animation:usta-skeleton-shimmer 1.45s ease-in-out infinite!important}
+.usta-skeleton-message{display:flex!important;align-items:center!important;gap:12px!important;min-height:66px!important;padding:7px 2px!important}
+.usta-skeleton-copy{display:flex!important;flex:1!important;flex-direction:column!important;gap:9px!important}
+.usta-skeleton-time{display:block!important;width:28px!important;height:8px!important;border-radius:6px!important;background:#e8ebef!important}
+@keyframes usta-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-120% 0}}
+html.usta-dark .usta-skeleton-avatar,html.usta-dark .usta-skeleton-line,html.usta-dark .usta-skeleton-media,html.usta-dark .usta-skeleton-time,html.usta-dark .usta-media-placeholder{background:linear-gradient(100deg,#28313d 8%,#354150 18%,#28313d 33%)!important;background-size:220% 100%!important}
+@media(prefers-reduced-motion:reduce){.usta-skeleton-avatar,.usta-skeleton-line,.usta-skeleton-media,.usta-media-placeholder{animation:none!important}}
