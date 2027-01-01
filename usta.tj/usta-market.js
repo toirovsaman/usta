@@ -606,7 +606,7 @@
       return;
     }
     const {data:posts,error}=await client.from('community_posts')
-      .select('id,community_id,author_id,body,media_paths,created_at,updated_at')
+      .select('id,community_id,author_id,body,media_paths,media_types,latitude,longitude,created_at,updated_at')
       .eq('community_id',communityId).order('created_at',{ascending:false}).limit(60);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
     const rows=posts||[];
@@ -640,7 +640,6 @@
     avatarPicker.addEventListener('change',async()=>{const file=avatarPicker.files&&avatarPicker.files[0];if(!file)return;try{avatar.disabled=true;const saved=await uploadCommunityAvatar(client,community.id,userId,file,community.avatar_path);community.avatar_path=saved.path;communityAvatarUrl=saved.url;drawAvatar(saved.url);communityListCache=null;toast('Фото сообщества обновлено.');}catch(error){toast(error.message||'Не удалось обновить фото сообщества.');}finally{avatar.disabled=false;avatarPicker.value='';}});
     const writeButton=el('button',{type:'button',className:'usta-community-write-button',textContent:'Написать',onclick:()=>{
       if(!userId){auth.showAuthModal();return;}
-      if(!isOwner&&community.owner_id){startDirectConversation(community.owner_id);return;}
       const target=feed.querySelector('.usta-instagram-composer textarea')||feed.querySelector('.usta-comment-form input');
       if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus();}
       else toast('Здесь пока нет поля для публикации.');
@@ -653,30 +652,37 @@
     );
     const feed=el('section',{className:'usta-community-feed'});
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
-      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'});
+      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'+(community.kind==='group'?' usta-group-composer':'')});
       const input=el('textarea',{rows:2,maxLength:5000,placeholder:'Напишите публикацию…'});
-      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',multiple:true,className:'usta-community-photo-picker'});
+      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/webm,audio/mp4,audio/ogg,audio/mpeg',multiple:true,className:'usta-community-photo-picker'});
+      let recordedFile=null,pendingLocation=null,communityRecorder=null,communityChunks=[];
       const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 10 фото или видео.'});
       photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 10 выбрано';};
       const addMedia=el('button',{type:'button',className:'usta-add-media-button',textContent:'＋',title:'Добавить фото или видео','aria-label':'Добавить фото или видео',onclick:()=>photoPicker.click()});
-      const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Опубликовать'});
-      composer.append(input,el('div',{className:'usta-composer-actions'},addMedia,photoHint,submit),photoPicker);
+      const voiceButton=el('button',{type:'button',className:'usta-community-tool',textContent:'●','aria-label':'Записать голосовое',onclick:async()=>{
+        if(communityRecorder&&communityRecorder.state==='recording'){communityRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='●';return;}
+        if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись голосовых не поддерживается.');return;}
+        try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'audio/mp4';communityRecorder=new MediaRecorder(stream,{mimeType:mime});communityChunks=[];communityRecorder.ondataavailable=e=>{if(e.data&&e.data.size)communityChunks.push(e.data);};communityRecorder.onstop=()=>{const blob=new Blob(communityChunks,{type:communityRecorder.mimeType||mime});recordedFile=new File([blob],'voice-'+Date.now()+'.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});photoHint.textContent='Голосовое готово';stream.getTracks().forEach(t=>t.stop());};communityRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';}catch(_){toast('Разрешите доступ к микрофону.');}
+      }});
+      const locationButton=el('button',{type:'button',className:'usta-community-tool',textContent:'⌖','aria-label':'Добавить местоположение',onclick:()=>{if(!navigator.geolocation){toast('Геолокация не поддерживается.');return;}navigator.geolocation.getCurrentPosition(pos=>{pendingLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude};photoHint.textContent='Местоположение добавлено';},()=>toast('Разрешите доступ к геолокации.'),{enableHighAccuracy:true,timeout:12000});}});
+      const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:community.kind==='group'?'Отправить':'Опубликовать'});
+      composer.append(input,el('div',{className:'usta-composer-actions'},addMedia,voiceButton,locationButton,photoHint,submit),photoPicker);
       composer.onsubmit=async event=>{
-        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body&&!files.length)return;
+        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[]),...(recordedFile?[recordedFile]:[])];if(!body&&!files.length&&!pendingLocation)return;
         if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
-        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
-        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:12)*1024*1024)){toast('Фото до 12 МБ, видео до 100 МБ. Поддерживаются JPG, PNG, WebP, MP4, WebM и MOV.');return;}
-        submit.disabled=true;const paths=[];
+        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3'};
+        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:file.type.startsWith('audio/')?25:12)*1024*1024)){toast('Фото до 12 МБ, видео до 100 МБ, аудио до 25 МБ.');return;}
+        submit.disabled=true;const paths=[],mediaTypes=[];
         for(const file of files){
           const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
           const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
           if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
-          paths.push(path);
+          paths.push(path);mediaTypes.push(file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':'image');
         }
-        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths});
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths,media_types:mediaTypes,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null});
         submit.disabled=false;
         if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
-        toast('Публикация добавлена.');await renderCommunity(communityId);
+        recordedFile=null;pendingLocation=null;photoPicker.value='';toast(community.kind==='group'?'Сообщение отправлено.':'Публикация добавлена.');await renderCommunity(communityId);
       };
       feed.append(composer);
     }else if(community.kind==='group'&&!isMember&&community.visibility==='public'){
@@ -690,7 +696,7 @@
       const authorName=profile.full_name||profile.username||'Участник USTA';
       const avatar=el('span',{className:'usta-post-avatar'});
       if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=authorName.slice(0,1).toUpperCase();
-      const postCard=el('article',{className:'usta-post-card'});
+      const postCard=el('article',{className:'usta-post-card'+(community.kind==='group'?' usta-group-message'+(post.author_id===userId?' mine':''):'')});
       const meta=el('div',{className:'usta-post-author'},avatar,
         el('div',{className:'usta-community-copy'},el('button',{type:'button',className:'usta-post-author-link',textContent:authorName,onclick:()=>openUserProfile(post.author_id)}),
           el('small',{textContent:new Date(post.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})));
@@ -707,8 +713,11 @@
       const mediaTrack=el('div',{className:'usta-community-post-track'});
       (post.media_paths||[]).forEach((path,index)=>{
         const url=mediaUrlMap.get(path);if(!url)return;
-        const frame=el('div',{className:'usta-community-media-frame'+(isVideoMedia(path)?' is-video':'')});
-        if(isVideoMedia(path)){
+        const mediaType=(post.media_types||[])[index]||(isVideoMedia(path)?'video':/\.(webm|m4a|ogg|mp3)(?:[?#]|$)/i.test(path)?'audio':'image');
+        const frame=el('div',{className:'usta-community-media-frame'+(mediaType==='video'?' is-video':mediaType==='audio'?' is-audio':'')});
+        if(mediaType==='audio'){
+          frame.append(el('audio',{src:url,controls:true,preload:'metadata','aria-label':'Голосовое сообщение'}));
+        }else if(mediaType==='video'){
           const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
           video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
           video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});observeInstagramVideo(video);frame.append(video);
@@ -732,8 +741,9 @@
         like.textContent='♥ '+(countMap.get(post.id)||0);like.disabled=false;
       }});
       actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
-      postCard.append(meta,...(post.body?[body]:[]),...(mediaTrack.children.length?[media]:[]),actions);
-      if(community.allow_comments){
+      if(post.latitude!=null&&post.longitude!=null){const href='https://www.google.com/maps?q='+encodeURIComponent(post.latitude+','+post.longitude);postCard.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));}
+      postCard.append(meta,...(post.body?[body]:[]),...(mediaTrack.children.length?[media]:[]),...(community.kind==='group'?[]:[actions]));
+      if(community.allow_comments&&community.kind!=='group'){
         const postComments=comments.filter(comment=>comment.post_id===post.id);
         const commentList=el('div',{className:'usta-post-comments'});
         postComments.forEach(comment=>{
@@ -762,7 +772,7 @@
       }
       feed.append(postCard);
     });
-    app().replaceChildren(el('section',{className:'usta-community-page'},heading,feed));
+    app().replaceChildren(el('section',{className:'usta-community-page'+(community.kind==='group'?' is-group-chat':' is-telegram-channel')},heading,feed));
     if(communityFeedChannel)client.removeChannel(communityFeedChannel);
     communityFeedChannel=client.channel('usta-community-'+communityId)
       .on('postgres_changes',{event:'*',schema:'public',table:'community_posts',filter:'community_id=eq.'+communityId},()=>{
