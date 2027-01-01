@@ -42,7 +42,7 @@ async function setupStoryViewer(overlay){
  overlay.append(prev,next);
 }
 function boot(){
- const root=$('#app');if(root&&window.MutationObserver){const obs=new MutationObserver(()=>{if(document.querySelector('#ustaDrawer.open'))setupDrawer();const viewer=$('.usta-story-viewer');if(viewer)setupStoryViewer(viewer);setupSearch()});obs.observe(root,{childList:true,subtree:true});}
+ const root=document.body;if(root&&window.MutationObserver){const obs=new MutationObserver(()=>{if(document.querySelector('#ustaDrawer.open'))setupDrawer();document.querySelectorAll('.usta-story-viewer').forEach(setupStoryViewer);setupSearch()});obs.observe(root,{childList:true,subtree:true});}
  document.addEventListener('click',()=>{if(document.querySelector('#ustaDrawer.open'))setupDrawer()});
  setupSearch();
 }
