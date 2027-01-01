@@ -368,14 +368,15 @@
 
   function filteredListings(kind) {
     const query = search.trim().toLowerCase();
+    const idSearch = /^\d{8,10}$/.test(query);
     return listings.filter(item =>
       item.status === 'active' &&
       (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()) &&
       (!kind || item.kind === kind) &&
-      (selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
-      (category === 'all' || item.cat === category) &&
+      (idSearch || selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
+      (idSearch || category === 'all' || item.cat === category) &&
       !item.is_paused &&
-      (!query || [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query)) &&
+      (!query || (idSearch ? String(item.public_id||'')===query : [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query))) &&
       (!cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
       (!minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
       (!maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
@@ -421,6 +422,12 @@
     contentButton.append(content);
     contentButton.onclick=()=>openListing(item);
     card.append(gallery,contentButton);
+    if(item.public_id) {
+      card.append(el('div',{className:'usta-card-public-id'},
+        el('span',{textContent:'ID · '+item.public_id}),
+        el('button',{type:'button',textContent:'Копировать',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')})
+      ));
+    }
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
@@ -453,7 +460,7 @@
   function hero() {
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Поиск товаров, материалов и мастеров', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск объявлений или ID (8–10 цифр)', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
     submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
@@ -655,6 +662,7 @@
 
   async function openListing(item) {
     currentListing = item;
+    await trackListingView(item);
     route = 'listing';
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
