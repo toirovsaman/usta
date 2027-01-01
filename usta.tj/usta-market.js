@@ -387,15 +387,12 @@
       ?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',commentAuthors)
       :{data:[]};
     const commentProfileMap=new Map((commentProfileResult.data||[]).map(profile=>[profile.id,profile]));
-    const ownReactions=userId&&postIds.length
-      ?await client.from('community_post_reactions').select('post_id').eq('user_id',userId).in('post_id',postIds)
+    const statsResult=postIds.length
+      ?await client.rpc('get_community_post_stats',{p_post_ids:postIds})
       :{data:[]};
-    const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
-    const postCounts=await Promise.all(rows.map(async post=>{
-      const result=await client.rpc('get_community_post_reaction_count',{p_post_id:post.id});
-      return [post.id,result.error?0:Number(result.data||0)];
-    }));
-    const countMap=new Map(postCounts);
+    const statsMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,stat]));
+    const reacted=new Set((statsResult.data||[]).filter(stat=>stat.reacted).map(stat=>stat.post_id));
+    const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
     const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Все сообщества',onclick:()=>{route='messages';currentCommunityId=null;render();}});
     const heading=el('div',{className:'usta-community-feed-heading'},
       el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
@@ -456,7 +453,7 @@
         }
         await renderCommunity(communityId);
       }});
-      actions.append(like);
+      actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
       postCard.append(meta,body,actions);
       if(community.allow_comments){
         const postComments=comments.filter(comment=>comment.post_id===post.id);
