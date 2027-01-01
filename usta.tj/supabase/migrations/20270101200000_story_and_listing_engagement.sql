@@ -60,12 +60,3 @@ drop policy if exists listing_comments_delete_author_or_owner on public.listing_
 create policy listing_comments_delete_author_or_owner on public.listing_comments for delete to authenticated
 using (user_id=(select auth.uid()) or exists(select 1 from public.listings l where l.id=listing_id and l.user_id=(select auth.uid())));
 
-create or replace function public.get_user_story_view_count(p_story_id uuid)
-returns bigint language sql stable security definer set search_path=public,pg_temp
-as $$
-  select count(*) from public.user_story_views v
-  join public.user_stories s on s.id=v.story_id
-  where v.story_id=p_story_id and s.user_id=(select auth.uid());
-$$;
-revoke all on function public.get_user_story_view_count(uuid) from public,anon,authenticated;
-grant execute on function public.get_user_story_view_count(uuid) to authenticated;
