@@ -1044,17 +1044,20 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
+        frame.style.aspectRatio='9 / 16';
+        const mediaPosition=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[index]);
+        frame.style.setProperty('--usta-media-x',mediaPosition.x+'%');frame.style.setProperty('--usta-media-y',mediaPosition.y+'%');
         const mediaPlaceholder=el('span',{className:'usta-media-placeholder','aria-hidden':'true'});
         if(isVideoMedia(url)){
           const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
           observeInstagramVideo(video);
-          video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});
+          video.addEventListener('loadedmetadata',()=>{mediaPlaceholder.remove();},{once:true});
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
         }else{
           const photo=el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',decoding:'async',fetchPriority:'low',draggable:false});
-          photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;mediaPlaceholder.remove();},{once:true});
+          photo.addEventListener('load',()=>{mediaPlaceholder.remove();},{once:true});
           photo.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,photo);
         }
@@ -1363,6 +1366,7 @@
     const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео из галереи. Фото до 8 МБ, видео до 50 МБ.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
     let selectedMediaFiles=[];
+    let selectedMediaPositions=[];
     const error = el('p',{className:'usta-error','aria-live':'polite'});
     function field(label,control,required=false){
       return el('div',{className:'usta-field'},el('label',{textContent:label+(required?' *':'')}),control);
@@ -1421,75 +1425,83 @@
       photoPreview.replaceChildren();
       selectedMediaFiles.forEach((file,index)=>{
         const url=URL.createObjectURL(file),isVideo=file.type.startsWith('video/');
-        const preview=isVideo?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:file.name,loading:'lazy'});
+        const preview=isVideo?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:file.name,loading:'lazy',draggable:false});
         const tile=el('div',{className:'usta-upload-preview'+(isVideo?' is-video':'')});
-        let holdTimer=null,holdStarted=false,dragPointerId=null,lastHoverIndex=index;
-        const clearHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}};
-        tile.addEventListener('pointerdown',event=>{
+        const cropFrame=el('div',{className:'usta-media-crop-frame usta-upload-crop-frame'});
+        const position=selectedMediaPositions[index]||{x:0,y:0};
+        const applyPosition=()=>{const p=normalizeListingMediaPosition(selectedMediaPositions[index]);preview.style.setProperty('--usta-media-x',p.x+'%');preview.style.setProperty('--usta-media-y',p.y+'%');};
+        applyPosition();cropFrame.append(preview);
+        let drag=null;
+        cropFrame.addEventListener('pointerdown',event=>{
           if(event.target.closest('button'))return;
-          holdStarted=false;dragPointerId=event.pointerId;lastHoverIndex=index;
-          clearHold();
-          holdTimer=setTimeout(()=>{
-            holdStarted=true;tile.classList.add('is-long-press-dragging');
-            photoPreview.classList.add('is-reordering');
-            toast('Перетащите файл в нужное место');
-          },360);
-          document.addEventListener('pointermove',handleDocPointerMove,{passive:false});
-          document.addEventListener('pointerup',finishPointer);
-          document.addEventListener('pointercancel',finishPointer);
+          event.preventDefault();event.stopPropagation();
+          cropFrame.setPointerCapture(event.pointerId);
+          drag={id:event.pointerId,x:event.clientX,y:event.clientY,baseX:normalizeListingMediaPosition(selectedMediaPositions[index]).x,baseY:normalizeListingMediaPosition(selectedMediaPositions[index]).y};
         });
-        const handleDocPointerMove=event=>{
-          if(dragPointerId!==event.pointerId)return;
-          if(!holdStarted)return;
+        cropFrame.addEventListener('pointermove',event=>{
+          if(!drag||drag.id!==event.pointerId)return;
           event.preventDefault();
-          const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.usta-upload-preview');
-          if(!target||!photoPreview.contains(target))return;
-          const targetIndex=Array.from(photoPreview.children).indexOf(target);
-          const currentIndex=selectedMediaFiles.indexOf(file);
-          if(targetIndex>=0&&currentIndex>=0&&targetIndex!==currentIndex&&targetIndex!==lastHoverIndex){
-            const [moving]=selectedMediaFiles.splice(currentIndex,1);
-            selectedMediaFiles.splice(targetIndex,0,moving);
-            lastHoverIndex=targetIndex;
-            renderSelectedMedia();
-            const active=Array.from(photoPreview.children).find((_,i)=>selectedMediaFiles[i]===file);
-            if(active)active.classList.add('is-long-press-dragging');
-            photoPreview.classList.add('is-reordering');
-          }
-        };
-        const finishPointer=event=>{
-          if(dragPointerId!==event.pointerId)return;
-          clearHold();
-          if(holdStarted){event.preventDefault();photoPreview.classList.remove('is-reordering');photoPreview.querySelectorAll('.is-long-press-dragging').forEach(node=>node.classList.remove('is-long-press-dragging'));}
-          dragPointerId=null;holdStarted=false;
-          document.removeEventListener('pointermove',handleDocPointerMove);
-          document.removeEventListener('pointerup',finishPointer);
-          document.removeEventListener('pointercancel',finishPointer);
-        };
+          const rect=cropFrame.getBoundingClientRect();
+          const current=normalizeListingMediaPosition({x:drag.baseX+(event.clientX-drag.x)/Math.max(1,rect.width)*100,y:drag.baseY+(event.clientY-drag.y)/Math.max(1,rect.height)*100});
+          selectedMediaPositions[index]=current;applyPosition();
+        });
+        const finishCrop=event=>{if(drag&&drag.id===event.pointerId){event.preventDefault();drag=null;}};
+        cropFrame.addEventListener('pointerup',finishCrop);
+        cropFrame.addEventListener('pointercancel',finishCrop);
         const controls=el('div',{className:'usta-upload-preview-controls'});
+        const positionLabel=el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length,title:'Удерживайте, чтобы изменить порядок'});
+        let reorderTimer=null,reorderPointer=null;
+        const clearReorder=()=>{if(reorderTimer){clearTimeout(reorderTimer);reorderTimer=null;}};
+        positionLabel.addEventListener('pointerdown',event=>{
+          reorderPointer=event.pointerId;
+          reorderTimer=setTimeout(()=>{photoPreview.classList.add('is-reordering');positionLabel.classList.add('is-reordering-handle');toast('Перетащите номер на нужную позицию');},360);
+          const move=e=>{
+            if(e.pointerId!==reorderPointer||!photoPreview.classList.contains('is-reordering'))return;
+            e.preventDefault();
+            const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.usta-upload-preview');
+            if(!target||!photoPreview.contains(target))return;
+            const targetIndex=Array.from(photoPreview.children).indexOf(target),from=selectedMediaFiles.indexOf(file);
+            if(targetIndex>=0&&from>=0&&targetIndex!==from){
+              const [moving]=selectedMediaFiles.splice(from,1);selectedMediaFiles.splice(targetIndex,0,moving);
+              const [movingPosition]=selectedMediaPositions.splice(from,1);selectedMediaPositions.splice(targetIndex,0,movingPosition);
+              renderSelectedMedia();
+            }
+          };
+          const finish=e=>{
+            if(e.pointerId!==reorderPointer)return;
+            clearReorder();reorderPointer=null;photoPreview.classList.remove('is-reordering');
+            document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',finish);document.removeEventListener('pointercancel',finish);
+          };
+          document.addEventListener('pointermove',move,{passive:false});document.addEventListener('pointerup',finish);document.addEventListener('pointercancel',finish);
+        });
         controls.append(
-          el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length}),
+          positionLabel,
           el('button',{type:'button',className:'usta-media-control',textContent:'↑',title:'Переместить раньше','aria-label':'Переместить раньше',disabled:index===0,onclick:()=>moveSelectedMedia(index,index-1)}),
           el('button',{type:'button',className:'usta-media-control',textContent:'↓',title:'Переместить позже','aria-label':'Переместить позже',disabled:index===selectedMediaFiles.length-1,onclick:()=>moveSelectedMedia(index,index+1)}),
           el('button',{type:'button',className:'usta-media-control',textContent:'↻',title:'Заменить файл','aria-label':'Заменить файл',onclick:()=>{
             const picker=el('input',{type:'file',accept:photoFile.accept});
-            picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;renderSelectedMedia();};
+            picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;selectedMediaPositions[index]={x:0,y:0};renderSelectedMedia();};
             picker.click();
           }}),
-          el('button',{type:'button',className:'usta-media-control is-remove',textContent:'×',title:'Удалить файл','aria-label':'Удалить файл',onclick:()=>{selectedMediaFiles.splice(index,1);renderSelectedMedia();}})
+          el('button',{type:'button',className:'usta-media-control is-remove',textContent:'×',title:'Удалить файл','aria-label':'Удалить файл',onclick:()=>{selectedMediaFiles.splice(index,1);selectedMediaPositions.splice(index,1);renderSelectedMedia();}})
         );
-        tile.append(preview,controls);photoPreview.append(tile);
+        tile.append(cropFrame,controls);photoPreview.append(tile);
       });
-      photoHint.textContent='Выбрано файлов: '+selectedMediaFiles.length+' из 10. Можно заменить, удалить и изменить порядок.';
+      photoHint.textContent='Выбрано файлов: '+selectedMediaFiles.length+' из 10. Перемещайте фото и видео пальцем внутри рамки 9:16.';
     }
     function moveSelectedMedia(from,to){
       if(to<0||to>=selectedMediaFiles.length)return;
-      const [file]=selectedMediaFiles.splice(from,1);selectedMediaFiles.splice(to,0,file);renderSelectedMedia();
+      const [file]=selectedMediaFiles.splice(from,1);selectedMediaFiles.splice(to,0,file);
+      const [position]=selectedMediaPositions.splice(from,1);selectedMediaPositions.splice(to,0,position);
+      renderSelectedMedia();
     }
     photoFile.onchange=()=>{
       const incoming=Array.from(photoFile.files||[]);
       const valid=incoming.filter(file=>/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type));
       const remaining=Math.max(0,10-selectedMediaFiles.length);
-      selectedMediaFiles.push(...valid.slice(0,remaining));
+      const accepted=valid.slice(0,remaining);
+      selectedMediaFiles.push(...accepted);
+      selectedMediaPositions.push(...accepted.map(()=>({x:0,y:0})));
       photoFile.value='';
       if(incoming.length!==valid.length)toast('Некоторые файлы не поддерживаются.');
       if(valid.length>remaining)toast('Можно добавить не больше 10 файлов.');
@@ -1500,6 +1512,7 @@
     submit.onclick=async()=>{
       const digits=phone.value.replace(/\D/g,'');
       const selectedPhotos=selectedMediaFiles.slice(0,10);
+      const selectedPositions=selectedMediaPositions.slice(0,10).map(normalizeListingMediaPosition);
       if(!title.value.trim()){error.textContent='Укажите название объявления.';title.focus();return;}
       if(digits.length<9||digits.length>15){error.textContent='Укажите корректный номер телефона.';phone.focus();return;}
       if(!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию или видео.';photoFile.focus();return;}
@@ -1544,9 +1557,11 @@
           phone:phone.value.trim(),
           photo_url:uploadedPhotos[0]||null,
           photo_urls:uploadedPhotos,
+          photo_positions:selectedPositions,
+          photoPositions:selectedPositions,
           rental_period:mode.value==='rent'?rentalPeriod.value:null
         };
-        await auth.saveListing({...payload,desc:payload.description,photo:uploadedPhotos[0],photos:uploadedPhotos});
+        await auth.saveListing({...payload,desc:payload.description,photo:uploadedPhotos[0],photos:uploadedPhotos,photoPositions:selectedPositions});
         try { localStorage.removeItem(draftKey); } catch (_) {}
         route='mine';
         await render();
@@ -1605,6 +1620,11 @@
     return data.publicUrl;
   }
 
+  function normalizeListingMediaPosition(position){
+    const x=Number(position&&position.x),y=Number(position&&position.y);
+    return {x:Number.isFinite(x)?Math.max(-45,Math.min(45,x)):0,y:Number.isFinite(y)?Math.max(-45,Math.min(45,y)):0};
+  }
+
   function compactCount(value) {
     const n=Math.max(0,Number(value)||0);
     if(n>=1e9)return (n/1e9).toFixed(n>=1e10?0:1).replace(/\.0$/,'')+' млрд.';
@@ -1613,12 +1633,14 @@
     return String(Math.floor(n));
   }
 
-  function openListingMediaViewer(urls,startIndex,title){
+  function openListingMediaViewer(urls,startIndex,title,positions=[]){
     const list=Array.isArray(urls)?urls.filter(Boolean):[];
     if(!list.length)return;
     let index=((Number(startIndex)||0)%list.length+list.length)%list.length;
     const overlay=el('div',{className:'usta-media-lightbox',role:'dialog','aria-modal':'true','aria-label':'Просмотр фотографий'});
     const stage=el('div',{className:'usta-media-lightbox-stage'});
+    const canvas=el('div',{className:'usta-media-crop-frame usta-media-lightbox-canvas'});
+    stage.append(canvas);
     const counter=el('span',{className:'usta-media-lightbox-counter'});
     const dots=el('div',{className:'usta-media-lightbox-dots'});
     const dotNodes=list.map((_,i)=>el('button',{type:'button',className:'usta-media-lightbox-dot'+(i===index?' active':''),'aria-label':'Фото '+(i+1),onclick:()=>show(i)}));
@@ -1631,7 +1653,9 @@
       index=(next+list.length)%list.length;
       const url=list[index];
       const nextMedia=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,autoplay:true}):el('img',{src:url,alt:title||'Фото объявления',draggable:false});
-      if(media)media.replaceWith(nextMedia);else stage.append(nextMedia);
+      const pos=normalizeListingMediaPosition(positions[index]);
+      nextMedia.style.setProperty('--usta-media-x',pos.x+'%');nextMedia.style.setProperty('--usta-media-y',pos.y+'%');
+      if(media)media.replaceWith(nextMedia);else canvas.append(nextMedia);
       media=nextMedia;counter.textContent=(index+1)+' / '+list.length;
       dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index));
       previous.hidden=list.length<2;nextButton.hidden=list.length<2;
@@ -1657,15 +1681,17 @@
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
       let activePhotoIndex=0;
-      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
+      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
+      const applyDetailMediaPosition=()=>{const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[activePhotoIndex]);photo.style.setProperty('--usta-media-x',pos.x+'%');photo.style.setProperty('--usta-media-y',pos.y+'%');};
+      applyDetailMediaPosition();
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
       const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
       const showPhoto=index=>{
         if(!detailPhotos.length)return;
         activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
         const url=detailPhotos[activePhotoIndex];
-        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
-        mainImage.replaceWith(next);mainImage=next;
+        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
+        mainImage.replaceWith(next);mainImage=next;applyDetailMediaPosition();
         dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
       };
       let swipeStartX=0;
@@ -2313,15 +2339,36 @@
     toast('Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».');
   }
   async function updateUstaApp(){
-    if(!('serviceWorker' in navigator)){toast('Обновление приложения недоступно в этом браузере.');return;}
+    const button=document.querySelector('.usta-drawer-update');
+    if(button){button.disabled=true;button.classList.add('is-updating');}
+    const finish=()=>{if(button){button.disabled=false;button.classList.remove('is-updating');}};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));location.replace(target.href);};
     try{
+      if(!('serviceWorker' in navigator)){finish();reloadFresh();return;}
       const registration=await navigator.serviceWorker.getRegistration();
-      if(!registration){toast('Перезагрузите страницу, чтобы получить последнюю версию USTA.');location.reload();return;}
+      if(!registration){finish();reloadFresh();return;}
+      let controllerChanged=false,resolveController;
+      const controllerPromise=new Promise(resolve=>{resolveController=resolve;});
+      const onControllerChange=()=>{controllerChanged=true;resolveController();};
+      navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       await registration.update();
-      if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});toast('Обновление найдено. Перезапускаем USTA…');return;}
-      if(registration.installing){toast('Обновление загружается. Подождите несколько секунд и повторите.');return;}
-      toast('Проверка завершена. Если обновление уже установлено, перезагрузите USTA.');
-    }catch(_){toast('Не удалось проверить обновление. Проверьте интернет и повторите.');}
+      const installing=registration.installing;
+      const updateFound=!!installing||!!registration.waiting;
+      if(installing){
+        await new Promise(resolve=>{
+          const timeout=setTimeout(resolve,12000);
+          installing.addEventListener('statechange',()=>{
+            if(['installed','activated','redundant'].includes(installing.state)){clearTimeout(timeout);resolve();}
+          });
+        });
+      }
+      if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+      if(updateFound)await Promise.race([controllerPromise,new Promise(resolve=>setTimeout(resolve,2500))]);
+      else await new Promise(resolve=>setTimeout(resolve,300));
+      navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
+      toast(controllerChanged||updateFound?'Обновление установлено. Перезапускаем USTA…':'Проверка завершена. Перезагружаем USTA…');
+      finish();reloadFresh();
+    }catch(_){finish();toast('Не удалось проверить обновление. Выполняем перезагрузку…');reloadFresh();}
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -2516,11 +2563,13 @@
     );
     content.append(menu,settings);
     if(auth&&auth.session){
+      const refreshMark=el('span',{className:'usta-app-action-mark usta-app-refresh-mark','aria-hidden':'true'});
+      refreshMark.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg>';
       const footer=el('div',{className:'usta-drawer-footer'},
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-install',onclick:installUstaApp},
           el('span',{className:'usta-app-action-mark',textContent:'U'}),el('span',{textContent:'Скачать приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-update',onclick:updateUstaApp},
-          el('span',{className:'usta-app-action-mark',textContent:'U'}),el('span',{textContent:'Обновить приложение'})),
+          refreshMark,el('span',{textContent:'Обновить приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-delete',onclick:()=>auth.deleteAccount()},el('span',{className:'usta-drawer-item-icon',textContent:'⌫'}),el('span',{textContent:'Удалить аккаунт'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
       );

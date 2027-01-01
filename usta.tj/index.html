@@ -3,28 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <meta name="theme-color" content="#173b72">
   <meta name="description" content="USTA — стройматериалы, товары, аренда и услуги мастеров в Таджикистане">
   <title>USTA — материалы, товары и услуги</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="usta-market.css?v=54">
-  <link rel="stylesheet" href="usta-auth.css?v=54">
-  <link rel="stylesheet" href="usta-redesign.css?v=54">
-  <link rel="stylesheet" href="usta-visual-v2.css?v=54">
-  <link rel="stylesheet" href="usta-blue-theme.css?v=54">
-  <link rel="stylesheet" href="usta-features.css?v=54">
-  <link rel="stylesheet" href="usta-glass.css?v=54">
-  <link rel="stylesheet" href="usta-pro.css?v=54">
-  <link rel="stylesheet" href="usta-listing-gallery.css?v=54">
-  <link rel="stylesheet" href="usta-social.css?v=54">
-  <link rel="stylesheet" href="usta-reference-redesign.css?v=54">
-  <link rel="stylesheet" href="usta-v38-glass-social.css?v=54">
+  <link rel="stylesheet" href="usta-market.css?v=55">
+  <link rel="stylesheet" href="usta-auth.css?v=55">
+  <link rel="stylesheet" href="usta-redesign.css?v=55">
+  <link rel="stylesheet" href="usta-visual-v2.css?v=55">
+  <link rel="stylesheet" href="usta-blue-theme.css?v=55">
+  <link rel="stylesheet" href="usta-features.css?v=55">
+  <link rel="stylesheet" href="usta-glass.css?v=55">
+  <link rel="stylesheet" href="usta-pro.css?v=55">
+  <link rel="stylesheet" href="usta-listing-gallery.css?v=55">
+  <link rel="stylesheet" href="usta-social.css?v=55">
+  <link rel="stylesheet" href="usta-reference-redesign.css?v=55">
+  <link rel="stylesheet" href="usta-v38-glass-social.css?v=55">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=54"></script>
-  <script src="usta-auth.js?v=54"></script>
-  <script src="usta-market.js?v=54" defer></script>
-  <script src="usta-social.js?v=54" defer></script>
+  <script src="config.js?v=55"></script>
+  <script src="usta-auth.js?v=55"></script>
+  <script src="usta-market.js?v=55" defer></script>
+  <script src="usta-social.js?v=55" defer></script>
 </head>
 <body>
   <header class="usta-header">
@@ -70,6 +73,6 @@
     </button>
   </nav>
   <div id="toast" class="usta-toast" role="status" aria-live="polite"></div>
-  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register(new URL("sw.js", document.baseURI)).catch(() => {}));</script>
+  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register(new URL("sw.js", document.baseURI), {updateViaCache:"none"}).then(registration => registration.update().catch(() => {})).catch(() => {}));</script>
 </body>
 </html>
