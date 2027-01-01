@@ -655,6 +655,8 @@
     );
   }
 
+  function isVideoMedia(url) { return /\.(mp4|webm|mov)(?:[?#]|$)/i.test(String(url||'')); }
+
   function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
@@ -665,7 +667,7 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'});
-        frame.append(el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
+        frame.append(isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1)}):el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
         track.append(frame);
       });
       dots.append(...dotNodes);
@@ -706,9 +708,13 @@
     }
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
-    const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
-    favorite.onclick = event => { event.stopPropagation(); toggleFavorite(item); };
-    card.append(favorite);
+    const engagement=el('div',{className:'usta-post-actions'});
+    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Нравится':'♡ Нравится','aria-label':'Нравится'});
+    like.onclick=event=>{event.stopPropagation();toggleFavorite(item);};
+    const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
+    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=String(result.error?0:(result.data||0));}).catch(()=>{likeCount.textContent='0';});
+    const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    engagement.append(like,likeCount,share);card.append(engagement);
     return card;
   }
 
@@ -849,8 +855,8 @@
     const village = el('input',{type:'text',maxLength:80,placeholder:'Город или район'});
     const name = el('input',{type:'text',maxLength:80,placeholder:'Как к вам обращаться'});
     const phone = el('input',{type:'tel',maxLength:20,placeholder:'+992 XX XXX XX XX',required:true});
-    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true});
-    const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте от 1 до 10 фотографий. JPG, PNG или WebP, до 8 МБ каждая.'});
+    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm',multiple:true});
+    const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео. Фото до 8 МБ, видео MP4/WebM до 50 МБ.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
     const error = el('p',{className:'usta-error','aria-live':'polite'});
     function field(label,control,required=false){
@@ -1007,11 +1013,12 @@
   }
 
   async function uploadListingPhoto(file) {
-    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Поддерживаются JPG, PNG и WebP.');
-    if (file.size > 8 * 1024 * 1024) throw new Error('Размер фотографии не должен превышать 8 МБ.');
+    if (!file || !/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, MP4 и WebM.');
+    const isVideo=file.type.startsWith('video/');
+    if (file.size > (isVideo?50:8) * 1024 * 1024) throw new Error(isVideo?'Видео не должно превышать 50 МБ.':'Фото не должно превышать 8 МБ.');
     const auth = window.USTA_AUTH;
     if (!auth || !auth.client || !auth.session) throw new Error('Сначала подключите аккаунт и базу данных.');
-    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : file.type === 'video/mp4' ? 'mp4' : 'webm';
     const path = auth.session.user.id + '/' + crypto.randomUUID() + '.' + ext;
     const { error } = await auth.client.storage.from('listing-photos').upload(path, file, { contentType:file.type, upsert:false });
     if (error) throw error;
@@ -1031,15 +1038,15 @@
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
       let activePhotoIndex=0;
-      const mainImage = el('img', { src: detailPhotos[0], alt: item.title, draggable:false });
-      const showPhoto=index=>{if(!detailPhotos.length)return;activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;mainImage.src=detailPhotos[activePhotoIndex];photo.querySelectorAll('.usta-photo-thumb').forEach((b,i)=>b.classList.toggle('active',i===activePhotoIndex));};
+      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false});
+      const showPhoto=index=>{if(!detailPhotos.length)return;activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;const url=detailPhotos[activePhotoIndex];const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false});mainImage.replaceWith(next);mainImage=next;photo.querySelectorAll('.usta-photo-thumb').forEach((b,i)=>b.classList.toggle('active',i===activePhotoIndex));};
       let swipeStartX=0;
       mainImage.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
       mainImage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
       photo.append(mainImage);
       if (detailPhotos.length > 1) {
         const thumbs = el('div', { className: 'usta-photo-thumbs', 'aria-label': 'Фотографии объявления' });
-        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>showPhoto(index)},el('img',{src:url,alt:'Фото '+(index+1)}))));
+        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>showPhoto(index)},isVideoMedia(url)?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:'Фото '+(index+1)}))));
         photo.append(thumbs);
       }
     } else photo.append(textNode(categoryLabel(item.cat)));
