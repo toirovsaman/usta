@@ -480,12 +480,13 @@ test('listing media picker supports replace, remove, reorder and multiple additi
   assert.match(market, /Удалить файл/);
   assert.match(market, /const selectedPhotos=selectedMediaFiles\.slice\(0,10\)/);
 });
-test('media galleries swipe horizontally and preserve original image and video proportions', async () => {
+test('listing media galleries use fixed 9:16 frames and contain original media without stretching', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
-  assert.match(market, /frame\.style\.aspectRatio=photo\.naturalWidth/);
-  assert.match(market, /frame\.style\.aspectRatio=video\.videoWidth/);
+  const listingCard = market.slice(market.indexOf('function listingCard(item)'), market.indexOf('function compactCount'));
+  assert.match(listingCard, /frame\.style\.aspectRatio='9 \/ 16'/);
   assert.match(styles, /\.usta-card-gallery-track\{[^}]*overflow-x:auto/s);
+  assert.match(styles, /\.usta-card-gallery-frame[\s\S]*?aspect-ratio:9\/16!important/);
   assert.match(styles, /object-fit:contain!important/);
 });
 test('all dynamically created input text stays visible in light and dark themes', async () => {
@@ -522,14 +523,15 @@ test('active bottom navigation highlights only the icon glyph without a filled t
 });
 
 
-test('selected listing media can be reordered with a long press and horizontal drag on touch devices', async () => {
+test('selected listing media can be reordered by holding its position handle and dragging', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
-  assert.match(market, /holdTimer=setTimeout\([\s\S]*?360\)/);
-  assert.match(market, /document\.elementFromPoint\(event\.clientX,event\.clientY\)/);
+  assert.match(market, /reorderTimer=setTimeout\([\s\S]*?360\)/);
+  assert.match(market, /document\.elementFromPoint\(e\.clientX,e\.clientY\)/);
   assert.match(market, /selectedMediaFiles\.splice\(targetIndex,0,moving\)/);
+  assert.match(market, /selectedMediaPositions\.splice\(targetIndex,0,movingPosition\)/);
   assert.match(market, /photoPreview\.classList\.add\('is-reordering'\)/);
-  assert.match(styles, /\.usta-upload-preview\{touch-action:pan-y!important/);
+  assert.match(styles, /\.usta-upload-crop-frame[\s\S]*?touch-action:none!important/);
 });
 
 test('search discovery shows existing active publications before a query and monochrome controls', async () => {
