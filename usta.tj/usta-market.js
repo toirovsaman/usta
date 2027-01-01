@@ -760,7 +760,7 @@
     const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк','aria-label':'Лайк'});
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
     const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
-    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{likeCount.textContent='0 лайков';});
+    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{if(likeCount.textContent.includes('…'))likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{if(likeCount.textContent.includes('…'))likeCount.textContent='0 лайков';});
     const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
     engagement.append(like,likeCount,share);card.append(engagement);
     const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
