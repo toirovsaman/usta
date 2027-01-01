@@ -5,7 +5,9 @@
   const userId = () => auth() && auth().session && auth().session.user.id;
   const node = (tag, props = {}, ...children) => {
     const item = document.createElement(tag);
-    Object.assign(item, props);
+    const translated={...props};
+    ['textContent','placeholder','title','aria-label'].forEach(key=>{if(key in translated&&window.USTA_TRANSLATE)translated[key]=window.USTA_TRANSLATE(translated[key]);});
+    Object.assign(item, translated);
     children.forEach(child => { if (child) item.append(child); });
     return item;
   };
