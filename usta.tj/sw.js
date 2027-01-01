@@ -1,5 +1,5 @@
-const CACHE_NAME = "usta-shell-v28";
-const APP_SHELL = ["./", "./index.html", "./usta-market.css", "./usta-auth.css", "./usta-redesign.css", "./usta-visual-v2.css", "./usta-blue-theme.css", "./usta-features.css", "./usta-glass.css", "./usta-pro.css", "./usta-listing-gallery.css", "./usta-social.css", "./usta-reference-redesign.css", "./config.js", "./usta-auth.js", "./usta-market.js", "./usta-social.js", "./manifest.webmanifest", "./icon.svg", "./privacy-policy.html", "./assets/categories/cement.svg", "./assets/categories/bricks.svg", "./assets/categories/tools.svg", "./assets/categories/furniture.svg"];
+const CACHE_NAME = "usta-shell-v29";
+const APP_SHELL = ["./", "./index.html?v=29", "./usta-market.css?v=29", "./usta-auth.css?v=29", "./usta-redesign.css?v=29", "./usta-visual-v2.css?v=29", "./usta-blue-theme.css?v=29", "./usta-features.css?v=29", "./usta-glass.css?v=29", "./usta-pro.css?v=29", "./usta-listing-gallery.css?v=29", "./usta-social.css?v=29", "./usta-reference-redesign.css?v=29", "./config.js?v=29", "./usta-auth.js?v=29", "./usta-market.js?v=29", "./usta-social.js?v=29", "./manifest.webmanifest?v=29", "./icon.svg?v=29", "./privacy-policy.html?v=29", "./assets/categories/cement.svg?v=29", "./assets/categories/bricks.svg?v=29", "./assets/categories/tools.svg?v=29", "./assets/categories/furniture.svg?v=29"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
@@ -15,5 +15,5 @@ self.addEventListener("fetch", event => {
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
+  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=29") : Response.error()))));
 });
