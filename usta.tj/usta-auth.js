@@ -325,6 +325,7 @@
     const usersWrap = el('div', { className: 'usta-table-wrap' });
     const listingsWrap = el('div', { className: 'usta-table-wrap' });
     const financeWrap = el('div', { className: 'usta-table-wrap' });
+    const reportsWrap = el('div', { className: 'usta-table-wrap' });
 
     async function loadUsers() {
       const query = client.from('profiles').select('*').order('created_at', { ascending: false }).limit(200);
@@ -447,6 +448,32 @@
       financeWrap.replaceChildren(summary, table);
     }
 
+    async function loadReports() {
+      const {data,error}=await client.from('listing_reports')
+        .select('id,reason,details,created_at,listing_id,listings(title,public_id)')
+        .order('created_at',{ascending:false}).limit(300);
+      if(error){reportsWrap.replaceChildren(text('Не удалось загрузить жалобы.', 'usta-error'));return;}
+      if(!data||!data.length){reportsWrap.replaceChildren(text('Новых жалоб нет.', 'usta-muted'));return;}
+      const table=el('table',{className:'usta-table'});
+      table.append(el('thead',{},el('tr',{},
+        el('th',{textContent:'Объявление'}),el('th',{textContent:'ID'}),el('th',{textContent:'Причина'}),el('th',{textContent:'Подробности'}),el('th',{textContent:'Дата'})
+      )));
+      const body=el('tbody');
+      const reasonLabels={spam:'Спам',fraud:'Мошенничество',wrong_info:'Неверная информация',prohibited:'Запрещённый контент',other:'Другое'};
+      data.forEach(report=>{
+        const listing=report.listings||{};
+        body.append(el('tr',{},
+          el('td',{textContent:listing.title||'Объявление удалено'}),
+          el('td',{textContent:listing.public_id?String(listing.public_id):'—'}),
+          el('td',{textContent:reasonLabels[report.reason]||report.reason}),
+          el('td',{textContent:report.details||'—'}),
+          el('td',{textContent:new Date(report.created_at).toLocaleString('ru-RU')})
+        ));
+      });
+      table.append(body);
+      reportsWrap.replaceChildren(table);
+    }
+
     search.oninput = () => loadUsers();
     const close = el('button', { type: 'button', className: 'main usta-full', textContent: 'Закрыть', onclick: () => { backdrop.remove(); history.replaceState({}, '', '/'); location.reload(); } });
     card.append(search,
@@ -456,7 +483,7 @@
       close);
     backdrop.append(card);
     document.body.append(backdrop);
-    await Promise.all([loadUsers(), loadListings(), loadFinance()]);
+    await Promise.all([loadUsers(), loadListings(), loadFinance(), loadReports()]);
   }
 
   function getConsent() {
@@ -601,6 +628,10 @@
   function mapListing(row) {
     return {
       id: row.id,
+      public_id: row.public_id == null ? '' : String(row.public_id),
+      view_count: Number(row.view_count || 0),
+      created_at: row.created_at || null,
+      updated_at: row.updated_at || row.created_at || null,
       user_id: row.user_id,
       kind: row.kind,
       cat: row.cat,

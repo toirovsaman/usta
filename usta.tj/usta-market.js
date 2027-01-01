@@ -53,6 +53,7 @@
   let messageChannel = null;
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
+  let sharedListingHandled = false;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -99,6 +100,77 @@
   }
 
 
+  function formatListingDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+
+  async function copyText(value, successMessage) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+      else {
+        const field=el('textarea',{value,style:'position:fixed;opacity:0;pointer-events:none'});
+        document.body.append(field);field.select();
+        const copied=document.execCommand('copy');field.remove();
+        if(!copied) throw new Error('copy_failed');
+      }
+      toast(successMessage || 'Скопировано.');
+    } catch (_) { toast('Не удалось скопировать.'); }
+  }
+
+  function listingShareUrl(item) {
+    const url=new URL(location.href);
+    url.search='';
+    url.hash='';
+    url.searchParams.set('listing',String(item.public_id));
+    return url.toString();
+  }
+
+  async function shareListing(item) {
+    const url=listingShareUrl(item);
+    const title=item.title||'Объявление USTA';
+    if(navigator.share) {
+      try { await navigator.share({title:title,text:'Объявление USTA №'+item.public_id,url:url}); return; }
+      catch(error) { if(error && error.name==='AbortError') return; }
+    }
+    await copyText(url,'Ссылка на объявление скопирована.');
+  }
+
+  async function trackListingView(item) {
+    const auth=window.USTA_AUTH;
+    if(!auth || !auth.client || !item || !item.id) return;
+    if(auth.session && auth.session.user.id===item.user_id) return;
+    let visitorKey='';
+    try {
+      visitorKey=localStorage.getItem('usta_visitor_key')||'';
+      if(!visitorKey){visitorKey=crypto.randomUUID();localStorage.setItem('usta_visitor_key',visitorKey);}
+    } catch (_) { visitorKey=crypto.randomUUID(); }
+    const result=await auth.client.from('listing_views').upsert({listing_id:item.id,visitor_key:visitorKey},{onConflict:'listing_id,visitor_key',ignoreDuplicates:true});
+    if(result.error) return;
+    const response=await auth.client.from('listings').select('view_count').eq('id',item.id).maybeSingle();
+    if(response.data) item.view_count=Number(response.data.view_count||0);
+  }
+
+  async function reportListing(item) {
+    const auth=window.USTA_AUTH;
+    if(!auth || !auth.session){auth&&auth.showAuthModal();return;}
+    const reason=window.prompt('Причина жалобы:\\n1 — Спам\\n2 — Мошенничество\\n3 — Неверная информация\\n4 — Запрещённый контент\\n5 — Другое','1');
+    if(reason===null)return;
+    const reasons={'1':'spam','2':'fraud','3':'wrong_info','4':'prohibited','5':'other'};
+    if(!reasons[reason.trim()]){toast('Выберите причину от 1 до 5.');return;}
+    const details=window.prompt('Дополнительные сведения (необязательно):','')||null;
+    const result=await auth.client.from('listing_reports').insert({listing_id:item.id,reporter_id:auth.session.user.id,reason:reasons[reason.trim()],details:details});
+    if(result.error){toast(result.error.code==='23505'?'Вы уже отправляли жалобу на это объявление.':(result.error.message||'Не удалось отправить жалобу.'));return;}
+    toast('Жалоба отправлена на проверку.');
+  }
+
+  function listingStatus(item) {
+    if(item.status==='pending_payment') return 'Ожидает оплаты';
+    if(item.is_paused) return 'На паузе';
+    if(item.status!=='active' || (item.expires_at && new Date(item.expires_at).getTime()<=Date.now())) return 'Истекло';
+    return 'Активно';
+  }
   async function refreshTopRanks(eventId = null) {
     const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
     topRanks = new Map();
@@ -296,17 +368,18 @@
 
   function filteredListings(kind) {
     const query = search.trim().toLowerCase();
+    const idSearch = /^\d{8,10}$/.test(query);
     return listings.filter(item =>
       item.status === 'active' &&
       (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()) &&
       (!kind || item.kind === kind) &&
-      (selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
-      (category === 'all' || item.cat === category) &&
+      (idSearch || selectedSection === 'all' || (selectedSection === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === selectedSection)) &&
+      (idSearch || category === 'all' || item.cat === category) &&
       !item.is_paused &&
-      (!query || [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query)) &&
-      (!cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
-      (!minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
-      (!maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
+      (!query || (idSearch ? String(item.public_id||'')===query : [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query))) &&
+      (idSearch || !cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
+      (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
+      (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
   }
 
@@ -349,6 +422,12 @@
     contentButton.append(content);
     contentButton.onclick=()=>openListing(item);
     card.append(gallery,contentButton);
+    if(item.public_id) {
+      card.append(el('div',{className:'usta-card-public-id'},
+        el('span',{textContent:'ID · '+item.public_id}),
+        el('button',{type:'button',textContent:'Копировать',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')})
+      ));
+    }
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const favorite = el('button',{type:'button',className:'usta-favorite-toggle'+(favoriteIds.has(item.id)?' saved':''),textContent:favoriteIds.has(item.id)?'♥':'♡',title:favoriteIds.has(item.id)?'Убрать из избранного':'В избранное','aria-label':favoriteIds.has(item.id)?'Убрать из избранного':'В избранное'});
@@ -381,7 +460,7 @@
   function hero() {
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Поиск товаров, материалов и мастеров', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск объявлений или ID (8–10 цифр)', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
     submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
@@ -583,6 +662,7 @@
 
   async function openListing(item) {
     currentListing = item;
+    await trackListingView(item);
     route = 'listing';
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
@@ -605,6 +685,20 @@
       el('p', { className:'usta-muted', textContent:item.listing_mode==='rent'?'Аренда · '+({hour:'за час',day:'за день',week:'за неделю',month:'за месяц'}[item.rental_period]||'период'):(item.section==='services'?'Услуга':'Продажа') }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
+    const metadata=el('div',{className:'usta-listing-metadata'},
+      el('span',{textContent:'Опубликовано: '+formatListingDate(item.created_at)}),
+      el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
+      el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
+    const listingTools=el('div',{className:'usta-listing-tools'});
+    if(item.public_id) listingTools.append(
+      el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}),
+      el('button',{type:'button',className:'usta-secondary-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')})
+    );
+    listingTools.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Поделиться',onclick:()=>shareListing(item)}));
+    if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
+      listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
+    }
+    info.append(metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
@@ -902,9 +996,16 @@
     );
   }
 
-  function renderMine() {
+  async function renderMine() {
     const mine=listings.filter(x=>window.USTA_AUTH.profile&&x.user_id===window.USTA_AUTH.profile.id);
     const wrap=el('section',{className:'usta-grid'});
+    const auth=window.USTA_AUTH;
+    const inquiryCounts={};
+    if(auth&&auth.client&&mine.length){
+      const ids=mine.map(item=>item.id);
+      const {data}=await auth.client.from('conversations').select('listing_id').in('listing_id',ids);
+      (data||[]).forEach(row=>{inquiryCounts[row.listing_id]=(inquiryCounts[row.listing_id]||0)+1;});
+    }
     mine.forEach(item=>{
       const card=el('article',{className:'usta-panel usta-mine-listing'});
       card.append(listingCard(item));
@@ -913,8 +1014,15 @@
       const days=Math.ceil(remaining/86400);
       const weeks=Math.floor(days/7), extraDays=days%7;
       const durationLabel=days<=0?'Срок закончился':(weeks?weeks+' нед. '+(extraDays?extraDays+' дн.':''):(days+' '+(days===1?'день':days<5?'дня':'дней')));
-      const statusLabel=item.status==='pending_payment'?'Ожидает оплаты':(permanent?(item.is_paused?'На паузе · без срока':'Без срока действия'):(item.is_paused?'На паузе · '+durationLabel:'Осталось '+durationLabel));
+      const currentStatus=listingStatus(item);
+      const statusLabel=currentStatus==='Активно'?(permanent?'Активно · без срока действия':'Активно · осталось '+durationLabel):currentStatus+(item.is_paused&&!permanent?' · '+durationLabel:'');
       card.append(el('p',{className:'usta-muted usta-listing-duration',textContent:statusLabel}));
+      card.append(el('div',{className:'usta-seller-stats'},
+        el('span',{textContent:'Просмотры · '+Number(item.view_count||0)}),
+        el('span',{textContent:'Обращения · '+(inquiryCounts[item.id]||0)})));
+      card.append(el('div',{className:'usta-listing-dates'},
+        el('span',{textContent:'Создано · '+formatListingDate(item.created_at)}),
+        el('span',{textContent:'Обновлено · '+formatListingDate(item.updated_at)})));
       if(!permanent && item.status==='active'){
         const totalSeconds=Math.max(1,Math.floor((new Date(item.expires_at||Date.now()).getTime()-new Date(item.created_at||Date.now()).getTime())/1000));
         const progress=Math.max(0,Math.min(100,remaining/totalSeconds*100));
@@ -1047,11 +1155,20 @@
       messageChannel = null;
     }
     await loadListings();
+    if(!sharedListingHandled){
+      sharedListingHandled=true;
+      const sharedId=new URLSearchParams(location.search).get('listing');
+      if(sharedId){
+        const sharedItem=listings.find(item=>String(item.public_id)===sharedId);
+        if(sharedItem){await openListing(sharedItem);updateBottomNav();return;}
+        toast('Объявление с таким ID не найдено.');
+      }
+    }
     if (route === 'materials') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
-    else if (route === 'mine') renderMine();
+    else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
     else if (route === 'profile') renderProfile();

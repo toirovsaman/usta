@@ -12,3 +12,23 @@
 .usta-gmail{background:#fff!important;color:#263445!important;border:1px solid #e2e8f0!important}
 .usta-logout-button{margin-top:8px!important;background:#fff1f1!important;color:#bd3345!important;border:0!important}
 html.usta-dark .usta-gmail{background:#18263a!important;color:#eef4fc!important;border-color:#31435d!important}
+
+/* Listing ID, metadata, seller analytics and compact marketplace cards */
+.usta-card-public-id{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px 10px;color:#64748b;font-size:11px}
+.usta-card-public-id button{border:0;background:transparent;color:#2457d6;font-size:11px;font-weight:700;padding:4px}
+.usta-listing-metadata{display:grid;gap:5px;margin:14px 0;color:#718096;font-size:12px}
+.usta-listing-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.usta-listing-id{font-size:13px;font-weight:700;color:#344054;padding:8px 10px;background:#f1f5f9;border-radius:10px}
+.usta-report-button{border:0;background:#fff1f0;color:#b42318;border-radius:12px;padding:10px 14px;font-weight:650}
+.usta-seller-stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.usta-seller-stats span{background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:12px;color:#344054}
+.usta-listing-dates{display:grid;gap:4px;color:#8290a2;font-size:11px;margin:8px 0}
+.usta-mine-listing{padding:10px!important}
+.usta-card-gallery{border-radius:16px 16px 0 0;overflow:hidden}
+.usta-card-content{padding:12px 14px 10px}
+.usta-card-content .usta-price{font-size:19px;font-weight:800;margin-bottom:5px}
+.usta-card-content h3{margin:0 0 6px;font-size:15px;line-height:1.3}
+.usta-card-meta{font-size:11px}
+.usta-listing-tools .usta-secondary-button{padding:9px 12px;font-size:12px}
+html.usta-dark .usta-listing-id,html.usta-dark .usta-seller-stats span{background:#1c2b40;color:#dce8f7}
+html.usta-dark .usta-report-button{background:#3b2027;color:#ffc7c2}

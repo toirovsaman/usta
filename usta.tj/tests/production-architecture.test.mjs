@@ -162,3 +162,26 @@ test('pause and resume refresh server data and preserve permanent admin listings
   assert.match(sql, /v_listing\.opening_type = 'admin'/);
   assert.match(sql, /expires_at = 'infinity'::timestamptz/);
 });
+
+
+test('listing public IDs are stable, unique and searchable with views and reports protected by RLS', async () => {
+  const migration = await readFile(new URL('supabase/migrations/202701010001_listing_ids_views_reports.sql', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(migration, /create sequence if not exists public\.listing_public_id_seq/);
+  assert.match(migration, /create unique index if not exists listings_public_id_uidx/);
+  assert.match(migration, /public_id between 1000000000 and 9999999999/);
+  assert.match(migration, /create table if not exists public\.listing_views/);
+  assert.match(migration, /create table if not exists public\.listing_reports/);
+  assert.match(migration, /listing_reports_owner_insert/);
+  assert.match(migration, /listing_reports_admin_read/);
+  assert.match(auth, /public_id: row\.public_id/);
+  assert.match(market, /const idSearch = \/\^\\d\{8,10\}\$\//);
+  assert.match(market, /listingShareUrl/);
+  assert.match(market, /trackListingView/);
+  assert.match(market, /reportListing/);
+  assert.match(market, /Скопировать ID/);
+  assert.match(market, /Обращения · /);
+  assert.match(market, /Просмотры · /);
+  assert.match(market, /searchParams\.set\('listing'/);
+});
