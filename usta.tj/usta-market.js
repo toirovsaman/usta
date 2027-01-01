@@ -892,6 +892,7 @@
   }
 
   function renderSearch() {
+    selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page'});
     const heading=el('div',{className:'usta-section-head'},el('h1',{textContent:'Поиск публикаций'}),el('p',{textContent:'Найдите товары, материалы, услуги и объявления по названию или описанию.'}));
     const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Что ищете?',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
