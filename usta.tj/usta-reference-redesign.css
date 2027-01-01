@@ -944,3 +944,63 @@ html.usta-dark .usta-drawer-item-icon{background:#263b56!important;color:#d8e8ff
 html.usta-dark .usta-header-stats{color:#b6c6dc!important}
 html.usta-dark .usta-header-action{background:#1d3049!important;color:#d8e8ff!important}
 @media(max-width:390px){.usta-header-stats{font-size:10px!important}.usta-header-action{width:34px!important;height:34px!important}}
+
+
+/* USTA v27 — restrained social profile, story rail, clean icon navigation */
+.usta-bottom-nav{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;gap:5px!important}
+.usta-bottom-item{background:transparent!important;box-shadow:none!important;border:0!important;min-width:0!important}
+.usta-bottom-item>span:not(.usta-bottom-icon){display:none!important}
+.usta-bottom-icon{background:transparent!important;box-shadow:none!important;border:0!important;width:46px!important;height:46px!important;color:#53657d!important}
+.usta-bottom-item.is-active .usta-bottom-icon{background:#e9eef5!important;color:#1f3c5d!important}
+.usta-bottom-create .usta-bottom-icon{background:#243f60!important;color:#fff!important}
+.usta-bottom-create .usta-bottom-icon svg{stroke:#fff!important}
+.usta-profile-page{display:grid;gap:17px;max-width:760px;margin:0 auto;padding:8px 0 28px;background:transparent!important;border:0!important;box-shadow:none!important}
+.usta-profile-top{display:flex;align-items:center;gap:18px;padding:8px 2px}
+.usta-profile-avatar{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;background:#e8edf3;display:grid;place-items:center;font-size:28px;font-weight:800;color:#294765}
+.usta-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.usta-profile-top-main{min-width:0;flex:1;display:grid;gap:9px}
+.usta-profile-stats{display:flex;justify-content:space-between;gap:8px}
+.usta-profile-stats>div{display:grid;text-align:center;gap:2px}
+.usta-profile-stats strong{font-size:17px;color:#1e334b}
+.usta-profile-stats span{font-size:10px;color:#718096}
+.usta-profile-name strong{font-size:15px;color:#1e334b}
+.usta-profile-handle{font-size:11px;color:#718096}
+.usta-profile-bio{font-size:12px;color:#53657d;margin:3px 0 0}
+.usta-stories-strip{display:flex;gap:13px;overflow-x:auto;padding:3px 0 10px;scrollbar-width:none}
+.usta-stories-strip::-webkit-scrollbar{display:none}
+.usta-story-add,.usta-story-item{display:grid;gap:5px;justify-items:center;flex:0 0 65px;border:0;background:transparent;padding:0;color:#53657d}
+.usta-story-add-avatar,.usta-story-ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;overflow:hidden;padding:3px;background:linear-gradient(135deg,#8b9caf,#d7dee7)}
+.usta-story-add-avatar{background:#edf1f5}
+.usta-story-add-avatar>span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:#fff;color:#53657d;font-size:27px}
+.usta-story-ring{background:linear-gradient(135deg,#7e9dbb,#c7d3df)}
+.usta-story-ring img{width:100%;height:100%;object-fit:cover;border:2px solid #fff;border-radius:50%}
+.usta-story-item small,.usta-story-add small{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.usta-profile-tabs{display:flex;justify-content:center;border-top:1px solid #e7ebf0;border-bottom:1px solid #e7ebf0;padding:10px;color:#41566f;font-size:12px;font-weight:750}
+.usta-profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.usta-profile-post{position:relative;display:block;aspect-ratio:1/1;min-width:0;padding:0;overflow:hidden;border:0;background:#e9edf2}
+.usta-profile-post img{width:100%;height:100%;object-fit:cover;display:block}
+.usta-profile-post-empty{display:grid;place-items:center;width:100%;height:100%;color:#7c8da2;font-weight:800}
+.usta-profile-post-meta{position:absolute;right:5px;bottom:5px;padding:3px 6px;border-radius:10px;background:#101c2b88;color:#fff;font-size:10px}
+.usta-profile-subscription{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #e7ebf0}
+.usta-profile-subscription p{margin:3px 0 0;font-size:11px}
+.usta-story-viewer{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#080d14f2;padding:20px}
+.usta-story-viewer img{max-width:min(100%,440px);max-height:78vh;object-fit:contain;border-radius:16px}
+.usta-story-viewer p{color:#fff;font-size:13px}
+.usta-story-close{position:absolute;top:20px;right:20px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:42px;height:42px;font-size:26px}
+.usta-admin-dashboard{display:grid;gap:16px;padding:8px 0 30px}
+.usta-admin-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.usta-admin-heading h1{margin:0;font-size:22px;color:#203a58}
+.usta-admin-heading p,.usta-admin-updated{margin:4px 0 0;color:#7b899b;font-size:11px}
+.usta-admin-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.usta-admin-metric{display:grid;gap:8px;padding:13px 12px;background:#f5f7fa;border-radius:13px;min-width:0}
+.usta-admin-metric span{font-size:10px;color:#6d7b8d}
+.usta-admin-metric strong{font-size:22px;color:#203a58;font-variant-numeric:tabular-nums}
+.usta-recommended-card img{object-fit:cover!important;object-position:center!important;width:100%!important;height:100%!important;opacity:.9!important}
+.usta-recommended-card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(14,28,44,.62),rgba(14,28,44,.03) 75%)}
+.usta-recommended-card>span:first-of-type{color:#fff!important;text-shadow:0 1px 4px #142338!important}
+.usta-recommended-card .usta-recommended-arrow{z-index:2}
+@media(max-width:420px){.usta-profile-avatar{width:76px;height:76px;flex-basis:76px}.usta-profile-top{gap:12px}.usta-profile-stats strong{font-size:15px}.usta-admin-metric{padding:11px}.usta-admin-metric strong{font-size:20px}}
+html.usta-dark .usta-profile-stats strong,html.usta-dark .usta-profile-name strong,html.usta-dark .usta-admin-heading h1,html.usta-dark .usta-admin-metric strong{color:#e6edf5}
+html.usta-dark .usta-profile-handle,html.usta-dark .usta-profile-bio,html.usta-dark .usta-profile-stats span{color:#aab8c8}
+html.usta-dark .usta-admin-metric{background:#1d3048}
+html.usta-dark .usta-profile-tabs,html.usta-dark .usta-profile-subscription{border-color:#304258;color:#d7e1ed}
