@@ -1021,29 +1021,18 @@
 
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
-    const panel=el('section',{className:'usta-search-page'});
-    const heading=el('div',{className:'usta-section-head'},el('h1',{textContent:'Поиск публикаций'}),el('p',{textContent:'Найдите товары, материалы, услуги и объявления по названию или описанию.'}));
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Что ищете?',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
-    const historyWrap=el('div',{className:'usta-search-history'});
-    const historyKey='usta_search_history_v1';
-    const readHistory=()=>{try{return JSON.parse(localStorage.getItem(historyKey)||'[]').filter(Boolean).slice(0,8);}catch(_){return [];}};
-    const drawHistory=()=>{const history=readHistory();historyWrap.replaceChildren();if(!history.length)return;
-      history.forEach(term=>historyWrap.append(el('button',{type:'button',textContent:term,onclick:()=>{input.value=term;paint();}})));
-      historyWrap.append(el('button',{type:'button',className:'usta-search-clear',textContent:'Очистить',onclick:()=>{localStorage.removeItem(historyKey);historyWrap.replaceChildren();}}));
-    };
+    const panel=el('section',{className:'usta-search-page usta-search-only'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
-    const count=el('p',{className:'usta-search-result-count'});
     const paint=()=>{
       search=input.value.trim();
       const matches=search?filteredListings('offer'):[];
-      count.textContent=search?(matches.length+' публикаций найдено'):'Введите название, категорию или ключевое слово.';
-      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):search?[emptyState('Ничего не найдено','Попробуйте другое название или ключевое слово.')]:[]));
+      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[]));
     };
     input.addEventListener('input',paint);
-    input.addEventListener('keydown',event=>{if(event.key==='Enter'&&input.value.trim()){const term=input.value.trim();const history=readHistory().filter(item=>item.toLowerCase()!==term.toLowerCase());history.unshift(term);localStorage.setItem(historyKey,JSON.stringify(history.slice(0,8)));drawHistory();}});
-    drawHistory();
-    panel.append(heading,input,historyWrap,count,resultsBox);
-    paint();app().replaceChildren(panel);setTimeout(()=>input.focus(),0);
+    panel.append(input,resultsBox);
+    app().replaceChildren(panel);
+    paint();
   }
 
   function renderNeeds() {
