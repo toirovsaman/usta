@@ -440,3 +440,23 @@ test('stories use colored unseen rings and gray viewed rings; admins bypass subs
   assert.match(styles, /background:#f5c400/);
   assert.match(styles, /background:#b8c0ca/);
 });
+
+
+test('Instagram stories have age labels, camera capture and a gallery fallback', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-social.css', root), 'utf8');
+  assert.match(market, /function storyAge\(/);
+  assert.match(market, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(market, /facingMode:\{ideal:facing\}/);
+  assert.match(market, /openStoryViewer\(story,/);
+  assert.match(market, /usta-camera-shutter/);
+  assert.match(styles, /usta-camera-overlay/);
+});
+
+test('listing contact and copy/share actions are placed before title and price', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const open = market.slice(market.indexOf('async function openListing'), market.indexOf('function openPayment'));
+  assert.ok(open.indexOf('listingTools,') < open.indexOf("textContent: item.title"));
+  assert.ok(open.indexOf('Написать в USTA') < open.indexOf("textContent: item.title"));
+  assert.doesNotMatch(open, /usta-detail-message-standalone.*info\.append/);
+});
