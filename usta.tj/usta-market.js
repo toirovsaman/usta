@@ -551,17 +551,33 @@
     render();
   }
 
+  async function uploadCommunityAvatar(client,communityId,userId,file,oldPath=null){
+    const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    if(!file||!extensions[file.type])throw new Error('Для фото сообщества выберите JPG, PNG или WebP.');
+    if(file.size>8*1024*1024)throw new Error('Фото сообщества должно быть не больше 8 МБ.');
+    const path=communityId+'/'+userId+'/avatar-'+crypto.randomUUID()+'.'+extensions[file.type];
+    const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
+    if(uploaded.error)throw uploaded.error;
+    const saved=await client.from('communities').update({avatar_path:path}).eq('id',communityId).eq('owner_id',userId).select('avatar_path').maybeSingle();
+    if(saved.error||!saved.data){await client.storage.from('community-media').remove([path]);throw saved.error||new Error('Нет прав изменить фото сообщества.');}
+    if(oldPath&&oldPath!==path)await client.storage.from('community-media').remove([oldPath]);
+    const signed=await client.storage.from('community-media').createSignedUrl(path,3600);
+    return {path,url:signed.data&&signed.data.signedUrl||''};
+  }
+
   async function renderCommunity(communityId) {
     const auth=window.USTA_AUTH;
     const client=auth&&auth.client;
     if(!client){app().replaceChildren(emptyState('Сообщества недоступны','Подключение к базе данных не настроено.'));return;}
     app().replaceChildren(renderLoadingSkeleton('feed',4));
     const {data:community,error:communityError}=await client.from('communities')
-      .select('id,owner_id,kind,name,username,description,visibility,allow_comments,created_at')
+      .select('id,owner_id,kind,name,username,description,visibility,allow_comments,avatar_path,created_at')
       .eq('id',communityId).maybeSingle();
     if(communityError||!community){app().replaceChildren(emptyState('Сообщество недоступно','Возможно, оно закрыто или удалено.'));return;}
     const userId=auth.session?auth.session.user.id:null;
     const isOwner=!!(userId&&community.owner_id===userId);
+    let communityAvatarUrl='';
+    if(community.avatar_path){const signed=await client.storage.from('community-media').createSignedUrl(community.avatar_path,3600);if(!signed.error&&signed.data)communityAvatarUrl=signed.data.signedUrl;}
     let isMember=isOwner;
     if(userId&&!isOwner){
       const membership=await client.from('community_members').select('community_id')
@@ -601,7 +617,12 @@
     const statsMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,stat]));
     const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
     const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
-    const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{route='messages';currentCommunityId=null;render();}});
+    const back=el('button',{type:'button',className:'usta-community-back',textContent:'‹',title:'Назад к сообщениям','aria-label':'Назад к сообщениям',onclick:()=>{route='messages';currentCommunityId=null;render();}});
+    const avatarPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',className:'usta-community-avatar-input'});
+    const avatar=el(isOwner?'button':'div',{type:isOwner?'button':undefined,className:'usta-community-avatar'+(isOwner?' is-editable':''),title:isOwner?'Изменить фото сообщества':'Фото сообщества','aria-label':isOwner?'Изменить фото сообщества':'Фото сообщества',onclick:()=>{if(isOwner)avatarPicker.click();}});
+    const drawAvatar=url=>{avatar.replaceChildren();if(url)avatar.append(el('img',{src:url,alt:'Фото сообщества',loading:'lazy'}));else avatar.textContent=community.kind==='group'?'👥':'📢';if(isOwner)avatar.append(el('span',{className:'usta-community-avatar-edit',textContent:'+'}));};
+    drawAvatar(communityAvatarUrl);
+    avatarPicker.addEventListener('change',async()=>{const file=avatarPicker.files&&avatarPicker.files[0];if(!file)return;try{avatar.disabled=true;const saved=await uploadCommunityAvatar(client,community.id,userId,file,community.avatar_path);community.avatar_path=saved.path;communityAvatarUrl=saved.url;drawAvatar(saved.url);communityListCache=null;toast('Фото сообщества обновлено.');}catch(error){toast(error.message||'Не удалось обновить фото сообщества.');}finally{avatar.disabled=false;avatarPicker.value='';}});
     const writeButton=el('button',{type:'button',className:'usta-community-write-button',textContent:'Написать',onclick:()=>{
       if(!userId){auth.showAuthModal();return;}
       if(!isOwner&&community.owner_id){startDirectConversation(community.owner_id);return;}
@@ -610,7 +631,7 @@
       else toast('Здесь пока нет поля для публикации.');
     }});
     const heading=el('header',{className:'usta-community-feed-heading usta-telegram-community-header'},
-      el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
+      back,avatar,avatarPicker,
       el('div',{className:'usta-community-copy'},el('h1',{textContent:community.name}),el('p',{textContent:'@'+(community.username||'usta')})),
       ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[]),
       writeButton
@@ -726,7 +747,7 @@
       }
       feed.append(postCard);
     });
-    app().replaceChildren(el('section',{className:'usta-community-page'},back,heading,feed));
+    app().replaceChildren(el('section',{className:'usta-community-page'},heading,feed));
     if(communityFeedChannel)client.removeChannel(communityFeedChannel);
     communityFeedChannel=client.channel('usta-community-'+communityId)
       .on('postgres_changes',{event:'*',schema:'public',table:'community_posts',filter:'community_id=eq.'+communityId},()=>{
