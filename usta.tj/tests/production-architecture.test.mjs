@@ -245,3 +245,23 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(sw, /usta-shell-v20/);
   assert.match(sw, /privacy-policy\.html/);
 });
+
+
+test('community feed includes group posts, channel announcements, comments and reactions with realtime refresh', async () => {
+  const sql = await readFile(new URL('supabase/migrations/20270101110000_community_posts_comments_reactions.sql', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(sql, /create table public\.community_posts/);
+  assert.match(sql, /create table public\.community_post_comments/);
+  assert.match(sql, /create table public\.community_post_reactions/);
+  assert.match(sql, /Members can post in groups and owners can post in channels/);
+  assert.match(sql, /Group members can comment/);
+  assert.match(sql, /alter publication supabase_realtime add table public\.community_posts/);
+  assert.match(market, /async function renderCommunity/);
+  assert.match(market, /function openCommunity/);
+  assert.match(market, /rpc\('get_community_post_reaction_count'/);
+  assert.match(market, /community_posts/);
+  assert.match(market, /community_post_comments/);
+  assert.match(market, /community_post_reactions/);
+  assert.match(market, /community\/\+encodeURIComponent\(currentCommunityId\)/);
+  assert.match(market, /usta-community-\W/);
+});
