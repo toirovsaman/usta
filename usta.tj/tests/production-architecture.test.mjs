@@ -684,11 +684,11 @@ test('v58 update button is manual-only and disabled when no waiting worker exist
   assert.match(market, /registration\.waiting\.postMessage\(\{type:'SKIP_WAITING'\}\)/);
   assert.doesNotMatch(sw, /install[^]*?skipWaiting\(\)/);
 });
-test('v58 home feed galleries support touch swipe and media stays fully contained', async () => {
+test('v58 home feed galleries support pointer swipe and media stays fully contained', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   assert.match(market, /function attachHorizontalMediaSwipe/);
-  assert.match(market, /touchmove/);
+  assert.match(market, /pointermove/);
   assert.match(market, /attachHorizontalMediaSwipe\(track/);
   assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame>video[\s\S]*?object-fit:contain!important/);
   assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame:not\(\.is-video\)>img[\s\S]*?object-fit:contain!important/);
