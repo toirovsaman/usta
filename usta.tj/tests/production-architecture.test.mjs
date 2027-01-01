@@ -149,7 +149,7 @@ test('Instagram-style profile includes posts, follower counts and subscription s
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
   const migration = await readFile(new URL('supabase/migrations/20270101130000_instagram_stories_admin_analytics.sql', root), 'utf8');
-  assert.match(market, /async function renderProfile\(\)/);
+  assert.match(market, /async function renderProfile\(profileId = null\)/);
   assert.match(market, /user_follows/);
   assert.match(market, /usta-profile-post-grid/);
   assert.match(market, /user_stories/);
