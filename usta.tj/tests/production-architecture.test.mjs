@@ -104,7 +104,7 @@ test('listing cards use a square swipe gallery and the add form exposes key fiel
   assert.match(market, /usta-card-gallery-track/);
   assert.match(market, /photo_urls/);
   assert.match(market, /field\('Раздел',section,true\)/);
-  assert.match(market, /field\('Фотографии',photoFile,true\)/);
+  assert.match(market, /field\('Фото и видео',photoFile,true\)/);
   assert.match(market, /Объявление добавлено/);
   assert.match(styles, /\.usta-card-gallery\s*\{[^}]*aspect-ratio:1\/1/s);
 });
@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v31/);
+  assert.match(sw, /usta-shell-v32/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -378,4 +378,27 @@ test('profile does not expose internal admin role as a public label', async () =
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.doesNotMatch(market, /permanentAdmin\?'Администратор'/);
   assert.match(market, /permanentAdmin\?'Доступ USTA'/);
+});
+
+
+test('gallery-first listing uploads accept videos and stories can be video', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101170000_video_stories_gallery.sql', root), 'utf8');
+  assert.match(market, /usta-youtube-upload/);
+  assert.match(market, /accept:'image\/jpeg,image\/png,image\/webp,video\/mp4,video\/webm,video\/quicktime,video\/x-m4v',multiple:true/);
+  assert.match(market, /function renderSearch\(\)/);
+  assert.match(market, /else if \(route === 'search'\) renderSearch\(\)/);
+  assert.match(market, /Поиск публикаций/);
+  assert.match(market, /isVideoMedia\(story\.media_url\)\?el\('video'/);
+  assert.match(market, /video\/quicktime/);
+  assert.match(migration, /update storage\.buckets[\s\S]*where id='usta-stories'/);
+  assert.match(migration, /video\/x-m4v/);
+});
+
+test('profile avatar has no plus badge and still opens the two media actions', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.doesNotMatch(market, /usta-profile-avatar-edit/);
+  assert.match(market, /Добавить фото профиля/);
+  assert.match(market, /Добавить историю/);
+  assert.match(market, /showProfileMediaMenu\(\)/);
 });

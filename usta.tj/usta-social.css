@@ -64,3 +64,45 @@ html.usta-dark .usta-profile-menu-action{background:#1b2b41!important;color:#edf
 html.usta-dark .usta-pro-feed .usta-card{background:#111e31!important}
 html.usta-dark .usta-card-description{color:#a8b8cc!important}
 @media(min-width:760px){.usta-pro-feed.usta-grid{max-width:680px!important;margin-inline:auto!important}.usta-pro-feed .usta-card-gallery{max-height:680px!important}}
+
+
+/* YouTube-inspired media-first publishing flow */
+.usta-youtube-upload{display:grid;gap:10px;padding:20px;border:1px dashed #9aacc3;border-radius:18px;background:#f5f8fc;text-align:center}
+.usta-youtube-upload-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto;border-radius:16px;background:#e4efff;color:#176ed2;font-size:30px;font-weight:400}
+.usta-youtube-upload>strong{font-size:16px;color:#172b45}
+.usta-youtube-upload>p{margin:0;color:#718096;font-size:13px}
+.usta-youtube-upload .usta-field{text-align:left}
+.usta-youtube-upload .usta-gallery-picker{width:100%;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:#fff;color:#26384d}
+.usta-gallery-picker::file-selector-button{margin-right:10px;padding:9px 13px;border:0;border-radius:9px;background:#176ed2;color:#fff;font-weight:700}
+.usta-youtube-upload .usta-upload-hint{margin:0;text-align:left}
+.usta-youtube-upload .usta-upload-previews{justify-content:flex-start}
+.usta-create-form .usta-publish-button{width:100%;min-height:50px;border-radius:13px}
+.usta-search-page{display:grid;gap:12px;max-width:900px;margin:0 auto;padding:8px 0 24px}
+.usta-search-page-input{width:100%;min-height:50px;padding:13px 16px;border:1px solid #dce5ef;border-radius:14px;background:#fff;color:#172b45;font-size:16px;outline:none}
+.usta-search-page-input:focus{border-color:#2677d5;box-shadow:0 0 0 3px rgba(38,119,213,.12)}
+.usta-search-result-count{margin:0;color:#718096;font-size:13px}
+.usta-search-results{margin-top:4px}
+.usta-profile-avatar-edit{display:none!important}
+.usta-profile-top{display:grid!important;grid-template-columns:104px minmax(0,1fr)!important;align-items:center!important;gap:18px!important}
+.usta-profile-top-main{display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important}
+.usta-profile-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;text-align:center!important}
+.usta-profile-stats>div{display:grid!important;gap:3px!important}
+.usta-profile-stats strong{font-size:18px!important;font-weight:800!important;color:inherit!important}
+.usta-profile-stats span{font-size:11px!important;color:#718096!important}
+.usta-profile-name{grid-column:1/-1!important}
+.usta-profile-post-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
+.usta-profile-post{position:relative!important;aspect-ratio:1/1!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#e9eef5!important}
+.usta-profile-post img,.usta-profile-post video{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-profile-post-meta{position:absolute!important;left:5px!important;bottom:5px!important;padding:3px 6px!important;border-radius:7px!important;background:rgba(0,0,0,.55)!important;color:#fff!important;font-size:11px!important}
+.usta-story-viewer video{display:block!important;max-width:100%!important;max-height:82vh!important;object-fit:contain!important;border-radius:14px!important}
+html.usta-dark .usta-youtube-upload{background:#142238!important;border-color:#344c68!important}
+html.usta-dark .usta-youtube-upload>strong{color:#edf4ff!important}
+html.usta-dark .usta-youtube-upload>p{color:#a8b8cc!important}
+html.usta-dark .usta-youtube-upload .usta-gallery-picker,html.usta-dark .usta-search-page-input{background:#0d1a2c!important;border-color:#34445c!important;color:#edf4ff!important}
+@media(max-width:520px){
+ .usta-youtube-upload{padding:16px 12px}
+ .usta-profile-top{grid-template-columns:86px minmax(0,1fr)!important;gap:12px!important}
+ .usta-profile-avatar{width:86px!important;height:86px!important;flex-basis:86px!important}
+ .usta-profile-stats strong{font-size:16px!important}
+ .usta-profile-stats span{font-size:10px!important}
+}
