@@ -739,3 +739,13 @@ html.usta-dark .usta-add-media-button{background:#293443!important;border-color:
 html.usta-dark .usta-community-media-dots span{background:#586273!important}
 html.usta-dark .usta-community-media-dots span.active{background:#f5c400!important}
 @media(max-width:600px){.usta-community-page{padding-bottom:90px!important}.usta-community-post-track{width:100%!important}.usta-community-media-frame{max-height:70vh!important}.usta-community-media-frame.is-video{aspect-ratio:9/16!important}}
+
+/* Instagram-style centered create action */
+.usta-bottom-nav>.usta-bottom-create{
+  display:grid!important;place-items:center!important;width:48px!important;height:48px!important;
+  min-width:48px!important;border-radius:50%!important;background:#111!important;color:#fff!important;
+  border:1px solid #111!important;box-shadow:0 4px 12px rgba(0,0,0,.16)!important;
+}
+.usta-bottom-nav>.usta-bottom-create svg{width:25px!important;height:25px!important;stroke:#fff!important;stroke-width:2.4!important}
+.usta-bottom-nav>.usta-bottom-create:active{transform:scale(.94)!important}
+html.usta-dark .usta-bottom-nav>.usta-bottom-create{background:#080a0d!important;color:#fff!important;border-color:#080a0d!important}
