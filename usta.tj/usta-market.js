@@ -1622,7 +1622,7 @@
     const counter=el('span',{className:'usta-media-lightbox-counter'});
     const dots=el('div',{className:'usta-media-lightbox-dots'});
     const dotNodes=list.map((_,i)=>el('button',{type:'button',className:'usta-media-lightbox-dot'+(i===index?' active':''),'aria-label':'Фото '+(i+1),onclick:()=>show(i)}));
-    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()});
+    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:close});
     const previous=el('button',{type:'button',className:'usta-media-lightbox-prev',textContent:'‹','aria-label':'Предыдущее',onclick:()=>show(index-1)});
     const nextButton=el('button',{type:'button',className:'usta-media-lightbox-next',textContent:'›','aria-label':'Следующее',onclick:()=>show(index+1)});
     let media=null;
