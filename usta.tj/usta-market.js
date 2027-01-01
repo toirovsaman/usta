@@ -1250,6 +1250,7 @@
     const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',multiple:true,className:'usta-gallery-picker'});
     const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео из галереи. Фото до 8 МБ, видео до 50 МБ.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
+    let selectedMediaFiles=[];
     const error = el('p',{className:'usta-error','aria-live':'polite'});
     function field(label,control,required=false){
       return el('div',{className:'usta-field'},el('label',{textContent:label+(required?' *':'')}),control);
@@ -1304,25 +1305,50 @@
     if(Object.values(savedDraft).some(value=>String(value||'').trim())) {
       photoHint.textContent='Черновик восстановлен. Выбранные фотографии нужно добавить заново.';
     }
+    function renderSelectedMedia(){
+      photoPreview.replaceChildren();
+      selectedMediaFiles.forEach((file,index)=>{
+        const url=URL.createObjectURL(file),isVideo=file.type.startsWith('video/');
+        const preview=isVideo?el('video',{src:url,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:file.name,loading:'lazy'});
+        const tile=el('div',{className:'usta-upload-preview'+(isVideo?' is-video':'')});
+        const controls=el('div',{className:'usta-upload-preview-controls'});
+        controls.append(
+          el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length}),
+          el('button',{type:'button',className:'usta-media-control',textContent:'↑',title:'Переместить раньше','aria-label':'Переместить раньше',disabled:index===0,onclick:()=>moveSelectedMedia(index,index-1)}),
+          el('button',{type:'button',className:'usta-media-control',textContent:'↓',title:'Переместить позже','aria-label':'Переместить позже',disabled:index===selectedMediaFiles.length-1,onclick:()=>moveSelectedMedia(index,index+1)}),
+          el('button',{type:'button',className:'usta-media-control',textContent:'↻',title:'Заменить файл','aria-label':'Заменить файл',onclick:()=>{
+            const picker=el('input',{type:'file',accept:photoFile.accept});
+            picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\\/(jpeg|png|webp)|video\\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;renderSelectedMedia();};
+            picker.click();
+          }}),
+          el('button',{type:'button',className:'usta-media-control is-remove',textContent:'×',title:'Удалить файл','aria-label':'Удалить файл',onclick:()=>{selectedMediaFiles.splice(index,1);renderSelectedMedia();}})
+        );
+        tile.append(preview,controls);photoPreview.append(tile);
+      });
+      photoHint.textContent='Выбрано файлов: '+selectedMediaFiles.length+' из 10. Можно заменить, удалить и изменить порядок.';
+    }
+    function moveSelectedMedia(from,to){
+      if(to<0||to>=selectedMediaFiles.length)return;
+      const [file]=selectedMediaFiles.splice(from,1);selectedMediaFiles.splice(to,0,file);renderSelectedMedia();
+    }
     photoFile.onchange=()=>{
-      const files=Array.from(photoFile.files||[]);
-      photoPreview.replaceChildren(...files.slice(0,10).map(file=>{
-        const preview=file.type.startsWith('video/')?el('video',{muted:true,playsInline:true,preload:'metadata'}):el('img',{alt:file.name});
-        preview.src=URL.createObjectURL(file);
-        return el('div',{className:'usta-upload-preview'+(file.type.startsWith('video/')?' is-video':'')},preview);
-      }));
-      photoHint.textContent=files.length>10
-        ? 'Выбрано '+files.length+' файлов. Будут загружены первые 10.'
-        : 'Выбрано файлов: '+files.length+' из 10.';
+      const incoming=Array.from(photoFile.files||[]);
+      const valid=incoming.filter(file=>/^(image\\/(jpeg|png|webp)|video\\/(mp4|webm|quicktime|x-m4v))$/.test(file.type));
+      const remaining=Math.max(0,10-selectedMediaFiles.length);
+      selectedMediaFiles.push(...valid.slice(0,remaining));
+      photoFile.value='';
+      if(incoming.length!==valid.length)toast('Некоторые файлы не поддерживаются.');
+      if(valid.length>remaining)toast('Можно добавить не больше 10 файлов.');
+      renderSelectedMedia();
     };
 
     const submit=el('button',{type:'button',className:'usta-primary-button usta-publish-button',textContent:'Опубликовать объявление'});
     submit.onclick=async()=>{
       const digits=phone.value.replace(/\D/g,'');
-      const selectedPhotos=Array.from(photoFile.files||[]).slice(0,10);
+      const selectedPhotos=selectedMediaFiles.slice(0,10);
       if(!title.value.trim()){error.textContent='Укажите название объявления.';title.focus();return;}
       if(digits.length<9||digits.length>15){error.textContent='Укажите корректный номер телефона.';phone.focus();return;}
-      if(!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию.';photoFile.focus();return;}
+      if(!selectedPhotos.length){error.textContent='Добавьте хотя бы одну фотографию или видео.';photoFile.focus();return;}
       if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';customCat.focus();return;}
       if(mode.value==='rent'&&!rentalPeriod.value){error.textContent='Выберите период аренды.';return;}
       if(price.value && Number(price.value)<0){error.textContent='Цена не может быть отрицательной.';return;}
