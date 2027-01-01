@@ -2522,7 +2522,7 @@
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
     const finish=()=>{if(button)button.classList.remove('is-updating');};
-    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','60');location.replace(target.href);};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','61');location.replace(target.href);};
     try{
       if(!('serviceWorker' in navigator)){finish();setUpdateButtonAvailability(button,false,'Обновления недоступны');toast('Проверка обновлений недоступна.');return;}
       const registration=await navigator.serviceWorker.getRegistration();
