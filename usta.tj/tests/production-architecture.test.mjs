@@ -599,3 +599,42 @@ test('create glyph has dark contrast in light theme and white contrast in dark t
   assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create svg[\s\S]*?stroke:#17212f!important/);
   assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create svg[\s\S]*?stroke:#fff!important/);
 });
+
+
+test('listing upload preview uses a draggable 9:16 media frame and percentage offsets', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /usta-upload-crop-frame/);
+  assert.match(market, /selectedMediaPositions/);
+  assert.match(market, /photo_positions:selectedPositions/);
+  assert.match(market, /setProperty\('--usta-media-x'/);
+  assert.match(market, /setProperty\('--usta-media-y'/);
+  assert.match(styles, /aspect-ratio:9\/16!important/);
+  assert.match(styles, /touch-action:none!important/);
+  assert.match(styles, /object-fit:contain!important/);
+});
+
+test('listing card and detail preserve media offsets from the listing record', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.match(market, /item\.photoPositions&&item\.photoPositions\[index\]/);
+  assert.match(market, /item\.photoPositions&&item\.photoPositions\[activePhotoIndex\]/);
+  assert.match(auth, /photo_positions: Array\.isArray\(ad\.photoPositions\)/);
+  assert.match(auth, /photoPositions: Array\.isArray\(row\.photo_positions\)/);
+});
+
+test('database migration adds JSONB offsets for listing media', async () => {
+  const sql = await readFile(new URL('supabase/migrations/202701020001_listing_media_positions.sql', root), 'utf8');
+  assert.match(sql, /add column if not exists photo_positions jsonb not null default '\[\]'::jsonb/i);
+});
+
+test('application refresh uses a refresh icon and waits for the service worker', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const sw = await readFile(new URL('sw.js', root), 'utf8');
+  assert.match(market, /usta-app-refresh-mark/);
+  assert.match(market, /controllerchange/);
+  assert.match(html, /updateViaCache:"none"/);
+  assert.match(sw, /usta-shell-v55/);
+  assert.match(sw, /cache: "no-store"/);
+});
