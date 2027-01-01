@@ -765,6 +765,34 @@
     return panel;
   }
 
+  async function loadHomeStories() {
+    const auth=window.USTA_AUTH;
+    if(!auth||!auth.client)return;
+    const {data:stories,error}=await auth.client.from('user_stories')
+      .select('id,user_id,media_url,caption,created_at,expires_at')
+      .gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(30);
+    if(error||!stories||!stories.length)return;
+    const ids=[...new Set(stories.map(story=>story.user_id))];
+    const {data:profiles}=await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
+    const people=new Map((profiles||[]).map(person=>[person.id,person]));
+    const strip=el('section',{className:'usta-stories-strip usta-home-stories','aria-label':'Истории'});
+    stories.forEach(story=>{
+      const person=people.get(story.user_id)||{};
+      const button=el('button',{type:'button',className:'usta-story-item',title:person.username?'@'+person.username:'История',onclick:()=>{
+        const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
+        overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),el('img',{src:story.media_url,alt:story.caption||'История'}),...(story.caption?[el('p',{textContent:story.caption})]:[]));
+        document.body.append(overlay);
+      }});
+      const avatar=el('span',{className:'usta-story-ring'});
+      if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));
+      else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
+      button.append(avatar,el('small',{textContent:person.username?'@'+person.username:'Пользователь'}));
+      strip.append(button);
+    });
+    const appRoot=app(), first=appRoot.firstElementChild;
+    if(first)first.after(strip);else appRoot.prepend(strip);
+  }
+
   function renderHome() {
     const panel = hero();
     const sectionButtons = el('div', { className: 'usta-pro-sections', role: 'group', 'aria-label': 'Тип объявлений' });
@@ -826,6 +854,7 @@
       filters,
       ...(results.length?[heading,advancedFilters,el('section',{className:'usta-grid usta-pro-feed'},...results.map(listingCard))]:[])
     );
+    loadHomeStories();
   }
 
   function renderNeeds() {
@@ -1526,7 +1555,7 @@
       const post=el('button',{type:'button',className:'usta-profile-post',title:item.title||'Объявление',onclick:()=>openListing(item)});
       if(image)post.append(isVideoMedia(image)?el('video',{src:image,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'}));
       else post.append(el('span',{className:'usta-profile-post-empty',textContent:'USTA'}));
-      post.append(el('span',{className:'usta-profile-post-meta',textContent:'♡ '+Number(item.like_count||0)}));
+      const postLikes=el('span',{className:'usta-profile-post-meta',textContent:'♡ …'});if(auth.client)auth.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{postLikes.textContent='♡ '+(result.error?0:(result.data||0));}).catch(()=>{postLikes.textContent='♡ 0';});post.append(postLikes);
       if(item.expires_at&&item.opening_type!=='admin'){const daysLeft=Math.max(0,Math.ceil((new Date(item.expires_at).getTime()-Date.now())/86400000));post.append(el('span',{className:'usta-profile-post-expiry',textContent:daysLeft>0?'Осталось '+daysLeft+' дн.':'Истекло'}));}
       grid.append(post);
     });
