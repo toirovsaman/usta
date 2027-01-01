@@ -28,7 +28,7 @@
     if (/invalid login credentials|Invalid login credentials/i.test(message)) return 'Неверный Email или пароль.';
     if (/email not confirmed/i.test(message)) return 'Подтвердите Email по ссылке из письма.';
     if (/already registered|already been registered|User already registered/i.test(message)) return 'Пользователь с таким Email уже зарегистрирован.';
-    if (/password/i.test(message) && /weak|characters/i.test(message)) return 'Пароль должен содержать минимум 8 символов и заглавную букву.';
+    if (/password/i.test(message) && /weak|characters/i.test(message)) return 'Пароль должен содержать минимум 10 символов, заглавную и строчную буквы, цифру и символ.';
     if (/rate limit/i.test(message)) return 'Слишком много попыток. Повторите позже.';
     if (/otp_expired|expired/i.test(message)) return 'Срок действия ссылки истёк. Запросите новую.';
     return 'Не удалось выполнить действие. Проверьте данные и подключение.';
