@@ -566,3 +566,36 @@ test('mobile form fields stay editable and camera permission errors explain reco
   assert.match(market, /Закройте другие всплывающие окна/);
   assert.match(styles, /\.usta-create-form input[\s\S]*?user-select:text!important/);
 });
+
+
+test('search has visual categories and individually removable recent queries', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /usta-search-category-grid/);
+  assert.match(market, /usta-search-history-remove/);
+  assert.match(market, /usta-search-history/);
+  assert.match(styles, /\.usta-search-category-card/);
+});
+
+test('listing media supports full-fit feed display and zoomable swipe gallery', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /openListingMediaViewer/);
+  assert.match(market, /usta-media-lightbox-dots/);
+  assert.match(styles, /object-fit:contain!important/);
+  assert.match(styles, /\.usta-media-lightbox-stage/);
+});
+
+test('listing share includes chats, communities and external share services', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  for (const text of ['conversation_messages','community_posts','community_members','wa.me','t.me/share/url','instagram.com']) assert.ok(market.includes(text), 'missing share destination: '+text);
+  assert.match(styles, /\.usta-share-sheet/);
+  assert.match(styles, /\.usta-share-targets/);
+});
+
+test('create glyph has dark contrast in light theme and white contrast in dark theme', async () => {
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create svg[\s\S]*?stroke:#17212f!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create svg[\s\S]*?stroke:#fff!important/);
+});
