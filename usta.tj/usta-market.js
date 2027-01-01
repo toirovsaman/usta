@@ -166,7 +166,12 @@
   async function reportListing(item) {
     const auth=window.USTA_AUTH;
     if(!auth || !auth.session){auth&&auth.showAuthModal();return;}
-    const reason=window.prompt('Причина жалобы:\\n1 — Спам\\n2 — Мошенничество\\n3 — Неверная информация\\n4 — Запрещённый контент\\n5 — Другое','1');
+    const reason=window.prompt('Причина жалобы:\
+1 — Спам\
+2 — Мошенничество\
+3 — Неверная информация\
+4 — Запрещённый контент\
+5 — Другое','1');
     if(reason===null)return;
     const reasons={'1':'spam','2':'fraud','3':'wrong_info','4':'prohibited','5':'other'};
     if(!reasons[reason.trim()]){toast('Выберите причину от 1 до 5.');return;}
@@ -275,14 +280,17 @@
     );
     card.onsubmit=async event=>{
       event.preventDefault();submit.disabled=true;error.textContent='';
-      const handle=el('input',{type:'text',maxLength:32,placeholder:'@username (необязательно)'});\n      card.insertBefore(handle,error);\n      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim().replace(/^@/, '')||null});
+      const handle=el('input',{type:'text',maxLength:32,placeholder:'@username (необязательно)'});
+      card.insertBefore(handle,error);
+      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim().replace(/^@/, '')||null});
       submit.disabled=false;
       if(result.error){
         error.textContent=result.error.message||'Не удалось создать сообщество.';
         if(/подписк/i.test(error.textContent)&&!auth.isAdmin) showSocialCreationOffer(kind);
         return;
       }
-      overlay.remove();toast(kind==='group'?'Группа создана.':'Канал создан.');\n      openCommunity(result.data);
+      overlay.remove();toast(kind==='group'?'Группа создана.':'Канал создан.');
+      openCommunity(result.data);
     };
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     document.body.append(overlay);name.focus();
@@ -763,7 +771,7 @@
     const recommendedItems=[
       {title:'Цемент и смеси',section:'catalog',category:'cement',image:'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=85'},
       {title:'Кирпич и блоки',section:'catalog',category:'brick',image:'https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?auto=format&fit=crop&w=900&q=85'},
-      {title:'Инструменты',section:'catalog',category:'tools-material',image:'https://images.unsplash.com/photo-1581147036324-c17ac41f7c?auto=format&fit=crop&w=900&q=85'},
+      {title:'Инструменты',section:'catalog',category:'tools-material',image:'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85'},
       {title:'Мебель',section:'catalog',category:'furniture',image:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=85'}
     ];
     const recommendedGrid=el('div',{className:'usta-recommended-grid'});
@@ -1590,7 +1598,25 @@
     } catch (_) { route='home'; currentConversationId=null;currentCommunityId=null; }
   }
 
-  async function trackPageView() {\n    const auth=window.USTA_AUTH;const client=auth&&auth.client;if(!client)return;\n    const key='usta_page_seen_'+route;try{const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<60000)return;sessionStorage.setItem(key,String(Date.now()));}catch(_){}\n    let visitor='';try{visitor=localStorage.getItem('usta_visitor_key')||'';if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('usta_visitor_key',visitor);}}catch(_){visitor=crypto.randomUUID();}\n    client.from('page_view_events').insert({visitor_key:visitor,user_id:auth.session?auth.session.user.id:null,route}).then(()=>{});\n  }\n\n  async function renderAdminDashboard() {\n    const auth=window.USTA_AUTH;if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));return;}\n    app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загружаем аналитику…'}));\n    const {data,error}=await auth.client.rpc('get_usta_admin_dashboard');\n    if(error){app().replaceChildren(emptyState('Не удалось загрузить аналитику',error.message));return;}\n    const labels=[['visits_24h','Просмотры за 24 ч'],['visitors_24h','Посетители за 24 ч'],['visits_7d','Просмотры за 7 дней'],['visitors_7d','Посетители за 7 дней'],['users_total','Пользователи'],['users_7d','Новые за 7 дней'],['listings_total','Все объявления'],['listings_active','Активные объявления'],['listings_pending','Ожидают оплаты'],['listing_views_total','Просмотры объявлений'],['messages_total','Сообщения'],['communities_total','Каналы и группы'],['community_members_total','Участники сообществ'],['community_posts_total','Публикации сообществ'],['stories_active','Активные истории'],['subscriptions_active','Активные подписки']];\n    const cards=el('div',{className:'usta-admin-metrics'});labels.forEach(([key,label])=>cards.append(el('article',{className:'usta-admin-metric'},el('span',{textContent:label}),el('strong',{textContent:Number(data[key]||0).toLocaleString('ru-RU')}))));\n    const page=el('section',{className:'usta-admin-dashboard'},el('div',{className:'usta-admin-heading'},el('div',{},el('h1',{textContent:'USTA · Dashboard'}),el('p',{textContent:'Общая статистика платформы'})),el('button',{type:'button',className:'usta-secondary-button',textContent:'Обновить',onclick:()=>renderAdminDashboard()})),cards,el('p',{className:'usta-admin-updated',textContent:'Обновлено: '+new Date(data.generated_at||Date.now()).toLocaleString('ru-RU')}));\n    app().replaceChildren(page);\n  }\n\n  async function render() {
+  async function trackPageView() {
+    const auth=window.USTA_AUTH;const client=auth&&auth.client;if(!client)return;
+    const key='usta_page_seen_'+route;try{const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<60000)return;sessionStorage.setItem(key,String(Date.now()));}catch(_){}
+    let visitor='';try{visitor=localStorage.getItem('usta_visitor_key')||'';if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('usta_visitor_key',visitor);}}catch(_){visitor=crypto.randomUUID();}
+    client.from('page_view_events').insert({visitor_key:visitor,user_id:auth.session?auth.session.user.id:null,route}).then(()=>{});
+  }
+
+  async function renderAdminDashboard() {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));return;}
+    app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загружаем аналитику…'}));
+    const {data,error}=await auth.client.rpc('get_usta_admin_dashboard');
+    if(error){app().replaceChildren(emptyState('Не удалось загрузить аналитику',error.message));return;}
+    const labels=[['visits_24h','Просмотры за 24 ч'],['visitors_24h','Посетители за 24 ч'],['visits_7d','Просмотры за 7 дней'],['visitors_7d','Посетители за 7 дней'],['users_total','Пользователи'],['users_7d','Новые за 7 дней'],['listings_total','Все объявления'],['listings_active','Активные объявления'],['listings_pending','Ожидают оплаты'],['listing_views_total','Просмотры объявлений'],['messages_total','Сообщения'],['communities_total','Каналы и группы'],['community_members_total','Участники сообществ'],['community_posts_total','Публикации сообществ'],['stories_active','Активные истории'],['subscriptions_active','Активные подписки']];
+    const cards=el('div',{className:'usta-admin-metrics'});labels.forEach(([key,label])=>cards.append(el('article',{className:'usta-admin-metric'},el('span',{textContent:label}),el('strong',{textContent:Number(data[key]||0).toLocaleString('ru-RU')}))));
+    const page=el('section',{className:'usta-admin-dashboard'},el('div',{className:'usta-admin-heading'},el('div',{},el('h1',{textContent:'USTA · Dashboard'}),el('p',{textContent:'Общая статистика платформы'})),el('button',{type:'button',className:'usta-secondary-button',textContent:'Обновить',onclick:()=>renderAdminDashboard()})),cards,el('p',{className:'usta-admin-updated',textContent:'Обновлено: '+new Date(data.generated_at||Date.now()).toLocaleString('ru-RU')}));
+    app().replaceChildren(page);
+  }
+
+  async function render() {
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
       messageChannel = null;
