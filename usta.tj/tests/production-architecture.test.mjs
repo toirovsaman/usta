@@ -544,3 +544,24 @@ test('search discovery shows existing active publications before a query and mon
   assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#171717!important/);
   assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#f2f2f2!important/);
 });
+
+
+test('create button is round yellow, app install and update actions are available before account deletion', async () => {
+  const market = await readFile(new URL('../usta-market.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../usta-v38-glass-social.css', import.meta.url), 'utf8');
+  assert.match(market, /Скачать приложение/);
+  assert.match(market, /Обновить приложение/);
+  assert.match(market, /function installUstaApp/);
+  assert.match(market, /function updateUstaApp/);
+  assert.match(styles, /\.usta-bottom-nav \.usta-bottom-create \.usta-bottom-icon[\s\S]*?border-radius:50%!important/);
+  assert.match(styles, /background:#f5c400!important/);
+  assert.match(styles, /\.usta-profile-edit-button[\s\S]*?width:80%!important/);
+  assert.match(styles, /margin:0 0 5px 10%!important/);
+});
+
+test('mobile publication and profile text fields remain editable and camera denial has recovery guidance', async () => {
+  const market = await readFile(new URL('../usta-market.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../usta-v38-glass-social.css', import.meta.url), 'utf8');
+  assert.match(market, /Закройте другие всплывающие окна/);
+  assert.match(styles, /\.usta-create-form input[\s\S]*?user-select:text!important/);
+});
