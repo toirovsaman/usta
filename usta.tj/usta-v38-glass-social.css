@@ -1488,3 +1488,5 @@ html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta
 .usta-drawer-update.has-update{opacity:1!important;filter:none!important;border-color:rgba(245,211,75,.7)!important}
 .usta-drawer-update.is-checking .usta-app-refresh-mark svg{animation:usta-refresh-spin .8s linear infinite!important}
 .usta-drawer-update.is-updating{cursor:progress!important}
+
+.usta-share-target-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
