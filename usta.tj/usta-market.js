@@ -241,20 +241,93 @@
     updateBottomNav();
   }
 
+  function openCommunityCreator(kind) {
+    const auth=window.USTA_AUTH;
+    if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+    const overlay=el('div',{className:'usta-modal-backdrop'});
+    const card=el('form',{className:'usta-community-modal'});
+    const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:kind==='group'?'Например: Мастера Худжанда':'Например: Новости USTA'});
+    const description=el('textarea',{rows:3,maxLength:500,placeholder:'Кратко расскажите о сообществе'});
+    const visibility=el('select');
+    visibility.append(el('option',{value:'public',textContent:'Открытое — видно всем'}),el('option',{value:'private',textContent:'Закрытое — только участникам'}));
+    const error=el('p',{className:'usta-error','aria-live':'polite'});
+    const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:kind==='group'?'Создать группу':'Создать канал'});
+    card.append(
+      el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()}),
+      el('div',{className:'usta-community-symbol',textContent:kind==='group'?'👥':'📢'}),
+      el('h2',{textContent:kind==='group'?'Новая группа':'Новый канал'}),
+      el('p',{className:'usta-muted',textContent:auth.isAdmin?'Для администратора USTA создание доступно без подписки.':'Создайте пространство для общения и публикаций.'}),
+      el('label',{textContent:'Название'}),name,
+      el('label',{textContent:'Описание'}),description,
+      el('label',{textContent:'Доступ'}),visibility,
+      error,submit
+    );
+    card.onsubmit=async event=>{
+      event.preventDefault();submit.disabled=true;error.textContent='';
+      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value});
+      submit.disabled=false;
+      if(result.error){
+        error.textContent=result.error.message||'Не удалось создать сообщество.';
+        if(/подписк/i.test(error.textContent)&&!auth.isAdmin) showSocialCreationOffer(kind);
+        return;
+      }
+      overlay.remove();toast(kind==='group'?'Группа создана.':'Канал создан.');
+      await renderMessages();
+    };
+    overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
+    document.body.append(overlay);name.focus();
+  }
+
   function showSocialCreationOffer(kind) {
+    const auth=window.USTA_AUTH;
+    if(auth&&auth.session&&auth.client){
+      const expires=auth.profile&&auth.profile.subscription_expires_at;
+      const hasSubscription=expires&&new Date(expires).getTime()>Date.now();
+      if(auth.isAdmin||hasSubscription){openCommunityCreator(kind);return;}
+    }
     const overlay=el('div',{className:'usta-subscription-offer'});
     const card=el('section',{className:'usta-subscription-offer-card'},
       el('button',{type:'button',className:'usta-offer-close',textContent:'×',onclick:()=>overlay.remove(),'aria-label':'Закрыть'}),
-      el('div',{className:'usta-offer-icon',textContent:'✦'}),
-      el('h2',{textContent:'Создание '+kind}),
-      el('p',{textContent:'Создавайте собственные сообщества USTA, приглашайте участников и публикуйте материалы. Эта возможность доступна с подпиской USTA.'}),
+      el('div',{className:'usta-offer-icon',textContent:kind==='group'?'👥':'📢'}),
+      el('h2',{textContent:'Создание '+(kind==='group'?'группы':'канала')}),
+      el('p',{textContent:'Создание сообществ доступно с активной подпиской USTA. Администратор USTA может создавать их без подписки.'}),
       el('strong',{textContent:'100 сомони · 3 месяца'}),
       el('button',{type:'button',className:'usta-primary-button',textContent:'Посмотреть подписку',onclick:()=>{overlay.remove();openPayment('subscription');}}),
       el('button',{type:'button',className:'usta-link',textContent:'Позже',onclick:()=>overlay.remove()})
     );
-    overlay.append(card);
-    overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
-    document.body.append(overlay);
+    overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
+  }
+
+  async function renderCommunities(client,userId) {
+    const section=el('section',{className:'usta-community-section'});
+    section.append(el('div',{className:'usta-community-heading'},el('h2',{textContent:'Группы и каналы'}),el('span',{textContent:'Сообщества USTA'})));
+    const {data:communities,error}=await client.from('communities').select('id,owner_id,kind,name,description,visibility,created_at').order('created_at',{ascending:false}).limit(30);
+    if(error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
+    const {data:members}=await client.from('community_members').select('community_id').eq('user_id',userId);
+    const joined=new Set((members||[]).map(row=>row.community_id));
+    const list=el('div',{className:'usta-community-list'});
+    (communities||[]).forEach(item=>{
+      const own=item.owner_id===userId, isJoined=joined.has(item.id);
+      const tile=el('article',{className:'usta-community-card'},
+        el('span',{className:'usta-community-avatar',textContent:item.kind==='group'?'👥':'📢'}),
+        el('div',{className:'usta-community-copy'},
+          el('strong',{textContent:item.name}),
+          el('small',{textContent:(item.kind==='group'?'Группа':'Канал')+' · '+(item.visibility==='public'?'Открытое':'Закрытое')}),
+          ...(item.description?[el('p',{textContent:item.description})]:[])
+        )
+      );
+      if(own) tile.append(el('span',{className:'usta-community-owner',textContent:'Владелец'}));
+      else if(isJoined) tile.append(el('span',{className:'usta-community-owner',textContent:'Вы участник'}));
+      else if(item.visibility==='public') tile.append(el('button',{type:'button',className:'usta-secondary-button usta-community-join',textContent:'Вступить',onclick:async event=>{
+        const button=event.currentTarget;button.disabled=true;
+        const result=await client.rpc('join_community',{p_community_id:item.id});
+        if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
+        toast('Вы вступили в сообщество.');await renderMessages();
+      }}));
+      list.append(tile);
+    });
+    if(!(communities||[]).length) list.append(emptyState('Пока нет сообществ','Создайте первую группу или канал.'));
+    section.append(list);return section;
   }
 
   async function renderMessages(conversationId) {
@@ -295,12 +368,14 @@
           el('span',{className:'usta-conversation-arrow',textContent:'›'})));
       });
       const actions = el('div',{className:'usta-message-actions'},
-        el('button',{type:'button',className:'usta-secondary-button',textContent:'＋ Создать группу',onclick:()=>showSocialCreationOffer('группы')}),
-        el('button',{type:'button',className:'usta-secondary-button',textContent:'＋ Создать канал',onclick:()=>showSocialCreationOffer('канала')})
+        el('button',{type:'button',className:'usta-social-create-button',title:'Создать группу','aria-label':'Создать группу',onclick:()=>showSocialCreationOffer('group')},el('span',{className:'usta-social-create-icon',textContent:'👥'}),el('span',{textContent:'Группа'})),
+        el('button',{type:'button',className:'usta-social-create-button',title:'Создать канал','aria-label':'Создать канал',onclick:()=>showSocialCreationOffer('channel')},el('span',{className:'usta-social-create-icon',textContent:'📢'}),el('span',{textContent:'Канал'}))
       );
+      const communities=await renderCommunities(client,userId);
       app().replaceChildren(
         el('div',{className:'usta-message-topbar'},el('h1',{textContent:'Сообщения'}),actions),
-        ...(rows.length?[list]:[])
+        ...(rows.length?[list]:[emptyState('Пока нет сообщений','Когда вам напишут или вы начнёте переписку, она появится здесь.')]),
+        communities
       );
       return;
     }
@@ -483,6 +558,22 @@
       b.onclick = () => { selectedSection = key; category = 'all'; categoriesExpanded = false; render(); };
       sectionButtons.append(b);
     });
+    const recommended=el('section',{className:'usta-recommended-section'},
+      el('div',{className:'usta-recommended-heading'},el('h2',{textContent:'Рекомендуемые категории'}),el('span',{textContent:'Популярное'}))
+    );
+    const recommendedItems=[
+      {title:'Цемент и смеси',section:'catalog',category:'cement',image:'./assets/categories/cement.svg'},
+      {title:'Кирпич и блоки',section:'catalog',category:'brick',image:'./assets/categories/bricks.svg'},
+      {title:'Инструменты',section:'catalog',category:'tools-material',image:'./assets/categories/tools.svg'},
+      {title:'Мебель',section:'catalog',category:'furniture',image:'./assets/categories/furniture.svg'}
+    ];
+    const recommendedGrid=el('div',{className:'usta-recommended-grid'});
+    recommendedItems.forEach(item=>recommendedGrid.append(el('button',{type:'button',className:'usta-recommended-card',onclick:()=>{selectedSection=item.section;category=item.category;categoriesExpanded=true;render();}},
+      el('img',{src:item.image,alt:'',loading:'lazy'}),
+      el('span',{textContent:item.title}),
+      el('span',{className:'usta-recommended-arrow',textContent:'›'})
+    )));
+    recommended.append(recommendedGrid);
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
     const visibleCategories = selectedSection === 'all' ? serviceCategories : (categorySets[selectedSection] || []);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
@@ -513,6 +604,7 @@
     app().replaceChildren(
       panel,
       sectionButtons,
+      recommended,
       filters,
       ...(results.length?[heading,advancedFilters,el('section',{className:'usta-grid usta-pro-feed'},...results.map(listingCard))]:[])
     );
@@ -1270,47 +1362,42 @@
   }
 
   function openDrawer() {
-    const drawer = document.getElementById('ustaDrawer');
-    const shade = document.getElementById('ustaShade');
-    const content = document.getElementById('ustaDrawerContent');
+    const drawer=document.getElementById('ustaDrawer');
+    const shade=document.getElementById('ustaShade');
+    const content=document.getElementById('ustaDrawerContent');
     content.replaceChildren();
-
-    if (window.USTA_AUTH && window.USTA_AUTH.session) {
-      const profile = el('div', { className: 'usta-drawer-profile' },
-        el('strong', { textContent: (window.USTA_AUTH.profile && (window.USTA_AUTH.profile.full_name || window.USTA_AUTH.profile.email)) || 'Аккаунт USTA' }));
-      content.append(profile);
+    const auth=window.USTA_AUTH;
+    if(auth&&auth.session){
+      content.append(el('div',{className:'usta-drawer-profile'},
+        el('strong',{textContent:(auth.profile&&(auth.profile.full_name||auth.profile.email))||'Аккаунт USTA'})));
     }
-    const menu = el('div', { className: 'usta-drawer-menu' });
-    [
-      ['Главная','home'],['Подать объявление','form'],['Мои объявления','mine'],['Сообщения','messages'],['Профиль','profile'],['Избранное','favorites'],['Нужен мастер','services'],['Выйти в топ','top'],['Язык','language'],['Тема','theme']
-    ].forEach(([label,key]) => {
-      menu.append(el('button', {
-        type: 'button',
-        textContent: label,
-        onclick: () => {
-          closeDrawer();
-          if (key === 'privacy') window.USTA_AUTH && window.USTA_AUTH.showPrivacyPolicy();
-          else if (key === 'cookies') window.USTA_AUTH && window.USTA_AUTH.showCookieSettings();
-          else if (key === 'language') toast('Выбор языка будет доступен после подключения переводов.');
-          else if (key === 'theme') { document.documentElement.classList.toggle('usta-dark'); try { localStorage.setItem('usta-theme',document.documentElement.classList.contains('usta-dark')?'dark':'light'); } catch (_) {} }
-          else if (key === 'favorites') { route='favorites'; render(); }
-          else { if(key==='services'){selectedSection='services';route='home';} else if(key==='mine'){route='mine';} else route = key; render(); }
-        }
-      }));
-    });
-    if (window.USTA_AUTH && window.USTA_AUTH.session) {
-      if (window.USTA_AUTH.profile && window.USTA_AUTH.profile.role === 'admin') {
-        menu.append(el('button', { type:'button', textContent:'Административная панель', onclick: () => location.assign(new URL('admin', location.origin + location.pathname.replace(/[^/]*$/, '')).href) }));
-      }
-      menu.append(el('button', { type:'button', textContent:'Выйти', onclick: async () => { await window.USTA_AUTH.signOut(); closeDrawer(); location.reload(); } }));
-      menu.append(el('button', { type:'button', textContent:'Удалить аккаунт', onclick: () => window.USTA_AUTH.deleteAccount() }));
-    } else {
-      menu.append(el('button', { type:'button', textContent:'Войти или зарегистрироваться', onclick: () => { closeDrawer(); window.USTA_AUTH && window.USTA_AUTH.showAuthModal(); } }));
+    const menu=el('div',{className:'usta-drawer-menu'});
+    const items=[
+      ['⌂','Главная','home'],['＋','Подать объявление','form'],['▤','Мои объявления','mine'],
+      ['▱','Сообщения','messages'],['◉','Профиль','profile'],['♡','Избранное','favorites'],
+      ['⌕','Нужен мастер','services'],['★','Выйти в топ','top']
+    ];
+    items.forEach(([glyph,label,key])=>menu.append(el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{
+      closeDrawer();
+      if(key==='favorites'){route='favorites';render();}
+      else {if(key==='services'){selectedSection='services';route='home';}else route=key;render();}
+    }},el('span',{className:'usta-drawer-item-icon',textContent:glyph}),el('span',{textContent:label}))));
+    const settings=el('div',{className:'usta-drawer-settings'});
+    settings.append(
+      el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
+      el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
+    );
+    content.append(menu,settings);
+    if(auth&&auth.session){
+      const footer=el('div',{className:'usta-drawer-footer'},
+        el('button',{type:'button',className:'usta-drawer-item usta-drawer-delete',onclick:()=>auth.deleteAccount()},el('span',{className:'usta-drawer-item-icon',textContent:'⌫'}),el('span',{textContent:'Удалить аккаунт'})),
+        el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
+      );
+      content.append(footer);
+    }else{
+      content.append(el('button',{type:'button',className:'usta-primary-button usta-drawer-login',textContent:'Войти или зарегистрироваться',onclick:()=>{closeDrawer();auth&&auth.showAuthModal();}}));
     }
-    content.append(menu);
-    drawer.classList.add('open');
-    drawer.setAttribute('aria-hidden','false');
-    shade.classList.add('open');
+    drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');shade.classList.add('open');
   }
 
   function closeDrawer() {
