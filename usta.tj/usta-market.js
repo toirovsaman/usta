@@ -615,8 +615,8 @@
         if(isVideoMedia(path)){
           const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
           video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
-          observeInstagramVideo(video);frame.append(video);
-        }else frame.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'}));
+          video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});observeInstagramVideo(video);frame.append(video);
+        }else{const photo=el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'});photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;},{once:true});frame.append(photo);}
         mediaTrack.append(frame);
       });
       const mediaDots=el('div',{className:'usta-community-media-dots'});
@@ -979,12 +979,13 @@
         if(isVideoMedia(url)){
           const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
           observeInstagramVideo(video);
+          video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
         }else{
           const photo=el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',decoding:'async',fetchPriority:'low',draggable:false});
-          photo.addEventListener('load',()=>mediaPlaceholder.remove(),{once:true});
+          photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;mediaPlaceholder.remove();},{once:true});
           photo.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,photo);
         }
