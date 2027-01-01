@@ -58,6 +58,7 @@
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
   let sharedListingHandled = false;
+  const listingAuthorCache = new Map();
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -709,12 +710,32 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
-    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Нравится':'♡ Нравится','aria-label':'Нравится'});
+    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк','aria-label':'Лайк'});
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item);};
     const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
-    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=String(result.error?0:(result.data||0));}).catch(()=>{likeCount.textContent='0';});
+    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{likeCount.textContent='0 лайков';});
     const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
     engagement.append(like,likeCount,share);card.append(engagement);
+    const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
+    const authorAvatar=el('span',{className:'usta-post-author-avatar'});
+    const authorCopy=el('span',{className:'usta-post-author-copy'},el('strong',{textContent:'Автор объявления'}),el('small',{textContent:'@usta'}));
+    authorLine.append(authorAvatar,authorCopy);card.append(authorLine);
+    if(window.USTA_AUTH?.client){
+      const cached=listingAuthorCache.get(item.user_id);
+      if(cached){
+        authorCopy.querySelector('strong').textContent=cached.full_name||cached.username||'Пользователь USTA';
+        authorCopy.querySelector('small').textContent=cached.username?'@'+cached.username:'USTA';
+        if(cached.avatar_url)authorAvatar.append(el('img',{src:cached.avatar_url,alt:'',loading:'lazy'}));
+        else authorAvatar.textContent=(cached.full_name||cached.username||'U').slice(0,1).toUpperCase();
+      }else{
+        window.USTA_AUTH.client.from('public_profiles').select('id,username,full_name,avatar_url').eq('id',item.user_id).maybeSingle().then(({data})=>{
+          if(!data)return;listingAuthorCache.set(item.user_id,data);
+          authorCopy.querySelector('strong').textContent=data.full_name||data.username||'Пользователь USTA';
+          authorCopy.querySelector('small').textContent=data.username?'@'+data.username:'USTA';
+          authorAvatar.replaceChildren(data.avatar_url?el('img',{src:data.avatar_url,alt:'',loading:'lazy'}):textNode((data.full_name||data.username||'U').slice(0,1).toUpperCase()));
+        }).catch(()=>{});
+      }
+    }
     return card;
   }
 
