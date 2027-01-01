@@ -656,7 +656,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /startDirectConversation\(community\.owner_id\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\.set\('v','58'\)/);
+  assert.match(market, /searchParams\.set\('v','59'\)/);
 });
 
 
