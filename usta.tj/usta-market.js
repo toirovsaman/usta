@@ -329,7 +329,7 @@
     if(!auth.client||!recipientId||recipientId===auth.session.user.id)return;
     const {data,error}=await auth.client.rpc('get_or_create_direct_conversation',{p_recipient_id:recipientId});
     if(error){toast(error.message||'Не удалось начать переписку.');return;}
-    currentConversationId=data;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
+    currentConversationId=data;messageListCache=null;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
   }
 
   function showCommunityCreationMenu(){
@@ -399,7 +399,7 @@
         if(/подписк/i.test(message)&&!auth.isAdmin)showSocialCreationOffer(kind);
         return;
       }
-      overlay.remove();toast(kind==='group'?'Группа создана.':'Канал создан.');openCommunity(result.data);
+      overlay.remove();communityListCache=null;toast(kind==='group'?'Группа создана.':'Канал создан.');openCommunity(result.data);
     };
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     document.body.append(overlay);name.focus();
