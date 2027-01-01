@@ -356,12 +356,13 @@
     section.append(list);return section;
   }
 
-  function openUserProfile(userId) { currentProfileId=userId; route='profile'; currentCommunityId=null; currentConversationId=null; render(); }
+  function openUserProfile(userId) { currentProfileId=userId; route='profile'; currentCommunityId=null; currentConversationId=null; trackPageView(); render(); }
 
   function openCommunity(communityId) {
     currentCommunityId=communityId;
     currentConversationId=null;
     route='community';
+    trackPageView();
     render();
   }
 
@@ -520,6 +521,7 @@
 
   async function renderMessages(conversationId) {
     currentConversationId=conversationId||null;
+    trackPageView();
     persistNavigationState();
     const auth = window.USTA_AUTH;
     if (!auth || !auth.session) {
@@ -1022,6 +1024,7 @@
     currentListing = item;
     await trackListingView(item);
     route = 'listing';
+    trackPageView();
     persistNavigationState();
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
