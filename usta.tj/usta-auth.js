@@ -568,7 +568,8 @@
       name: ad.name || null,
       phone: ad.phone || null,
       photo_url: ad.photo || null,
-      photo_urls: Array.isArray(ad.photos) && ad.photos.length ? ad.photos : (Array.isArray(ad.photo_urls) && ad.photo_urls.length ? ad.photo_urls : (ad.photo ? [ad.photo] : []))
+      photo_urls: Array.isArray(ad.photos) && ad.photos.length ? ad.photos : (Array.isArray(ad.photo_urls) && ad.photo_urls.length ? ad.photo_urls : (ad.photo ? [ad.photo] : [])),
+      photo_positions: Array.isArray(ad.photoPositions) ? ad.photoPositions.map(position=>({x:Math.max(-45,Math.min(45,Number(position&&position.x)||0)),y:Math.max(-45,Math.min(45,Number(position&&position.y)||0))})) : []
     };
     const { data, error } = await client.from('listings').insert(payload).select().single();
     if (error) throw error;
@@ -593,6 +594,7 @@
       phone: row.phone,
       photo: row.photo_url,
       photos: Array.isArray(row.photo_urls) && row.photo_urls.length ? row.photo_urls : (row.photo_url ? [row.photo_url] : []),
+      photoPositions: Array.isArray(row.photo_positions) ? row.photo_positions : [],
       demo: false,
       ver: false,
       section: row.section || 'services',
