@@ -68,7 +68,7 @@
   const listingAuthorCache = new Map();
 
   const app = () => document.getElementById('app');
-  const languageLabels = {ru:'Русский',en:'English',uz:'O‘zbekcha',tg:'Тоҷикӣ'};
+  const languageLabels = {ru:'Русский'};
   const translations = {
     en:{
       'Главная':'Home','Подать объявление':'Post an ad','Мои объявления':'My listings','Сообщения':'Messages','Профиль':'Profile','Добавить историю':'Add story','Ваша история':'Your story','Избранное':'Favorites','Поиск':'Search','Нужен мастер':'Find a professional','Выйти в топ':'Promote listing','Админ-панель':'Admin dashboard','Светлая тема':'Light theme','Тёмная тема':'Dark theme','Политика конфиденциальности':'Privacy policy','Настройки cookies':'Cookie settings','Войти или зарегистрироваться':'Sign in or register','Выйти из аккаунта':'Sign out','Удалить аккаунт':'Delete account','Создать':'Create','Создать сообщество':'Create space','Поиск сообщений и людей…':'Search messages and people…','Напишите сообщение…':'Write a message…','Отправить':'Send','Личные переписки':'Private chats','Чаты':'Chats','Группы':'Groups','Каналы':'Channels','Пока нет сообщений':'No messages yet','Когда вам напишут или вы начнёте переписку, она появится здесь.':'New conversations will appear here.','Публикации':'Posts','Подписчики':'Followers','Подписки':'Following','Редактировать профиль':'Edit profile','Сообщение':'Message','Подписаться':'Follow','Вы подписаны':'Following'
@@ -1482,6 +1482,7 @@
       el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
     const listingTools=el('div',{className:'usta-listing-tools'});
     if(item.public_id) listingTools.append(el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}));
+    listingTools.append(el('button',{type:'button',className:'usta-contact-button usta-message-button usta-listing-message-button',textContent:'Написать в USTA',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())}));
     listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-share-button',textContent:'Поделиться',onclick:()=>shareListing(item)}));
     if(item.public_id) listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-copy-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')}));
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
@@ -1489,7 +1490,6 @@
     }
     info.append(
       listingTools,
-      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать'}))]:[]),
       el('h1', { textContent: item.title }),
       el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
       el('p', { textContent: item.desc || 'Описание не указано.' }),
@@ -2282,8 +2282,7 @@
     const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема',onclick:()=>setTheme(true)});
     moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
     appearance.append(sun,moon);
-    const languagePicker=el('div',{className:'usta-language-picker','aria-label':'Язык интерфейса'},el('strong',{textContent:'Язык'}),...Object.entries(languageLabels).map(([code,label])=>el('button',{type:'button',className:'usta-language-option'+(currentLanguage===code?' active':''),'data-language-choice':code,textContent:label,onclick:()=>{currentLanguage=code;document.documentElement.lang=code==='tg'?'tg':code;try{localStorage.setItem('usta-language',code);}catch(_){}closeDrawer();render();}})));
-    settings.append(appearance,languagePicker,
+    settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
     );
@@ -2363,7 +2362,7 @@
     restoreNavigationState();
     try {
       setTheme(localStorage.getItem('usta-theme') === 'dark');
-      currentLanguage=localStorage.getItem('usta-language')||'ru';document.documentElement.lang=currentLanguage==='tg'?'tg':currentLanguage;
+      currentLanguage='ru';document.documentElement.lang='ru';try{localStorage.removeItem('usta-language');}catch(_){}
     } catch (_) {}
     app().replaceChildren(renderLoadingSkeleton('feed',4));
     render();
