@@ -1114,8 +1114,7 @@
         insights.append(views,viewers);
       }else if(!count.error&&count.count)insights.append(views);
     }
-    comments.append(commentHeading,commentList);
-    content.append(comments,likes,storyActions,form,insights);
+    content.append(likes,storyActions,...(!own?[replyForm]:[]),insights);
     let swipeStart=null;
     overlay.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,video,form'))return;swipeStart={x:event.clientX,y:event.clientY};});
     overlay.addEventListener('pointerup',event=>{
@@ -1135,7 +1134,6 @@
     }
     overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]),content);
     document.body.append(overlay);
-    await loadComments();
     if(!isVideoMedia(story.media_url)){const bar=progress.firstElementChild;bar.style.animationDuration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7))+'s';setTimeout(()=>{if(overlay.isConnected)close();},7000);}
     return overlay;
   }
