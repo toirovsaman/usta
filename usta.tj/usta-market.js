@@ -2393,37 +2393,48 @@
     if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){toast('USTA уже установлено на этом устройстве.');return;}
     toast('Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».');
   }
+  function setUpdateButtonAvailability(button,available,message){
+    if(!button)return;
+    button.disabled=!available;button.classList.toggle('has-update',!!available);button.classList.remove('is-updating','is-checking');
+    button.title=message||(available?'Доступно новое обновление':'Установлена последняя версия');
+    button.setAttribute('aria-label',button.title);
+  }
+  async function checkUstaAppUpdate(button){
+    if(!button)return;
+    button.disabled=true;button.classList.remove('has-update');button.classList.add('is-checking');button.title='Проверяем наличие обновления…';
+    if(!('serviceWorker' in navigator)){setUpdateButtonAvailability(button,false,'Проверка обновлений недоступна');return;}
+    try{
+      const registration=await navigator.serviceWorker.getRegistration();
+      if(!registration){setUpdateButtonAvailability(button,false,'Обновлений нет');return;}
+      const refresh=()=>{if(button.isConnected)setUpdateButtonAvailability(button,!!registration.waiting,registration.waiting?'Доступно новое обновление':'Установлена последняя версия');};
+      const watch=worker=>{if(worker)worker.addEventListener('statechange',refresh);};
+      registration.addEventListener('updatefound',()=>watch(registration.installing));
+      watch(registration.installing);refresh();await registration.update();
+      if(registration.installing)watch(registration.installing);refresh();
+    }catch(_){setUpdateButtonAvailability(button,false,'Не удалось проверить обновления');}
+  }
   async function updateUstaApp(){
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
-    const finish=()=>{if(button){button.disabled=false;button.classList.remove('is-updating');}};
-    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','56');location.replace(target.href);};
+    const finish=()=>{if(button)button.classList.remove('is-updating');};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','58');location.replace(target.href);};
     try{
-      if(!('serviceWorker' in navigator)){toast('Обновляем страницу USTA…');finish();reloadFresh();return;}
+      if(!('serviceWorker' in navigator)){finish();setUpdateButtonAvailability(button,false,'Обновления недоступны');toast('Проверка обновлений недоступна.');return;}
       const registration=await navigator.serviceWorker.getRegistration();
-      if(!registration){toast('Обновляем страницу USTA…');finish();reloadFresh();return;}
+      if(!registration){finish();setUpdateButtonAvailability(button,false,'Обновлений нет');toast('Сейчас нет новых обновлений.');return;}
+      await registration.update();
+      if(registration.installing)await new Promise(resolve=>{const worker=registration.installing,timeout=setTimeout(resolve,20000);worker.addEventListener('statechange',()=>{if(['installed','activated','redundant'].includes(worker.state)){clearTimeout(timeout);resolve();}});});
+      if(!registration.waiting){finish();setUpdateButtonAvailability(button,false,'Установлена последняя версия');toast('Новых обновлений нет. У вас последняя версия USTA.');return;}
       let controllerChanged=false,resolveController;
       const controllerPromise=new Promise(resolve=>{resolveController=resolve;});
       const onControllerChange=()=>{controllerChanged=true;resolveController();};
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      await registration.update();
-      const installing=registration.installing;
-      const updateFound=!!installing||!!registration.waiting;
-      if(installing){
-        await new Promise(resolve=>{
-          const timeout=setTimeout(resolve,12000);
-          installing.addEventListener('statechange',()=>{
-            if(['installed','activated','redundant'].includes(installing.state)){clearTimeout(timeout);resolve();}
-          });
-        });
-      }
-      if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
-      if(updateFound)await Promise.race([controllerPromise,new Promise(resolve=>setTimeout(resolve,2500))]);
-      else await new Promise(resolve=>setTimeout(resolve,300));
+      registration.waiting.postMessage({type:'SKIP_WAITING'});
+      await Promise.race([controllerPromise,new Promise(resolve=>setTimeout(resolve,12000))]);
       navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
-      toast(controllerChanged||updateFound?'Обновление установлено. Перезапускаем USTA…':'Проверка завершена. Перезагружаем USTA…');
-      finish();reloadFresh();
-    }catch(_){finish();toast('Не удалось проверить обновление. Выполняем перезагрузку…');reloadFresh();}
+      if(!controllerChanged){finish();setUpdateButtonAvailability(button,false,'Не удалось применить обновление');toast('Не удалось применить обновление. Попробуйте ещё раз.');return;}
+      toast('Новое обновление установлено. Перезапускаем USTA…');finish();reloadFresh();
+    }catch(_){finish();setUpdateButtonAvailability(button,false,'Не удалось проверить обновления');toast('Не удалось проверить обновления.');}
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -2629,6 +2640,7 @@
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
       );
       content.append(footer);
+      checkUstaAppUpdate(footer.querySelector('.usta-drawer-update'));
     }else{
       content.append(el('button',{type:'button',className:'usta-primary-button usta-drawer-login',textContent:'Войти или зарегистрироваться',onclick:()=>{closeDrawer();auth&&auth.showAuthModal();}}));
     }
