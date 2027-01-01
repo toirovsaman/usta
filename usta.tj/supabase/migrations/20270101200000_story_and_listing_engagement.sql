@@ -27,7 +27,8 @@ create table if not exists public.user_story_comments (
 create index if not exists user_story_comments_story_idx on public.user_story_comments(story_id, created_at);
 alter table public.user_story_comments enable row level security;
 revoke all on public.user_story_comments from public, anon, authenticated;
-grant select, insert, delete on public.user_story_comments to authenticated;
+grant select on public.user_story_comments to anon, authenticated;
+grant insert, delete on public.user_story_comments to authenticated;
 drop policy if exists user_story_comments_read_active on public.user_story_comments;
 create policy user_story_comments_read_active on public.user_story_comments for select to anon,authenticated
 using (exists(select 1 from public.user_stories s where s.id=story_id and s.expires_at>now()));
