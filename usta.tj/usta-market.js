@@ -2046,7 +2046,13 @@
       }},svg,el('span',{textContent:label})));
     });
     const settings=el('div',{className:'usta-drawer-settings'});
-    settings.append(
+    const appearance=el('div',{className:'usta-drawer-appearance','aria-label':'Тема оформления'});
+    const sun=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'light','aria-label':'Светлая тема',title:'Светлая тема'});
+    sun.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>';
+    const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема'});
+    moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
+    appearance.append(sun,moon);
+    settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
     );
@@ -2091,6 +2097,8 @@
       render();
       return;
     }
+    const themeChoice=event.target.closest('[data-theme-choice]');
+    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
     if (event.target.closest('[data-toggle-theme]')) {
       const dark = document.documentElement.classList.toggle('usta-dark');
       try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
