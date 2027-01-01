@@ -243,7 +243,7 @@
           if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось поделиться в сообществе.';return;}
         }
         status.textContent='Ссылка отправлена: '+entry.label;button.textContent='Отправлено';toast('Ссылка отправлена.');
-      }},el('span',{className:'usta-share-target-avatar',textContent:entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢')}),el('span',{},el('strong',{textContent:entry.label}),el('small',{textContent:entry.subtitle||''})),el('span',{className:'usta-share-target-send',textContent:'Отправить'}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
+      }},(()=>{const avatar=el('span',{className:'usta-share-target-avatar'});if(entry.avatarUrl)avatar.append(el('img',{src:entry.avatarUrl,alt:'',loading:'lazy'}));else avatar.textContent=entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢');return avatar;})(),el('span',{},el('strong',{textContent:entry.label}),el('small',{textContent:entry.subtitle||''})),el('span',{className:'usta-share-target-send',textContent:'Отправить'}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
     };
     searchInput.addEventListener('input',draw);
     if(auth&&auth.session&&auth.client){
@@ -251,7 +251,7 @@
       const userId=auth.session.user.id;
       const [chatsResult,communitiesResult,membershipsResult]=await Promise.all([
         auth.client.from('conversations').select('id,buyer_id,seller_id,listing_title,updated_at').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false}).limit(30),
-        auth.client.from('communities').select('id,owner_id,kind,name,username,description,visibility').order('created_at',{ascending:false}).limit(100),
+        auth.client.from('communities').select('id,owner_id,kind,name,username,description,visibility,avatar_path').order('created_at',{ascending:false}).limit(100),
         auth.client.from('community_members').select('community_id').eq('user_id',userId)
       ]);
       const chats=chatsResult.data||[];
@@ -260,7 +260,7 @@
       const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
       entries=chats.map(row=>{const other=people.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{};return {type:'chat',id:row.id,label:other.full_name||(other.username?'@'+other.username:row.listing_title||'Чат'),subtitle:'Личная переписка',avatar:other.avatar_url?'':(other.full_name||other.username||'U').slice(0,1).toUpperCase()};});
       const joinedCommunityIds=new Set((membershipsResult.data||[]).map(row=>row.community_id));
-      (communitiesResult.data||[]).filter(row=>row.owner_id===userId||joinedCommunityIds.has(row.id)).forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢'}));
+      await Promise.all((communitiesResult.data||[]).filter(row=>row.owner_id===userId||joinedCommunityIds.has(row.id)).map(async row=>{let avatarUrl='';if(row.avatar_path){const signed=await auth.client.storage.from('community-media').createSignedUrl(row.avatar_path,3600);if(!signed.error&&signed.data)avatarUrl=signed.data.signedUrl;}entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢',avatarUrl});}));
       status.textContent=entries.length?'Выберите чат, группу или канал.':'Пока нет чатов и открытых сообществ.';
       draw();
     }else{
@@ -419,6 +419,10 @@
     const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:'Название',autocomplete:'off'});
     const description=el('textarea',{rows:2,maxLength:500,placeholder:'Описание (необязательно)'});
     const handle=el('input',{type:'text',maxLength:32,placeholder:'@username',autocomplete:'off',spellcheck:false});
+    const avatarInput=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',className:'usta-community-avatar-input'});
+    const avatarPreview=el('span',{className:'usta-community-avatar-preview',textContent:kind==='group'?'👥':'📢'});
+    const avatarChoose=el('button',{type:'button',className:'usta-community-avatar-choose',textContent:'Добавить фото профиля',onclick:()=>avatarInput.click()});
+    avatarInput.addEventListener('change',()=>{const file=avatarInput.files&&avatarInput.files[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){avatarInput.value='';toast('Выберите JPG, PNG или WebP до 8 МБ.');return;}avatarPreview.replaceChildren(el('img',{src:URL.createObjectURL(file),alt:'Предпросмотр фото сообщества'}));avatarChoose.textContent='Изменить фото';});
     const visibility=el('select');
     visibility.append(el('option',{value:'public',textContent:'Открытое — видно всем'}),el('option',{value:'private',textContent:'Закрытое — только участникам'}));
     const error=el('p',{className:'usta-error','aria-live':'polite'});
@@ -449,6 +453,7 @@
       el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()}),
       el('div',{className:'usta-community-symbol',textContent:kind==='group'?'👥':'📢'}),
       el('h2',{textContent:kind==='group'?'Новая группа':'Новый канал'}),
+      avatarPreview,avatarChoose,avatarInput,
       el('label',{textContent:'Название'}),name,
       el('label',{textContent:'Описание'}),description,
       el('label',{textContent:'Имя пользователя'}),handle,
@@ -462,15 +467,19 @@
       const username=handle.value.trim();
       if(username&&!/^[a-z0-9_]{3,32}$/.test(username)){error.textContent='@username: только латинские буквы, цифры и _. Минимум 3 символа.';error.classList.add('is-invalid');submit.disabled=false;return;}
       const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim()||null});
-      submit.disabled=false;
-      if(result.error){
+      if(result.error){submit.disabled=false;
         const message=result.error.message||'Не удалось создать.';
         error.textContent=/duplicate|unique|уже занят|имя уже/i.test(message)?'Это имя уже используется.':/символ|invalid.*name/i.test(message)?'Использованы запрещённые символы.':message;
         error.classList.add('is-invalid');
         if(/подписк/i.test(message)&&!auth.isAdmin)showSocialCreationOffer(kind);
         return;
       }
-      overlay.remove();communityListCache=null;toast(kind==='group'?'Группа создана.':'Канал создан.');openCommunity(result.data);
+      let avatarSaved=false;
+      const avatarFile=avatarInput.files&&avatarInput.files[0];
+      if(avatarFile){try{await uploadCommunityAvatar(auth.client,result.data,auth.session.user.id,avatarFile);avatarSaved=true;}catch(uploadError){toast('Сообщество создано, но фото не загрузилось: '+(uploadError.message||''));}}
+      submit.disabled=false;overlay.remove();communityListCache=null;
+      if(!avatarFile||avatarSaved)toast(kind==='group'?'Группа создана.':'Канал создан.');
+      openCommunity(result.data);
     };
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     document.body.append(overlay);name.focus();
@@ -503,7 +512,7 @@
       communities=communityListCache.communities;members=communityListCache.members;
     }else{
       const [communityResult,memberResult]=await Promise.all([
-        client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60),
+        client.from('communities').select('id,owner_id,kind,name,username,description,visibility,avatar_path,created_at').order('created_at',{ascending:false}).limit(60),
         client.from('community_members').select('community_id').eq('user_id',userId)
       ]);
       if(communityResult.error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
@@ -511,12 +520,17 @@
       communityListCache={userId,communities,members,at:Date.now()};
     }
     const joined=new Set((members||[]).map(row=>row.community_id));
+    const avatarUrls=new Map();
+    await Promise.all((communities||[]).filter(item=>item.avatar_path).map(async item=>{const signed=await client.storage.from('community-media').createSignedUrl(item.avatar_path,3600);if(!signed.error&&signed.data)avatarUrls.set(item.id,signed.data.signedUrl);}));
     const list=el('div',{className:'usta-community-list'});
     (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
       const own=item.owner_id===userId, isJoined=joined.has(item.id);
       const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}});tile.dataset.search=(item.name+' '+(item.username||'')+' '+(item.description||'')).toLowerCase();
+      const communityAvatar=el('span',{className:'usta-community-avatar'});
+      const avatarUrl=avatarUrls.get(item.id);
+      if(avatarUrl)communityAvatar.append(el('img',{src:avatarUrl,alt:'',loading:'lazy'}));else communityAvatar.textContent=item.kind==='group'?'👥':'📢';
       tile.append(
-        el('span',{className:'usta-community-avatar',textContent:item.kind==='group'?'👥':'📢'}),
+        communityAvatar,
         el('div',{className:'usta-community-copy'},
           el('strong',{textContent:item.name}),
           el('small',{textContent:(item.kind==='group'?'Общение':'Публикации')+' · @'+(item.username||'usta')}),
