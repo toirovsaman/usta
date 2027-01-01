@@ -841,10 +841,7 @@
     if(window.USTA_AUTH?.client) {
       const countResult=await window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id});
       likeCount.textContent=String(countResult.error?0:(countResult.data||0));
-    } else {
-      const countClient=window.supabase&&window.USTA_PUBLIC_CLIENT;
-      likeCount.textContent='0';
-    }
+    } else likeCount.textContent='0';
     likeRow.append(likeButton,likeCount);
     info.append(likeRow,metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
