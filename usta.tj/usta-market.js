@@ -335,6 +335,22 @@
     currentConversationId=data;messageListCache=null;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
   }
 
+  function showCreateMenu(){
+    const overlay=el('div',{className:'usta-modal-backdrop usta-create-menu-backdrop'});
+    const card=el('section',{className:'usta-create-menu-card',role:'dialog','aria-modal':'true','aria-label':'Создать'});
+    const close=el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()});
+    const choose=(icon,title,description,action)=>el('button',{type:'button',className:'usta-create-choice',onclick:()=>{overlay.remove();action();}},
+      el('span',{className:'usta-create-choice-icon','aria-hidden':'true',textContent:icon}),
+      el('span',{className:'usta-create-choice-copy'},el('strong',{textContent:title}),el('small',{textContent:description})),
+      el('span',{className:'usta-create-choice-arrow','aria-hidden':'true',textContent:'›'}));
+    card.append(close,el('h2',{textContent:'Создать'}),el('p',{className:'usta-muted',textContent:'Выберите, что хотите добавить.'}),
+      choose('▧','Публикация','Фото или видео, описание и данные объявления',()=>{route='form';render();}),
+      choose('◉','История','Фото или видео на 24 часа',()=>addUserStory()),
+      choose('☷','Группа или канал','Создать пространство для общения',()=>{route='messages';render();setTimeout(showCommunityCreationMenu,120);})
+    );
+    overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
+  }
+
   function showCommunityCreationMenu(){
     const {card,overlay}=profileModal('Создать');
     card.append(
@@ -1293,7 +1309,7 @@
       photoPreview.replaceChildren(...files.slice(0,10).map(file=>{
         const preview=file.type.startsWith('video/')?el('video',{muted:true,playsInline:true,preload:'metadata'}):el('img',{alt:file.name});
         preview.src=URL.createObjectURL(file);
-        return el('div',{className:'usta-upload-preview'},preview);
+        return el('div',{className:'usta-upload-preview'+(file.type.startsWith('video/')?' is-video':'')},preview);
       }));
       photoHint.textContent=files.length>10
         ? 'Выбрано '+files.length+' файлов. Будут загружены первые 10.'
@@ -2276,6 +2292,7 @@
   }
 
   document.addEventListener('click', event => {
+    if(event.target.closest('[data-bottom-create]')){showCreateMenu();return;}
     const bottomRouteButton = event.target.closest('[data-bottom-route]');
     if (bottomRouteButton) {
       route = bottomRouteButton.dataset.bottomRoute;
