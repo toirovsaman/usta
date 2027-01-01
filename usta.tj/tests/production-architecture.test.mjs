@@ -637,7 +637,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v58/);
+  assert.match(sw, /usta-shell-v59/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -656,7 +656,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /startDirectConversation\(community\.owner_id\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\.set\('v','58'\)/);
+  assert.match(market, /searchParams\.set\('v','59'\)/);
 });
 
 
@@ -684,11 +684,11 @@ test('v58 update button is manual-only and disabled when no waiting worker exist
   assert.match(market, /registration\.waiting\.postMessage\(\{type:'SKIP_WAITING'\}\)/);
   assert.doesNotMatch(sw, /install[^]*?skipWaiting\(\)/);
 });
-test('v58 home feed galleries support touch swipe and media stays fully contained', async () => {
+test('v58 home feed galleries support pointer swipe and media stays fully contained', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   assert.match(market, /function attachHorizontalMediaSwipe/);
-  assert.match(market, /touchmove/);
+  assert.match(market, /pointermove/);
   assert.match(market, /attachHorizontalMediaSwipe\(track/);
   assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame>video[\s\S]*?object-fit:contain!important/);
   assert.match(styles, /\.usta-pro-feed \.usta-card-gallery-frame:not\(\.is-video\)>img[\s\S]*?object-fit:contain!important/);
@@ -710,4 +710,28 @@ test('v58 community profile photos use owner-only updates and compact headers', 
   assert.match(styles, /usta-community-feed-heading\.usta-telegram-community-header[\s\S]*?min-height:54px/);
   assert.match(migration, /create policy "Community owners can update avatar path"/);
   assert.match(migration, /storage\.objects\.name/);
+});
+
+
+test('v59 media swipes use one pointer-driven handler for touch and mouse without cancelling vertical page scroll', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
+  assert.match(swipe, /pointerdown/);
+  assert.match(swipe, /pointermove/);
+  assert.match(swipe, /setPointerCapture/);
+  assert.match(swipe, /track\.scrollLeft=pointer\.left-dx/);
+  assert.doesNotMatch(swipe, /pointerType==='touch'/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-y!important/);
+});
+
+test('v59 story likes, notifications, and story navigation are wired to persistent database tables', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020003_story_likes_notifications.sql', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  for (const value of ['user_story_likes','user_notifications','story_like','story_comment','follow','openNotifications','startNotificationUpdates','pointerup']) assert.ok(market.includes(value), 'missing '+value);
+  assert.match(html, /data-notifications/);
+  assert.match(migration, /usta_notify_story_like/);
+  assert.match(migration, /usta_notify_story_comment/);
+  assert.match(migration, /usta_notify_follow/);
 });
