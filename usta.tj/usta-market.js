@@ -741,7 +741,7 @@
       {title:'Мебель',section:'catalog',category:'furniture',image:'./assets/categories/furniture.svg'}
     ];
     const recommendedGrid=el('div',{className:'usta-recommended-grid'});
-    recommendedItems.forEach(item=>recommendedGrid.append(el('button',{type:'button',className:'usta-recommended-card',onclick:()=>{selectedSection=item.section;category=item.category;categoriesExpanded=true;render();}},
+    recommendedItems.forEach((item,index)=>recommendedGrid.append(el('button',{type:'button',className:'usta-recommended-card usta-recommended-card-'+(index===0?'large':index===3?'wide':'small'),onclick:()=>{selectedSection=item.section;category=item.category;categoriesExpanded=true;render();}},
       el('img',{src:item.image,alt:'',loading:'lazy'}),
       el('span',{textContent:item.title}),
       el('span',{className:'usta-recommended-arrow',textContent:'›'})
