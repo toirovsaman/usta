@@ -400,10 +400,12 @@
       return;
     }
     const {data:posts,error}=await client.from('community_posts')
-      .select('id,community_id,author_id,body,created_at,updated_at')
+      .select('id,community_id,author_id,body,media_paths,created_at,updated_at')
       .eq('community_id',communityId).order('created_at',{ascending:false}).limit(60);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
     const rows=posts||[];
+    const mediaUrlMap=new Map();
+    await Promise.all(rows.flatMap(post=>(post.media_paths||[]).map(async path=>{const signed=await client.storage.from('community-media').createSignedUrl(path,3600);if(!signed.error&&signed.data)mediaUrlMap.set(path,signed.data.signedUrl);} )));
     const authorIds=[...new Set(rows.map(post=>post.author_id))];
     const profileResult=authorIds.length?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',authorIds):{data:[]};
     const profileMap=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
@@ -436,22 +438,28 @@
     const feed=el('section',{className:'usta-community-feed'});
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
       const composer=el('form',{className:'usta-post-composer'});
-      const input=el('textarea',{rows:3,maxLength:5000,required:true,placeholder:community.kind==='group'?'Напишите сообщение участникам группы…':'Опубликуйте новость или объявление в канале…'});
+      const input=el('textarea',{rows:3,maxLength:5000,required:true,placeholder:'Напишите публикацию…'});
+      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,className:'usta-community-photo-picker'});
+      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 5 фотографий.'});
+      photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 5 фото выбрано';};
       const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Опубликовать'});
-      composer.append(el('label',{textContent:community.kind==='group'?'Новое сообщение':'Новая публикация'}),input,submit);
+      composer.append(el('label',{textContent:'Новая публикация'}),input,el('label',{textContent:'Фото'}),photoPicker,photoHint,submit);
       composer.onsubmit=async event=>{
-        event.preventDefault();const body=input.value.trim();if(!body)return;
-        submit.disabled=true;
-        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body});
+        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body)return;
+        if(files.length>5){toast('Можно добавить не больше 5 фотографий.');return;}
+        if(files.some(file=>!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8*1024*1024)){toast('Фото должны быть JPG, PNG или WebP до 8 МБ.');return;}
+        submit.disabled=true;const paths=[];
+        for(const file of files){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить фото.');return;}paths.push(path);}
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body,media_paths:paths});
         submit.disabled=false;
-        if(result.error){toast(result.error.message||'Не удалось опубликовать.');return;}
+        if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
         toast('Публикация добавлена.');await renderCommunity(communityId);
       };
       feed.append(composer);
     }else if(community.kind==='group'&&!isMember&&community.visibility==='public'){
-      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Вступите в группу, чтобы писать сообщения и комментировать публикации.'}));
+      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Присоединитесь, чтобы публиковать и комментировать.'}));
     }else if(community.kind==='channel'&&!isOwner){
-      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Лента канала. Публиковать новости может только владелец.'}));
+      feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Публиковать здесь может владелец сообщества.'}));
     }
     if(!rows.length)feed.append(emptyState('Пока нет публикаций',community.kind==='channel'?'В этом канале ещё нет новостей.':'Будьте первым — начните обсуждение.'));
     rows.forEach(post=>{
@@ -472,20 +480,20 @@
         }}));
       }
       const body=el('p',{className:'usta-post-body',textContent:post.body});
+      const media=el('div',{className:'usta-community-post-media'});
+      (post.media_paths||[]).forEach(path=>{const url=mediaUrlMap.get(path);if(url)media.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy'}));});
       const actions=el('div',{className:'usta-post-actions'});
       const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:'♡ '+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
         like.disabled=true;
-        if(reacted.has(post.id)){
-          const result=await client.from('community_post_reactions').delete().eq('post_id',post.id).eq('user_id',userId);
-          if(result.error)toast(result.error.message||'Не удалось убрать реакцию.');
-        }else{
-          const result=await client.from('community_post_reactions').insert({post_id:post.id,user_id:userId});
-          if(result.error)toast(result.error.message||'Не удалось поставить реакцию.');
-        }
-        await renderCommunity(communityId);
+        const wasLiked=reacted.has(post.id);
+        const result=wasLiked?await client.from('community_post_reactions').delete().eq('post_id',post.id).eq('user_id',userId):await client.from('community_post_reactions').insert({post_id:post.id,user_id:userId});
+        if(result.error){toast(result.error.message||'Не удалось изменить лайк.');like.disabled=false;return;}
+        if(wasLiked){reacted.delete(post.id);countMap.set(post.id,Math.max(0,(countMap.get(post.id)||0)-1));like.classList.remove('is-liked');}
+        else{reacted.add(post.id);countMap.set(post.id,(countMap.get(post.id)||0)+1);like.classList.add('is-liked');}
+        like.textContent='♥ '+(countMap.get(post.id)||0);like.disabled=false;
       }});
       actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
-      postCard.append(meta,body,actions);
+      postCard.append(meta,body,...(media.childNodes.length?[media]:[]),actions);
       if(community.allow_comments){
         const postComments=comments.filter(comment=>comment.post_id===post.id);
         const commentList=el('div',{className:'usta-post-comments'});
