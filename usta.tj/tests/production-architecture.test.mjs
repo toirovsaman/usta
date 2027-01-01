@@ -129,14 +129,14 @@ test('chat messages are enabled for Supabase realtime', async () => {
 
 test('listing details show call, WhatsApp and in-app message actions with expiry progress', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   assert.match(market, /usta-whatsapp-button/);
   assert.match(market, /startConversation\(item\)/);
   assert.match(market, /contactIcon\('call'\)/);
-  assert.match(market, /contactIcon\('message'\)/);
+  assert.match(market, /usta-listing-message-button/);
   assert.match(market, /durationLabel/);
   assert.match(market, /usta-listing-time-track/);
-  assert.match(styles, /\.usta-whatsapp-button[^}]*#25d366/);
+  assert.match(styles, /\.usta-whatsapp-button[^{]*\{[^}]*background:#171717/s);
   assert.match(styles, /\.usta-listing-time-track/);
 });
 
