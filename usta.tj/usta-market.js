@@ -996,9 +996,16 @@
     );
   }
 
-  function renderMine() {
+  async function renderMine() {
     const mine=listings.filter(x=>window.USTA_AUTH.profile&&x.user_id===window.USTA_AUTH.profile.id);
     const wrap=el('section',{className:'usta-grid'});
+    const auth=window.USTA_AUTH;
+    const inquiryCounts={};
+    if(auth&&auth.client&&mine.length){
+      const ids=mine.map(item=>item.id);
+      const {data}=await auth.client.from('conversations').select('listing_id').in('listing_id',ids);
+      (data||[]).forEach(row=>{inquiryCounts[row.listing_id]=(inquiryCounts[row.listing_id]||0)+1;});
+    }
     mine.forEach(item=>{
       const card=el('article',{className:'usta-panel usta-mine-listing'});
       card.append(listingCard(item));
@@ -1007,8 +1014,15 @@
       const days=Math.ceil(remaining/86400);
       const weeks=Math.floor(days/7), extraDays=days%7;
       const durationLabel=days<=0?'Срок закончился':(weeks?weeks+' нед. '+(extraDays?extraDays+' дн.':''):(days+' '+(days===1?'день':days<5?'дня':'дней')));
-      const statusLabel=item.status==='pending_payment'?'Ожидает оплаты':(permanent?(item.is_paused?'На паузе · без срока':'Без срока действия'):(item.is_paused?'На паузе · '+durationLabel:'Осталось '+durationLabel));
+      const currentStatus=listingStatus(item);
+      const statusLabel=currentStatus==='Активно'?(permanent?'Активно · без срока действия':'Активно · осталось '+durationLabel):currentStatus+(item.is_paused&&!permanent?' · '+durationLabel:'');
       card.append(el('p',{className:'usta-muted usta-listing-duration',textContent:statusLabel}));
+      card.append(el('div',{className:'usta-seller-stats'},
+        el('span',{textContent:'Просмотры · '+Number(item.view_count||0)}),
+        el('span',{textContent:'Обращения · '+(inquiryCounts[item.id]||0)})));
+      card.append(el('div',{className:'usta-listing-dates'},
+        el('span',{textContent:'Создано · '+formatListingDate(item.created_at)}),
+        el('span',{textContent:'Обновлено · '+formatListingDate(item.updated_at)})));
       if(!permanent && item.status==='active'){
         const totalSeconds=Math.max(1,Math.floor((new Date(item.expires_at||Date.now()).getTime()-new Date(item.created_at||Date.now()).getTime())/1000));
         const progress=Math.max(0,Math.min(100,remaining/totalSeconds*100));
@@ -1145,7 +1159,7 @@
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
-    else if (route === 'mine') renderMine();
+    else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
     else if (route === 'profile') renderProfile();
