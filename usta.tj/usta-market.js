@@ -1435,10 +1435,7 @@
       el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
       el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
     const listingTools=el('div',{className:'usta-listing-tools'});
-    if(item.public_id) listingTools.append(
-      el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}),
-      el('button',{type:'button',className:'usta-secondary-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')})
-    );
+    if(item.public_id) listingTools.append(el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}));
     listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-share-button',textContent:'Поделиться',onclick:()=>shareListing(item)}));
     if(item.public_id) listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-copy-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')}));
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
@@ -1446,7 +1443,7 @@
     }
     info.append(
       listingTools,
-      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'}))]:[]),
+      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать'}))]:[]),
       el('h1', { textContent: item.title }),
       el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
       el('p', { textContent: item.desc || 'Описание не указано.' }),
