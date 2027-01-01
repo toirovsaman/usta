@@ -711,19 +711,73 @@
     const hours=Math.floor(minutes/60);if(hours<24)return hours+' ч. назад';
     return Math.floor(hours/24)+' дн. назад';
   }
-  function openStoryViewer(story,person,onClose) {
+  async function openStoryViewer(story,person,onClose) {
+    const auth=window.USTA_AUTH, db=auth&&auth.client, viewerId=auth&&auth.session&&auth.session.user.id;
+    const own=!!(viewerId&&viewerId===story.user_id);
+    if(viewerId&&!own&&db) {
+      const seen=await db.from('user_story_views').upsert({story_id:story.id,viewer_id:viewerId},{onConflict:'story_id,viewer_id',ignoreDuplicates:true});
+    }
     const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)close();}});
     const close=()=>{const video=overlay.querySelector('video');if(video)video.pause();overlay.remove();if(onClose)onClose();};
     const progress=el('div',{className:'usta-story-progress'},el('span'));
     const avatar=el('span',{className:'usta-story-viewer-avatar'});
     if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:''}));else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
+    const share=el('button',{type:'button',className:'usta-story-share',textContent:'↗',title:'Поделиться историей',onclick:async()=>{
+      const url=new URL(location.href);url.search='';url.hash='profile/'+encodeURIComponent(story.user_id);
+      if(navigator.share){try{await navigator.share({title:'История USTA',text:'Посмотри историю в USTA',url:url.toString()});return;}catch(error){if(error&&error.name==='AbortError')return;}}
+      await copyText(url.toString(),'Ссылка на профиль с историей скопирована.');
+    }});
     const head=el('div',{className:'usta-story-viewer-head'},avatar,
       el('strong',{textContent:person.username?'@'+person.username:(person.full_name||'Пользователь')}),
-      el('time',{textContent:storyAge(story.created_at)}),
+      el('time',{textContent:storyAge(story.created_at)}),share,
       el('button',{type:'button',className:'usta-story-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
     const media=isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'});
-    overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]));
+    const content=el('div',{className:'usta-story-engagement'});
+    const views=el('div',{className:'usta-story-view-count',textContent:own?'Загрузка просмотров…':''});
+    const comments=el('div',{className:'usta-story-comments'});
+    const commentList=el('div',{className:'usta-story-comment-list'});
+    const commentInput=el('input',{type:'text',maxLength:1000,placeholder:'Ответить на историю…',className:'usta-story-comment-input'});
+    const send=el('button',{type:'button',className:'usta-story-comment-send',textContent:'Отправить'});
+    const form=el('form',{className:'usta-story-comment-form',onsubmit:event=>event.preventDefault()},commentInput,send);
+    const loadComments=async()=>{
+      if(!db)return;
+      const result=await db.from('user_story_comments').select('id,user_id,body,created_at').eq('story_id',story.id).order('created_at',{ascending:true}).limit(100);
+      commentList.replaceChildren();
+      if(result.error){commentList.append(el('small',{textContent:'Комментарии временно недоступны.'}));return;}
+      const rows=result.data||[];
+      const ids=[...new Set(rows.map(row=>row.user_id))];
+      const people=ids.length?await db.from('public_profiles').select('id,username,full_name').in('id',ids):{data:[]};
+      const names=new Map((people.data||[]).map(p=>[p.id,p.username?'@'+p.username:(p.full_name||'Пользователь')]));
+      rows.forEach(row=>commentList.append(el('p',{className:'usta-story-comment'},el('strong',{textContent:names.get(row.user_id)||'Пользователь'}),document.createTextNode(' '+row.body))));
+      if(!rows.length)commentList.append(el('small',{textContent:'Пока нет ответов.'}));
+    };
+    send.onclick=async()=>{
+      if(!viewerId){auth&&auth.showAuthModal();return;}
+      const body=commentInput.value.trim();if(!body)return;
+      send.disabled=true;
+      const result=await db.from('user_story_comments').insert({story_id:story.id,user_id:viewerId,body});
+      send.disabled=false;
+      if(result.error){toast(result.error.message||'Не удалось отправить ответ.');return;}
+      commentInput.value='';await loadComments();
+    };
+    if(own&&db){
+      const count=await db.rpc('get_user_story_view_count',{p_story_id:story.id});
+      views.textContent='👁 '+Number(count.error?0:(count.data||0))+' просмотров';
+      const viewerRows=await db.from('user_story_views').select('viewer_id,created_at').eq('story_id',story.id).order('created_at',{ascending:false}).limit(100);
+      if(!viewerRows.error&&viewerRows.data&&viewerRows.data.length){
+        const ids=[...new Set(viewerRows.data.map(row=>row.viewer_id))];
+        const people=await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
+        const map=new Map((people.data||[]).map(p=>[p.id,p]));
+        const viewers=el('div',{className:'usta-story-viewers'});
+        viewerRows.data.forEach(row=>{const p=map.get(row.viewer_id)||{};viewers.append(el('span',{textContent:p.username?'@'+p.username:(p.full_name||'Пользователь')}));});
+        content.append(views,viewers);
+      }else content.append(views);
+    }
+    comments.append(el('strong',{textContent:'Ответы'}),commentList,form);
+    content.append(comments);
+    overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]),content);
     document.body.append(overlay);
+    await loadComments();
     if(!isVideoMedia(story.media_url)){const bar=progress.firstElementChild;bar.style.animationDuration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7))+'s';setTimeout(()=>{if(overlay.isConnected)close();},7000);}
     return overlay;
   }
@@ -1289,6 +1343,34 @@
     } else if (!signedInUserId) {
 
     }
+    const commentsPanel=el('section',{className:'usta-listing-comments'});
+    const commentsTitle=el('h2',{textContent:'Комментарии'});
+    const commentsList=el('div',{className:'usta-listing-comment-list'});
+    const commentInput=el('input',{type:'text',maxLength:2000,placeholder:'Напишите комментарий…',className:'usta-listing-comment-input'});
+    const commentSend=el('button',{type:'button',className:'usta-primary-button',textContent:'Отправить'});
+    const loadListingComments=async()=>{
+      const auth=window.USTA_AUTH;if(!auth||!auth.client)return;
+      const result=await auth.client.from('listing_comments').select('id,user_id,body,created_at').eq('listing_id',item.id).order('created_at',{ascending:true}).limit(100);
+      commentsList.replaceChildren();
+      if(result.error){commentsList.append(el('p',{className:'usta-muted',textContent:'Комментарии пока недоступны.'}));return;}
+      const rows=result.data||[],ids=[...new Set(rows.map(row=>row.user_id))];
+      const people=ids.length?await auth.client.from('public_profiles').select('id,username,full_name').in('id',ids):{data:[]};
+      const names=new Map((people.data||[]).map(p=>[p.id,p.username?'@'+p.username:(p.full_name||'Пользователь')]));
+      rows.forEach(row=>commentsList.append(el('article',{className:'usta-listing-comment'},el('strong',{textContent:names.get(row.user_id)||'Пользователь'}),el('p',{textContent:row.body}),el('time',{textContent:storyAge(row.created_at)}))));
+      if(!rows.length)commentsList.append(el('p',{className:'usta-muted',textContent:'Пока нет комментариев.'}));
+    };
+    commentSend.onclick=async()=>{
+      const auth=window.USTA_AUTH;if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+      const body=commentInput.value.trim();if(!body)return;
+      commentSend.disabled=true;
+      const result=await auth.client.from('listing_comments').insert({listing_id:item.id,user_id:auth.session.user.id,body});
+      commentSend.disabled=false;
+      if(result.error){toast(result.error.message||'Не удалось отправить комментарий.');return;}
+      commentInput.value='';await loadListingComments();
+    };
+    commentsPanel.append(commentsTitle,commentsList,el('div',{className:'usta-listing-comment-form'},commentInput,commentSend));
+    if(window.USTA_AUTH?.client)await loadListingComments();
+    info.append(commentsPanel);
     detail.append(photo, info);
     app().replaceChildren(detail);
   }
