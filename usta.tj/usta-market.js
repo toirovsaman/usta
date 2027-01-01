@@ -64,6 +64,19 @@
     return node;
   };
   function textNode(text) { return document.createTextNode(text); }
+  function contactIcon(kind) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','22');svg.setAttribute('height','22');
+    svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+    svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+    const paths={
+      call:['M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.28-1.28a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z'],
+      whatsapp:['M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z','M9 9a5 5 0 0 0 6 6l1-1-2-2-1 1a3 3 0 0 1-2-2l1-1-2-2z'],
+      message:['M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z']
+    };
+    (paths[kind]||paths.message).forEach(d=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);svg.append(p);});
+    return svg;
+  }
   function toast(message) {
     const node = document.getElementById('toast');
     node.textContent = message;
@@ -596,14 +609,28 @@
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
     }
+    const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
-      info.append(el('div', { className: 'usta-detail-actions' },
-        el('a', { href: `tel:+${digits}`, textContent: 'Позвонить' }),
-        el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener', textContent: 'Написать в WhatsApp' })
-      ));
+      const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
+      const call = el('a', { href: `tel:+${digits}`, className:'usta-contact-button usta-call-button' },
+        el('span',{className:'usta-contact-icon'},contactIcon('call')),
+        el('span',{textContent:'Позвонить'}));
+      const whatsapp = el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener', className:'usta-contact-button usta-whatsapp-button' },
+        el('span',{className:'usta-contact-icon usta-whatsapp-icon'},contactIcon('whatsapp')),
+        el('span',{textContent:'Написать в WhatsApp'}));
+      contactActions.append(call,whatsapp);
+      if (signedInUserId && item.user_id !== signedInUserId) {
+        contactActions.append(el('button',{type:'button',className:'usta-contact-button usta-message-button',onclick:()=>startConversation(item)},
+          el('span',{className:'usta-contact-icon'},contactIcon('message')),
+          el('span',{textContent:'Написать'})));
+      } else if (!signedInUserId) {
+        contactActions.append(el('button',{type:'button',className:'usta-contact-button usta-message-button',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()},
+          el('span',{className:'usta-contact-icon','aria-hidden':'true'},'▱'),
+          el('span',{textContent:'Написать'})));
+      }
+      info.append(contactActions);
     }
-    const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
     if (signedInUserId && item.user_id === signedInUserId) {
       const ownerActions = el('div', { className: 'usta-detail-actions' });
       if (item.status !== 'pending_payment') {
@@ -646,10 +673,9 @@
         }
       });
       if(blockReadError) blockButton.disabled=true;
-      info.append(el('div',{className:'usta-detail-actions'},blockButton,
-        el('button',{type:'button',className:'usta-primary-button',textContent:'Написать продавцу',onclick:()=>startConversation(item)})));
+      info.append(el('div',{className:'usta-detail-actions'},blockButton));
     } else if (!signedInUserId) {
-      info.append(el('div',{className:'usta-detail-actions'},el('button',{type:'button',className:'usta-primary-button',textContent:'Войти и написать продавцу',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()})));
+
     }
     detail.append(photo, info);
     app().replaceChildren(detail);
@@ -885,7 +911,15 @@
       const permanent = item.opening_type === 'admin' || (item.opening_type === 'subscription' && !item.expires_at);
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
-      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?(permanent?'На паузе · без срока':'На паузе · осталось '+days+' дн.'):(permanent?'Без срока действия':'Осталось '+days+' дн.'))}));
+      const weeks=Math.floor(days/7), extraDays=days%7;
+      const durationLabel=days<=0?'Срок закончился':(weeks?weeks+' нед. '+(extraDays?extraDays+' дн.':''):(days+' '+(days===1?'день':days<5?'дня':'дней')));
+      const statusLabel=item.status==='pending_payment'?'Ожидает оплаты':(permanent?(item.is_paused?'На паузе · без срока':'Без срока действия'):(item.is_paused?'На паузе · '+durationLabel:'Осталось '+durationLabel));
+      card.append(el('p',{className:'usta-muted usta-listing-duration',textContent:statusLabel}));
+      if(!permanent && item.status==='active'){
+        const totalSeconds=Math.max(1,Math.floor((new Date(item.expires_at||Date.now()).getTime()-new Date(item.created_at||Date.now()).getTime())/1000));
+        const progress=Math.max(0,Math.min(100,remaining/totalSeconds*100));
+        card.append(el('div',{className:'usta-listing-time-track','aria-label':'Осталось '+durationLabel},el('span',{style:'width:'+progress+'%'})));
+      }
       if(item.status==='pending_payment') card.append(el('button',{type:'button',className:'usta-primary-button usta-listing-pay-button',textContent:'Оплатить и опубликовать · 10 сомони',onclick:()=>openPayment('listing',item)}));
       const canResume = !!item.is_paused;
       const canPause = item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now());

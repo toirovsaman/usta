@@ -544,6 +544,25 @@ html.usta-dark .usta-payment-close{background:#243650!important;color:#dbe8fa!im
 .usta-listing-status-toggle.is-resume{background:#e8f8ee;color:#168447}
 .usta-listing-status-toggle:disabled{opacity:.45;cursor:not-allowed}
 .usta-listing-pay-button{width:100%}
+.usta-contact-actions{display:grid!important;grid-template-columns:1fr;gap:9px!important;margin-top:16px!important}
+.usta-contact-button{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+  width:100%!important;min-height:48px!important;padding:0 16px!important;box-sizing:border-box!important;
+  border:0!important;border-radius:14px!important;text-decoration:none!important;
+  font-size:14px!important;font-weight:650!important;line-height:1.2!important;cursor:pointer!important;
+}
+.usta-contact-icon{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:21px;line-height:1}
+.usta-call-button{background:#edf3fb!important;color:#243b59!important}
+.usta-whatsapp-button{background:#25d366!important;color:#fff!important}
+.usta-whatsapp-icon{font-size:22px!important}
+.usta-message-button{background:#eaf1ff!important;color:#2463d6!important}
+html.usta-dark .usta-call-button{background:#263a55!important;color:#edf5ff!important}
+html.usta-dark .usta-message-button{background:#1e3558!important;color:#cfe0ff!important}
+.usta-listing-duration{margin:2px 0 0!important;font-weight:650!important;color:#53647b!important}
+.usta-listing-time-track{height:5px;width:100%;overflow:hidden;border-radius:8px;background:#e8edf4}
+.usta-listing-time-track span{display:block;height:100%;border-radius:inherit;background:#4c8df6;transition:width .25s ease}
+html.usta-dark .usta-listing-duration{color:#c2d0e2!important}
+html.usta-dark .usta-listing-time-track{background:#293b52!important}
 .usta-create-form{gap:12px!important}
 .usta-create-form-grid{
   display:grid;
