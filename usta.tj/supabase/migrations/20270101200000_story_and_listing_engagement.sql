@@ -29,7 +29,7 @@ alter table public.user_story_comments enable row level security;
 revoke all on public.user_story_comments from public, anon, authenticated;
 grant select, insert, delete on public.user_story_comments to authenticated;
 drop policy if exists user_story_comments_read_active on public.user_story_comments;
-create policy user_story_comments_read_active on public.user_story_comments for select to authenticated
+create policy user_story_comments_read_active on public.user_story_comments for select to anon,authenticated
 using (exists(select 1 from public.user_stories s where s.id=story_id and s.expires_at>now()));
 drop policy if exists user_story_comments_insert_self on public.user_story_comments;
 create policy user_story_comments_insert_self on public.user_story_comments for insert to authenticated
@@ -48,9 +48,10 @@ create table if not exists public.listing_comments (
 create index if not exists listing_comments_listing_idx on public.listing_comments(listing_id, created_at);
 alter table public.listing_comments enable row level security;
 revoke all on public.listing_comments from public, anon, authenticated;
-grant select, insert, delete on public.listing_comments to authenticated;
+grant select on public.listing_comments to anon, authenticated;
+grant insert, delete on public.listing_comments to authenticated;
 drop policy if exists listing_comments_read_visible on public.listing_comments;
-create policy listing_comments_read_visible on public.listing_comments for select to authenticated
+create policy listing_comments_read_visible on public.listing_comments for select to anon,authenticated
 using (exists(select 1 from public.listings l where l.id=listing_id and (l.status='active' or l.user_id=(select auth.uid()))));
 drop policy if exists listing_comments_insert_active on public.listing_comments;
 create policy listing_comments_insert_active on public.listing_comments for insert to authenticated
