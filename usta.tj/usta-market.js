@@ -313,8 +313,11 @@
   }
 
   function showCommunityCreationMenu(){
-    const {card,overlay}=profileModal('Создать сообщество');
-    card.append(el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Пространство для общения',onclick:()=>{overlay.remove();showSocialCreationOffer('group');}}),el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Лента публикаций',onclick:()=>{overlay.remove();showSocialCreationOffer('channel');}}));
+    const {card,overlay}=profileModal('Создать');
+    card.append(
+      el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Группа',onclick:()=>{overlay.remove();showSocialCreationOffer('group');}}),
+      el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Канал',onclick:()=>{overlay.remove();showSocialCreationOffer('channel');}})
+    );
   }
 
   function openCommunityCreator(kind) {
@@ -322,35 +325,61 @@
     if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
     const overlay=el('div',{className:'usta-modal-backdrop'});
     const card=el('form',{className:'usta-community-modal'});
-    const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:'Например: Мастера Худжанда или Новости USTA'});
-    const description=el('textarea',{rows:3,maxLength:500,placeholder:'Кратко расскажите о сообществе'});
+    const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:'Название',autocomplete:'off'});
+    const description=el('textarea',{rows:2,maxLength:500,placeholder:'Описание (необязательно)'});
+    const handle=el('input',{type:'text',maxLength:32,placeholder:'@username',autocomplete:'off',spellcheck:false});
     const visibility=el('select');
     visibility.append(el('option',{value:'public',textContent:'Открытое — видно всем'}),el('option',{value:'private',textContent:'Закрытое — только участникам'}));
     const error=el('p',{className:'usta-error','aria-live':'polite'});
     const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Создать'});
+    let nameCheckTimer=null,checkToken=0,nameAvailable=false;
+    const validName=value=>/^[\p{L}\p{N}][\p{L}\p{N} .-]{1,58}[\p{L}\p{N}]$/u.test(value);
+    const checkName=async()=>{
+      const value=name.value.trim(),token=++checkToken;
+      if(value.length<3){nameAvailable=false;error.textContent='Название должно содержать от 3 до 60 символов.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      if(!validName(value)){nameAvailable=false;error.textContent='Использованы запрещённые символы.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      const {data,error:queryError}=await auth.client.from('communities').select('id').ilike('name',value).limit(1);
+      if(token!==checkToken)return false;
+      if(queryError){nameAvailable=false;error.textContent='Не удалось проверить название. Повторите попытку.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      nameAvailable=!(data&&data.length);
+      error.textContent=nameAvailable?'':'Это имя уже используется.';
+      error.classList.toggle('is-invalid',!nameAvailable);submit.disabled=!nameAvailable;
+      return nameAvailable;
+    };
+    name.addEventListener('input',()=>{
+      clearTimeout(nameCheckTimer);
+      const value=name.value.trim();
+      if(value.length>=3&&!validName(value)){nameAvailable=false;error.textContent='Использованы запрещённые символы.';error.classList.add('is-invalid');submit.disabled=true;return;}
+      nameAvailable=false;submit.disabled=true;error.textContent='';error.classList.remove('is-invalid');
+      nameCheckTimer=setTimeout(checkName,300);
+    });
+    handle.addEventListener('input',()=>{handle.value=handle.value.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,32);});
     card.append(
       el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()}),
       el('div',{className:'usta-community-symbol',textContent:kind==='group'?'👥':'📢'}),
-      el('h2',{textContent:'Новое сообщество'}),
-      el('p',{className:'usta-muted',textContent:auth.isAdmin?'Для администратора USTA создание доступно без подписки.':'Создайте пространство для общения и публикаций.'}),
+      el('h2',{textContent:kind==='group'?'Новая группа':'Новый канал'}),
       el('label',{textContent:'Название'}),name,
       el('label',{textContent:'Описание'}),description,
+      el('label',{textContent:'Имя пользователя'}),handle,
       el('label',{textContent:'Доступ'}),visibility,
       error,submit
     );
+    submit.disabled=true;
     card.onsubmit=async event=>{
       event.preventDefault();submit.disabled=true;error.textContent='';
-      const handle=el('input',{type:'text',maxLength:32,placeholder:'@username (необязательно)'});
-      card.insertBefore(handle,error);
-      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim().replace(/^@/, '')||null});
+      if(!await checkName())return;
+      const username=handle.value.trim();
+      if(username&&!/^[a-z0-9_]{3,32}$/.test(username)){error.textContent='@username: только латинские буквы, цифры и _. Минимум 3 символа.';error.classList.add('is-invalid');submit.disabled=false;return;}
+      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:username||null});
       submit.disabled=false;
       if(result.error){
-        error.textContent=result.error.message||'Не удалось создать сообщество.';
-        if(/подписк/i.test(error.textContent)&&!auth.isAdmin) showSocialCreationOffer(kind);
+        const message=result.error.message||'Не удалось создать.';
+        error.textContent=/duplicate|unique|уже занят|имя уже/i.test(message)?'Это имя уже используется.':/символ|invalid.*name/i.test(message)?'Использованы запрещённые символы.':message;
+        error.classList.add('is-invalid');
+        if(/подписк/i.test(message)&&!auth.isAdmin)showSocialCreationOffer(kind);
         return;
       }
-      overlay.remove();toast('Сообщество создано.');
-      openCommunity(result.data);
+      overlay.remove();toast(kind==='group'?'Группа создана.':'Канал создан.');openCommunity(result.data);
     };
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     document.body.append(overlay);name.focus();
@@ -474,30 +503,34 @@
     const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
     const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
     const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{route='messages';currentCommunityId=null;render();}});
-    const heading=el('div',{className:'usta-community-feed-heading'},
+    const heading=el('header',{className:'usta-community-feed-heading usta-telegram-community-header'},
       el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
-      el('div',{className:'usta-community-copy'},
-        el('h1',{textContent:community.name}),
-        el('p',{textContent:'@'+(community.username||'usta')+' · Сообщество USTA'}),
-        ...(community.description?[el('small',{textContent:community.description})]:[])),
+      el('div',{className:'usta-community-copy'},el('h1',{textContent:community.name}),el('p',{textContent:'@'+(community.username||'usta')})),
       ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[])
     );
     const feed=el('section',{className:'usta-community-feed'});
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
-      const composer=el('form',{className:'usta-post-composer'});
-      const input=el('textarea',{rows:3,maxLength:5000,required:true,placeholder:'Напишите публикацию…'});
-      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,className:'usta-community-photo-picker'});
-      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 5 фотографий.'});
-      photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 5 фото выбрано';};
+      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'});
+      const input=el('textarea',{rows:2,maxLength:5000,required:true,placeholder:'Напишите публикацию…'});
+      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',multiple:true,className:'usta-community-photo-picker'});
+      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 10 фото или видео.'});
+      photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 10 выбрано';};
+      const addMedia=el('button',{type:'button',className:'usta-add-media-button',textContent:'＋',title:'Добавить фото или видео','aria-label':'Добавить фото или видео',onclick:()=>photoPicker.click()});
       const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Опубликовать'});
-      composer.append(el('label',{textContent:'Новая публикация'}),input,el('label',{textContent:'Фото'}),photoPicker,photoHint,submit);
+      composer.append(input,el('div',{className:'usta-composer-actions'},addMedia,photoHint,submit),photoPicker);
       composer.onsubmit=async event=>{
-        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body)return;
-        if(files.length>5){toast('Можно добавить не больше 5 фотографий.');return;}
-        if(files.some(file=>!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8*1024*1024)){toast('Фото должны быть JPG, PNG или WebP до 8 МБ.');return;}
+        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body&&!files.length)return;
+        if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
+        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:12)*1024*1024)){toast('Фото до 12 МБ, видео до 100 МБ. Поддерживаются JPG, PNG, WebP, MP4, WebM и MOV.');return;}
         submit.disabled=true;const paths=[];
-        for(const file of files){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить фото.');return;}paths.push(path);}
-        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body,media_paths:paths});
+        for(const file of files){
+          const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
+          const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
+          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
+          paths.push(path);
+        }
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths});
         submit.disabled=false;
         if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
         toast('Публикация добавлена.');await renderCommunity(communityId);
@@ -528,7 +561,23 @@
       }
       const body=el('p',{className:'usta-post-body',textContent:post.body});
       const media=el('div',{className:'usta-community-post-media'});
-      (post.media_paths||[]).forEach(path=>{const url=mediaUrlMap.get(path);if(url)media.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy'}));});
+      const mediaTrack=el('div',{className:'usta-community-post-track'});
+      (post.media_paths||[]).forEach((path,index)=>{
+        const url=mediaUrlMap.get(path);if(!url)return;
+        const frame=el('div',{className:'usta-community-media-frame'+(isVideoMedia(path)?' is-video':'')});
+        if(isVideoMedia(path)){
+          const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
+          video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
+          observeInstagramVideo(video);frame.append(video);
+        }else frame.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'}));
+        mediaTrack.append(frame);
+      });
+      const mediaDots=el('div',{className:'usta-community-media-dots'});
+      if(mediaTrack.children.length>1){
+        for(let n=0;n<mediaTrack.children.length;n++)mediaDots.append(el('span',{className:n===0?'active':''}));
+        mediaTrack.addEventListener('scroll',()=>{const active=Math.round(mediaTrack.scrollLeft/Math.max(1,mediaTrack.clientWidth));[...mediaDots.children].forEach((dot,n)=>dot.classList.toggle('active',n===active));},{passive:true});
+      }
+      media.append(mediaTrack,...(mediaDots.childNodes.length?[mediaDots]:[]));
       const actions=el('div',{className:'usta-post-actions'});
       const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:(reacted.has(post.id)?'♥ ':'♡ ')+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
         like.disabled=true;
@@ -540,7 +589,7 @@
         like.textContent='♥ '+(countMap.get(post.id)||0);like.disabled=false;
       }});
       actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
-      postCard.append(meta,body,...(media.childNodes.length?[media]:[]),actions);
+      postCard.append(meta,...(post.body?[body]:[]),...(mediaTrack.children.length?[media]:[]),actions);
       if(community.allow_comments){
         const postComments=comments.filter(comment=>comment.post_id===post.id);
         const commentList=el('div',{className:'usta-post-comments'});
