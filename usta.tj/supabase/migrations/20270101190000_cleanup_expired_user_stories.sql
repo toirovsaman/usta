@@ -1,4 +1,5 @@
 -- Remove expired story records automatically every 15 minutes.
+create extension if not exists pg_cron with schema pg_catalog;
 -- Stories stop being visible at expires_at; this job also removes their database rows.
 create or replace function public.cleanup_expired_user_stories()
 returns bigint
