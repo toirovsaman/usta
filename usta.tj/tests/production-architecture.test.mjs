@@ -798,3 +798,17 @@ test('v61 confirms sign-out and styles viewed story rings yellow', async () => {
   assert.match(market, /confirm\('Выйти из аккаунта\?'/);
   assert.match(styles, /\.usta-story-ring\.is-viewed\{border:3px solid #f5c400/);
 });
+
+
+test('v62 removes upload helper copy and keeps listing media above details', async () => {
+ const market=await readFile(new URL('usta-market.js',root),'utf8');
+ assert.doesNotMatch(market,/Сначала добавьте медиа, затем заполните название и детали/);
+ assert.match(market,/detail\.append\(photo, info\)/);
+});
+
+test('v62 active navigation icons remain dark in light theme and sun/moon have distinct glow', async () => {
+ const styles=await readFile(new URL('usta-v38-glass-social.css',root),'utf8');
+ assert.match(styles,/html:not\(\.usta-dark\) \.usta-bottom-nav \.usta-bottom-item\.is-active[^]*?color:#17212f!important/);
+ assert.match(styles,/data-theme-choice="light" svg\{filter:drop-shadow/);
+ assert.match(styles,/data-theme-choice="dark" svg\{filter:drop-shadow/);
+});
