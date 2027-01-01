@@ -249,16 +249,18 @@
     if(auth&&auth.session&&auth.client){
       status.textContent='Загружаем недавние чаты и сообщества…';
       const userId=auth.session.user.id;
-      const [chatsResult,communitiesResult]=await Promise.all([
+      const [chatsResult,communitiesResult,membershipsResult]=await Promise.all([
         auth.client.from('conversations').select('id,buyer_id,seller_id,listing_title,updated_at').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false}).limit(30),
-        auth.client.from('communities').select('id,owner_id,kind,name,username,description,visibility').order('created_at',{ascending:false}).limit(100)
+        auth.client.from('communities').select('id,owner_id,kind,name,username,description,visibility').order('created_at',{ascending:false}).limit(100),
+        auth.client.from('community_members').select('community_id').eq('user_id',userId)
       ]);
       const chats=chatsResult.data||[];
       const otherIds=[...new Set(chats.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
       const peopleResult=otherIds.length?await auth.client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',otherIds):{data:[]};
       const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
       entries=chats.map(row=>{const other=people.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{};return {type:'chat',id:row.id,label:other.full_name||(other.username?'@'+other.username:row.listing_title||'Чат'),subtitle:'Личная переписка',avatar:other.avatar_url?'':(other.full_name||other.username||'U').slice(0,1).toUpperCase()};});
-      (communitiesResult.data||[]).filter(row=>row.visibility==='public'||row.owner_id===userId).forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢'}));
+      const joinedCommunityIds=new Set((membershipsResult.data||[]).map(row=>row.community_id));
+      (communitiesResult.data||[]).filter(row=>row.visibility==='public'||row.owner_id===userId||joinedCommunityIds.has(row.id)).forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢'}));
       status.textContent=entries.length?'Выберите чат, группу или канал.':'Пока нет чатов и открытых сообществ.';
       draw();
     }else{
@@ -1639,9 +1641,8 @@
     overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     overlay.append(close,stage,previous,nextButton,counter,dots);
     dots.append(...dotNodes);document.body.append(overlay);show(index);
-    const keyHandler=event=>{if(!document.body.contains(overlay))return; if(event.key==='Escape'){overlay.remove();document.removeEventListener('keydown',keyHandler);}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
+    const keyHandler=event=>{if(!document.body.contains(overlay)){document.removeEventListener('keydown',keyHandler);return;} if(event.key==='Escape'){close();}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
     document.addEventListener('keydown',keyHandler);
-    overlay.addEventListener('remove',()=>document.removeEventListener('keydown',keyHandler),{once:true});
   }
 
   async function openListing(item) {
