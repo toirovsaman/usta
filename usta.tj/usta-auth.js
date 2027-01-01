@@ -71,160 +71,143 @@
 
   function showAuthModal(mode = 'login') {
     closeAuthModal();
-    const backdrop = el('div', { className: 'usta-modal-backdrop' });
-    const card = el('div', { className: 'usta-auth-card g' });
-    const title = el('h2', { textContent: mode === 'reset' ? 'Восстановление пароля' : 'Войти в USTA' });
-    const subtitle = el('p', { className: 'usta-muted', textContent: 'Управляйте объявлениями и подпиской в одном аккаунте.' });
-    const error = el('p', { className: 'usta-error' });
-    error.setAttribute('aria-live', 'polite');
-    const tabs = el('div', { className: 'usta-tabs' });
-
-    function setMessage(textValue, success) {
-      error.textContent = textValue;
-      error.className = success ? 'usta-success' : 'usta-error';
-    }
-
-    function field(label, type = 'text', name = '') {
-      const input = el('input', { type, name, autocomplete: type === 'password' ? 'current-password' : 'email' });
-      input.placeholder = label;
-      input.setAttribute('aria-label', label);
+    const backdrop=el('div',{className:'usta-modal-backdrop'});
+    const card=el('section',{className:'usta-auth-card usta-auth-clean',role:'dialog','aria-modal':'true','aria-label':'Вход в USTA'});
+    const title=el('h2',{className:'usta-auth-title',textContent:'USTA'});
+    const tabs=el('nav',{className:'usta-tabs usta-auth-tabs','aria-label':'Авторизация'});
+    const error=el('p',{className:'usta-error','aria-live':'polite'});
+    const formArea=el('div',{className:'usta-auth-form-area'});
+    const icon=(kind)=>{
+      const svg=el('span',{className:'usta-auth-button-icon','aria-hidden':'true'});
+      if(kind==='google')svg.innerHTML='<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.64 5.93c4.46-4.12 7.13-10.2 7.13-17.58z"/><path fill="#FBBC05" d="M10.54 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.64-5.93c-2.12 1.42-4.84 2.27-8.26 2.27-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+      else svg.innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>';
+      return svg;
+    };
+    const field=(placeholder,type,name,autocomplete)=>{
+      const input=el('input',{type,name,placeholder,autocomplete:autocomplete||'off',className:'usta-auth-input',spellcheck:false});
+      input.setAttribute('aria-label',placeholder);
+      input.addEventListener('input',()=>{input.classList.remove('is-invalid');input.removeAttribute('aria-invalid');});
       return input;
-    }
-
-    function googleButton() {
-      const button = el('button', { type: 'button', className: 'usta-google usta-full', textContent: 'Google' });
-      button.onclick = async () => {
-        if (!client) return setMessage('Supabase не настроен. Добавьте public URL и anon key.');
-        const { error: oauthError } = await client.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: location.origin + location.pathname.replace(/admin\/?$/, '') }
-        });
-        if (oauthError) setMessage(messageFromError(oauthError), false);
+    };
+    const clearError=()=>{error.textContent='';error.className='usta-error';};
+    const fail=(input,message)=>{
+      if(input){input.classList.add('is-invalid');input.setAttribute('aria-invalid','true');input.focus();}
+      error.textContent=message;error.className='usta-error';
+    };
+    const success=message=>{error.textContent=message;error.className='usta-success';};
+    const strongPassword=value=>value.length>=10&&/[A-ZА-Я]/.test(value)&&/[a-zа-я]/.test(value)&&/\d/.test(value)&&/[^A-Za-zА-Яа-я0-9]/.test(value);
+    const googleButton=()=>{
+      const button=el('button',{type:'button',className:'usta-auth-choice usta-google usta-full'});
+      button.append(icon('google'),el('span',{textContent:'Войти с Google'}));
+      button.onclick=async()=>{
+        clearError();button.disabled=true;
+        const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\/?$/,'')}});
+        button.disabled=false;
+        if(oauthError)fail(null,messageFromError(oauthError));
       };
       return button;
+    };
+    const emailChoice=()=>{
+      const button=el('button',{type:'button',className:'usta-auth-choice usta-email-choice usta-full'});
+      button.append(icon('email'),el('span',{textContent:'Войти с email'}));
+      button.onclick=emailLoginView;
+      return button;
+    };
+    const setTab=(active)=>{
+      tabs.replaceChildren(
+        el('button',{type:'button',className:active==='login'?'on':'',textContent:'Войти',onclick:loginView}),
+        el('button',{type:'button',className:active==='register'?'on':'',textContent:'Регистрация',onclick:registerView})
+      );
+    };
+    const finishLogin=async()=>{
+      await ensureProfile();closeAuthModal();
+      location.replace(location.origin+location.pathname.replace(/[^/]*$/,''));
+    };
+    function loginView(){
+      clearError();setTab('login');
+      formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),emailChoice());
+      card.replaceChildren(title,tabs,formArea,error);
     }
-
-    if (!config.url || !config.anonKey) {
-      card.append(title, subtitle, el('p', { className: 'usta-error', textContent: 'Авторизация пока не настроена: добавьте public Supabase URL и anon key в config.js.' }), el('button', { type: 'button', className: 'usta-full', textContent: 'Закрыть', onclick: closeAuthModal }));
-      backdrop.append(card);
-      document.body.append(backdrop);
-      authModal = backdrop;
-      return;
-    }
-
-    function gmailView() {
-      card.replaceChildren(title,subtitle,tabs);
-      const email=field('Ваш адрес Gmail','email','email'); email.placeholder='name@gmail.com'; email.autocomplete='email';
-      const password=field('Пароль','password','password');
-      const submit=el('button',{type:'button',className:'main usta-full',textContent:'Войти через Gmail'});
+    function emailLoginView(){
+      clearError();setTab('login');
+      const identifier=field('Email или имя пользователя','text','identifier','username');
+      const password=field('Пароль','password','password','current-password');
+      const forgot=el('button',{type:'button',className:'usta-link',textContent:'Забыли пароль?',onclick:resetView});
+      const submit=el('button',{type:'button',className:'main usta-full',textContent:'Войти'});
       submit.onclick=async()=>{
-        if(!/@gmail\.com$/i.test(email.value.trim())) return setMessage('Введите адрес, заканчивающийся на @gmail.com.',false);
-        if(!password.value) return setMessage('Введите пароль.',false);
+        clearError();
+        const value=identifier.value.trim();
+        if(!value){fail(identifier,'Введите Email или имя пользователя.');return;}
+        if(value.includes('@')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){fail(identifier,'Проверьте адрес Email.');return;}
+        if(!password.value){fail(password,'Введите пароль.');return;}
         submit.disabled=true;
-        const {error:loginError}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+        let loginError=null;
+        if(value.includes('@')){
+          const result=await client.auth.signInWithPassword({email:value.toLowerCase(),password:password.value});
+          loginError=result.error;
+        }else{
+          try{
+            const response=await fetch(config.url+'/functions/v1/username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':config.anonKey},body:JSON.stringify({username:value.replace(/^@/,'').toLowerCase(),password:password.value})});
+            const result=await response.json();
+            if(!response.ok)loginError={message:result.error||'Неверное имя пользователя или пароль.'};
+            else{
+              const {error:setError}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
+              loginError=setError;
+            }
+          }catch(_){loginError={message:'Не удалось подключиться. Повторите попытку.'};}
+        }
         submit.disabled=false;
-        if(loginError) return setMessage(messageFromError(loginError),false);
-        await ensureProfile(); closeAuthModal(); location.replace(location.origin+location.pathname.replace(/[^/]*$/,''));
+        if(loginError){fail(password,messageFromError(loginError));return;}
+        await finishLogin();
       };
-      card.append(email,password,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:loginView}),error);
+      formArea.replaceChildren(identifier,password,forgot,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:loginView}));
+      card.replaceChildren(title,tabs,formArea,error);
+      identifier.focus();
     }
-
-    function loginView() {
-      card.replaceChildren(title, subtitle);
-      const google = googleButton();
-      const gmail = el('button',{type:'button',className:'usta-gmail usta-full',textContent:'Gmail',onclick:()=>gmailView()});
-      card.append(tabs, google, gmail, el('div', { className: 'usta-divider', textContent: 'или Email' }));
-      const email = field('Email', 'email', 'email');
-      email.autocomplete = 'email';
-      const password = field('Пароль', 'password', 'password');
-      const forgot = el('button', { type: 'button', className: 'usta-link', textContent: 'Забыли пароль?' });
-      forgot.onclick = () => resetView();
-      const submit = el('button', { type: 'button', className: 'main usta-full', textContent: 'Войти' });
-      submit.onclick = async () => {
-        if (!email.value.trim() || !password.value) return setMessage('Введите Email и пароль.', false);
-        submit.disabled = true;
-        const { error: loginError } = await client.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
-        submit.disabled = false;
-        if (loginError) return setMessage(messageFromError(loginError), false);
-        await ensureProfile();
-        closeAuthModal();
-        location.href = location.origin + location.pathname.replace(/[^/]*$/, '');
+    function registerView(){
+      clearError();setTab('register');
+      const username=field('Имя пользователя','text','username','username');
+      const email=field('Email','email','email','email');
+      const password=field('Надёжный пароль','password','password','new-password');
+      const confirm=field('Повторите пароль','password','confirm','new-password');
+      const hint=el('small',{className:'usta-password-hint',textContent:'От 10 символов: заглавная и строчная буква, цифра и символ.'});
+      const submit=el('button',{type:'button',className:'main usta-full',textContent:'Создать аккаунт'});
+      submit.onclick=async()=>{
+        clearError();
+        const name=username.value.trim().replace(/^@/,'').toLowerCase(),em=email.value.trim().toLowerCase();
+        if(!/^[a-z0-9_]{3,32}$/.test(name)){fail(username,'Имя: 3–32 символа, латинские буквы, цифры и _.');return;}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
+        if(!strongPassword(password.value)){fail(password,'Пароль недостаточно надёжный. Используйте все указанные требования.');return;}
+        if(password.value!==confirm.value){fail(confirm,'Пароли не совпадают.');return;}
+        submit.disabled=true;
+        const {data,error:signUpError}=await client.auth.signUp({email:em,password:password.value,options:{emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,''),data:{username:name,full_name:name}}});
+        submit.disabled=false;
+        if(signUpError){const msg=messageFromError(signUpError);fail(/email|registered/i.test(signUpError.message||'')?email:password,msg);return;}
+        if(data&&data.user&&data.user.identities&&data.user.identities.length===0){fail(email,'Этот Email уже зарегистрирован.');return;}
+        success('Аккаунт создан. Проверьте почту для подтверждения.');
       };
-      card.append(email, password, forgot, submit, error);
-      tabs.replaceChildren(
-        el('button', { type: 'button', className: 'on', textContent: 'Вход' }),
-        el('button', { type: 'button', textContent: 'Регистрация', onclick: registerView })
-      );
-      card.prepend(tabs);
+      formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),username,email,password,hint,confirm,submit);
+      card.replaceChildren(title,tabs,formArea,error);
     }
-
-    function registerView() {
-      card.replaceChildren(title, subtitle);
-      const username = field('Имя пользователя');
-      const email = field('Email', 'email');
-      email.autocomplete = 'email';
-      const password = field('Пароль', 'password');
-      password.autocomplete = 'new-password';
-      const confirm = field('Повторите пароль', 'password');
-      confirm.autocomplete = 'new-password';
-      const submit = el('button', { type: 'button', className: 'main usta-full', textContent: 'Создать аккаунт' });
-      submit.onclick = async () => {
-        const em = email.value.trim();
-        if (!username.value.trim()) return setMessage('Введите имя пользователя.', false);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return setMessage('Введите корректный Email.', false);
-        if (password.value.length < 8 || !/[A-ZА-Я]/.test(password.value) || !/\d/.test(password.value)) {
-          return setMessage('Пароль должен содержать минимум 8 символов, заглавную букву и цифру.', false);
-        }
-        if (password.value !== confirm.value) return setMessage('Пароли не совпадают.', false);
-        submit.disabled = true;
-        const { data, error: signUpError } = await client.auth.signUp({
-          email: em,
-          password: password.value,
-          options: {
-            emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, ''),
-            data: { username: username.value.trim(), full_name: username.value.trim() }
-          }
-        });
-        submit.disabled = false;
-        if (signUpError) return setMessage(messageFromError(signUpError), false);
-        if (data && data.user && data.user.identities && data.user.identities.length === 0) {
-          return setMessage('Пользователь с таким Email уже зарегистрирован.', false);
-        }
-        setMessage('Аккаунт создан. Проверьте Email и перейдите по ссылке подтверждения.', true);
+    function resetView(){
+      clearError();setTab('login');
+      const email=field('Email','email','email','email');
+      const submit=el('button',{type:'button',className:'main usta-full',textContent:'Отправить ссылку'});
+      submit.onclick=async()=>{
+        clearError();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){fail(email,'Введите корректный Email.');return;}
+        submit.disabled=true;const {error:resetError}=await client.auth.resetPasswordForEmail(email.value.trim().toLowerCase(),{redirectTo:location.origin+location.pathname.replace(/[^/]*$/,'')+'?reset=1'});submit.disabled=false;
+        if(resetError)fail(email,messageFromError(resetError));else success('Ссылка отправлена на Email.');
       };
-      card.append(tabs, googleButton(), el('div', { className: 'usta-divider', textContent: 'или Email' }), username, email, password, confirm, submit, error);
-      tabs.replaceChildren(
-        el('button', { type: 'button', textContent: 'Вход', onclick: loginView }),
-        el('button', { type: 'button', className: 'on', textContent: 'Регистрация' })
-      );
+      formArea.replaceChildren(email,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:emailLoginView}));
+      card.replaceChildren(title,tabs,formArea,error);
     }
-
-    function resetView() {
-      card.replaceChildren(el('h2', { textContent: 'Восстановление пароля' }), subtitle);
-      const email = field('Email', 'email');
-      const submit = el('button', { type: 'button', className: 'main usta-full', textContent: 'Отправить ссылку' });
-      submit.onclick = async () => {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) return setMessage('Введите корректный Email.', false);
-        submit.disabled = true;
-        const { error: resetError } = await client.auth.resetPasswordForEmail(email.value.trim(), {
-          redirectTo: location.origin + location.pathname.replace(/[^/]*$/, '') + '?reset=1'
-        });
-        submit.disabled = false;
-        if (resetError) return setMessage(messageFromError(resetError), false);
-        setMessage('Ссылка для восстановления отправлена на Email.', true);
-      };
-      card.append(email, submit, el('button', { type: 'button', className: 'usta-link usta-full', textContent: 'Вернуться ко входу', onclick: loginView }), error);
-    }
-
-    tabs.replaceChildren();
-    card.append(title, subtitle, tabs);
-    backdrop.append(card);
-    document.body.append(backdrop);
-    authModal = backdrop;
-    loginView();
+    if(!config.url||!config.anonKey){
+      card.append(title,el('p',{className:'usta-error',textContent:'Авторизация не настроена.'}),el('button',{type:'button',textContent:'Закрыть',onclick:closeAuthModal}));
+    }else loginView();
+    backdrop.append(card);document.body.append(backdrop);authModal=backdrop;
   }
 
-  async function showPasswordRecovery() {
+    async function showPasswordRecovery() {
     if (!client) return;
     closeAuthModal();
     const backdrop = el('div', { className: 'usta-modal-backdrop' });
@@ -234,7 +217,7 @@
     const err = el('p', { className: 'usta-error' });
     const submit = el('button', { type: 'button', className: 'main usta-full', textContent: 'Сохранить пароль' });
     submit.onclick = async () => {
-      if (password.value.length < 8 || !/[A-ZА-Я]/.test(password.value) || !/\d/.test(password.value)) {
+      if (password.value.length < 10 || !/[A-ZА-Я]/.test(password.value) || !/[a-zа-я]/.test(password.value) || !/\d/.test(password.value) || !/[^A-Za-zА-Яа-я0-9]/.test(password.value)) {
         err.textContent = 'Пароль должен содержать минимум 8 символов, заглавную букву и цифру.';
         return;
       }
