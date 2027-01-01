@@ -607,7 +607,7 @@
     }
     const {data:posts,error}=await client.from('community_posts')
       .select('id,community_id,author_id,body,media_paths,media_types,latitude,longitude,created_at,updated_at')
-      .eq('community_id',communityId).order('created_at',{ascending:false}).limit(60);
+      .eq('community_id',communityId).order('created_at',{ascending:community.kind==='group'}).limit(60);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
     const rows=posts||[];
     const mediaUrlMap=new Map();
@@ -651,6 +651,7 @@
       writeButton
     );
     const feed=el('section',{className:'usta-community-feed'});
+    let communityComposer=null;
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
       const composer=el('form',{className:'usta-post-composer usta-instagram-composer'+(community.kind==='group'?' usta-group-composer':'')});
       const input=el('textarea',{rows:2,maxLength:5000,placeholder:'Напишите публикацию…'});
@@ -684,7 +685,7 @@
         if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
         recordedFile=null;pendingLocation=null;photoPicker.value='';toast(community.kind==='group'?'Сообщение отправлено.':'Публикация добавлена.');await renderCommunity(communityId);
       };
-      feed.append(composer);
+      communityComposer=composer;feed.append(composer);
     }else if(community.kind==='group'&&!isMember&&community.visibility==='public'){
       feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Присоединитесь, чтобы публиковать и комментировать.'}));
     }else if(community.kind==='channel'&&!isOwner){
@@ -772,6 +773,7 @@
       }
       feed.append(postCard);
     });
+    if(community.kind==='group'&&communityComposer)feed.append(communityComposer);
     app().replaceChildren(el('section',{className:'usta-community-page'+(community.kind==='group'?' is-group-chat':' is-telegram-channel')},heading,feed));
     if(communityFeedChannel)client.removeChannel(communityFeedChannel);
     communityFeedChannel=client.channel('usta-community-'+communityId)
