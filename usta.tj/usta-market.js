@@ -35,6 +35,7 @@
   };
 
   let route = 'home';
+  let currentProfileId = null;
   let category = 'all';
   let selectedSection = 'all';
   let categoriesExpanded = false;
@@ -355,6 +356,8 @@
     section.append(list);return section;
   }
 
+  function openUserProfile(userId) { currentProfileId=userId; route='profile'; currentCommunityId=null; currentConversationId=null; render(); }
+
   function openCommunity(communityId) {
     currentCommunityId=communityId;
     currentConversationId=null;
@@ -447,7 +450,7 @@
       if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=authorName.slice(0,1).toUpperCase();
       const postCard=el('article',{className:'usta-post-card'});
       const meta=el('div',{className:'usta-post-author'},avatar,
-        el('div',{className:'usta-community-copy'},el('strong',{textContent:authorName}),
+        el('div',{className:'usta-community-copy'},el('button',{type:'button',className:'usta-post-author-link',textContent:authorName,onclick:()=>openUserProfile(post.author_id)}),
           el('small',{textContent:new Date(post.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})));
       if(userId&&(post.author_id===userId||isOwner)){
         meta.append(el('button',{type:'button',className:'usta-post-delete',textContent:'Удалить',onclick:async()=>{
@@ -1422,10 +1425,10 @@
     ]));
   }
 
-  async function renderProfile() {
+  async function renderProfile(profileId = null) {
     const auth=window.USTA_AUTH;
     const signedIn=!!(auth&&auth.session);
-    const profile=auth&&auth.profile?auth.profile:{};
+    let profile=auth&&auth.profile?auth.profile:{};
     const panel=el('section',{className:'usta-profile-page'});
     if(!signedIn){
       panel.append(el('h1',{textContent:'Профиль'}),
@@ -1434,14 +1437,18 @@
       app().replaceChildren(panel);return;
     }
     const userId=auth.session.user.id;
+    const targetId=profileId||userId;
+    const ownProfile=targetId===userId;
+    if(!ownProfile){const publicResult=await auth.client.from('public_profiles').select('id,username,full_name,avatar_url,created_at').eq('id',targetId).maybeSingle();if(publicResult.error||!publicResult.data){app().replaceChildren(emptyState('Профиль не найден','Пользователь недоступен.'));return;}profile=publicResult.data;}
     const name=profile.full_name||profile.name||(profile.email?profile.email.split('@')[0]:'Пользователь USTA');
     const username=profile.username||('user_'+userId.slice(0,8));
-    const mine=listings.filter(item=>item.user_id===userId);
+    const mine=listings.filter(item=>item.user_id===targetId&&(ownProfile||item.status==='active'));
     const [followers,following,storiesResult]=await Promise.all([
-      auth.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',userId),
-      auth.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',userId),
+      auth.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',targetId),
+      auth.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',targetId),
       auth.client.from('user_stories').select('id,user_id,media_url,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
     ]);
+    const followingState=!ownProfile?await auth.client.from('user_follows').select('follower_id').eq('follower_id',userId).eq('followed_id',targetId).maybeSingle():{data:null};
     const avatar=el('div',{className:'usta-profile-avatar'});
     if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
     else avatar.textContent=String(name).trim().charAt(0).toUpperCase()||'U';
@@ -1453,9 +1460,10 @@
     const identity=el('div',{className:'usta-profile-identity'},
       el('strong',{textContent:name}),el('span',{className:'usta-profile-handle',textContent:'@'+username}),
       el('p',{className:'usta-profile-bio',textContent:profile.bio||''}));
-    panel.append(el('div',{className:'usta-profile-top'},avatar,el('div',{className:'usta-profile-top-main'},stats,
-      el('div',{className:'usta-profile-name'},identity))));
-    const permanentAdmin=profile.role==='admin';
+    const topMain=el('div',{className:'usta-profile-top-main'},stats,el('div',{className:'usta-profile-name'},identity));
+    if(!ownProfile){const follow=el('button',{type:'button',className:'usta-primary-button usta-follow-button',textContent:followingState.data?'Вы подписаны':'Подписаться',onclick:async()=>{follow.disabled=true;const result=followingState.data?await auth.client.from('user_follows').delete().eq('follower_id',userId).eq('followed_id',targetId):await auth.client.from('user_follows').insert({follower_id:userId,followed_id:targetId});if(result.error){toast(result.error.message||'Не удалось изменить подписку.');follow.disabled=false;return;}await renderProfile(targetId);}});topMain.append(follow);}
+    panel.append(el('div',{className:'usta-profile-top'},avatar,topMain));
+    const permanentAdmin=ownProfile&&profile.role==='admin';
     const subscriptionActive=permanentAdmin||!!(profile.subscription_expires_at&&(profile.subscription_expires_at==='infinity'||new Date(profile.subscription_expires_at).getTime()>Date.now()));
     const storyBar=el('section',{className:'usta-stories-strip'});
     const addStory=el('button',{type:'button',className:'usta-story-add',title:'Добавить историю','aria-label':'Добавить историю'});
@@ -1515,8 +1523,8 @@
     panel.append(grid);
     const sub=el('div',{className:'usta-profile-subscription'},el('strong',{textContent:permanentAdmin?'Администратор':'Подписка USTA'}),
       el('p',{className:'usta-muted',textContent:permanentAdmin?'Полный доступ':subscriptionActive?'Активна — истории доступны':'Для публикации историй нужна активная подписка.'}));
-    if(!permanentAdmin&&!subscriptionActive)sub.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Подключить · 100 сомони / 3 месяца',onclick:()=>openPayment('subscription')}));
-    panel.append(sub);
+    if(ownProfile&&!permanentAdmin&&!subscriptionActive)sub.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Подключить · 100 сомони / 3 месяца',onclick:()=>openPayment('subscription')}));
+    if(ownProfile)panel.append(sub);
     app().replaceChildren(panel);
   }
 
@@ -1561,7 +1569,7 @@
     try {
       const url=new URL(location.href);
       if(route!=='listing') url.searchParams.delete('listing');
-      url.hash=route==='messages' && currentConversationId
+      url.hash=route==='profile'&&currentProfileId?'profile/'+encodeURIComponent(currentProfileId):route==='messages' && currentConversationId
         ? 'messages/'+encodeURIComponent(currentConversationId)
         : route==='community'&&currentCommunityId
           ? 'community/'+encodeURIComponent(currentCommunityId)
@@ -1574,6 +1582,7 @@
     const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
+    if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
     if(hash.startsWith('messages/')) {
       route='messages';
       currentConversationId=hash.slice('messages/'.length)||null;
@@ -1588,7 +1597,7 @@
     }
     if(allowed.includes(hash)) {
       route=hash;
-      currentConversationId=null;
+      currentConversationId=null;currentProfileId=null;
       return;
     }
     try {
@@ -1643,7 +1652,7 @@
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
     else if (route === 'community') await renderCommunity(currentCommunityId);
-    else if (route === 'profile') await renderProfile();
+    else if (route === 'profile') await renderProfile(currentProfileId);
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
     else if (route === 'admin') await renderAdminDashboard();
