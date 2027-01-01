@@ -193,7 +193,7 @@ test('navigation route and message thread survive reload; profile is available i
   assert.match(market, /function restoreNavigationState\(\)/);
   assert.match(market, /localStorage\.setItem\('usta_last_route',route\)/);
   assert.match(market, /messages\/.*currentConversationId/);
-  assert.match(market, /\['◉','Профиль','profile'\]/);
+  assert.match(market, /\['user','Профиль','profile'\]/);
   assert.doesNotMatch(market, /window\.addEventListener\('popstate',[\s\S]*?route = 'home';/);
 });
 
@@ -242,7 +242,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v22/);
+  assert.match(sw, /usta-shell-v23/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -270,4 +270,18 @@ test('community feed includes group posts, channel announcements, comments and r
   assert.match(market, /community_post_reactions/);
   assert.match(market, /community\/\'\+encodeURIComponent\(currentCommunityId\)/);
   assert.match(market, /usta-community-\W/);
+});
+
+test('custom categories are shared and listing cards in My are portrait-first', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const css = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101120000_custom_categories.sql', root), 'utf8');
+  assert.match(market, /from\('custom_categories'\)/);
+  assert.match(market, /categoryValue = 'custom:' \+ savedCategory\.id/);
+  assert.match(market, /function categoryOptions/);
+  assert.match(migration, /custom_categories_public_read/);
+  assert.match(migration, /custom_categories_authenticated_insert/);
+  assert.match(css, /usta-mine-listing[^}]*display:flex[^}]*flex-direction:column/s);
+  assert.match(css, /aspect-ratio:4\/5/);
+  assert.match(css, /usta-bottom-nav[^}]*backdrop-filter:none/s);
 });
