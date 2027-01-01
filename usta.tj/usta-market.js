@@ -2581,7 +2581,7 @@
   }
 
   function persistNavigationState() {
-    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin'];
+    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
     if(!allowed.includes(route)) return;
     try {
       localStorage.setItem('usta_last_route',route);
@@ -2603,7 +2603,7 @@
   }
 
   function restoreNavigationState() {
-    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin'];
+    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
     if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
@@ -2651,38 +2651,38 @@
     if(badge){badge.textContent=count>99?'99+':String(count);badge.hidden=!count;}
     button.setAttribute('aria-label',count?'Уведомления, '+count+' новых':'Уведомления');
   }
-  async function openNotifications(){
+  function openNotifications(){
+    const auth=window.USTA_AUTH;
+    if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+    route='notifications';currentConversationId=null;currentCommunityId=null;render();
+  }
+  async function renderNotificationsPage(){
+    document.body.classList.remove('usta-chat-mode');trackPageView();
     const auth=window.USTA_AUTH,db=auth&&auth.client,userId=auth&&auth.session&&auth.session.user.id;
-    if(!userId){auth&&auth.showAuthModal();return;}
-    const backdrop=el('div',{className:'usta-modal-backdrop usta-notifications-backdrop',onclick:event=>{if(event.target===backdrop)backdrop.remove();}});
-    const panel=el('section',{className:'usta-notifications-panel'},el('div',{className:'usta-notifications-heading'},el('h2',{textContent:'Уведомления'}),el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:()=>backdrop.remove()})));
-    const list=el('div',{className:'usta-notifications-list'},el('p',{textContent:'Загрузка…'}));
-    panel.append(list);backdrop.append(panel);document.body.append(backdrop);
-    const result=await db.from('user_notifications').select('id,actor_id,type,entity_id,created_at,is_read').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(80);
+    if(!userId){app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},el('h1',{textContent:'Уведомления'}),el('button',{type:'button',className:'usta-primary-button',textContent:'Войти',onclick:()=>auth&&auth.showAuthModal()})));return;}
+    const page=el('section',{className:'usta-notifications-page'});
+    const heading=el('header',{className:'usta-notifications-page-heading'},el('button',{type:'button',className:'usta-community-back',textContent:'‹','aria-label':'Назад',onclick:()=>{route='home';render();}}),el('h1',{textContent:'Уведомления'}));
+    const list=el('div',{className:'usta-notifications-list'},el('p',{className:'usta-muted',textContent:'Загрузка…'}));
+    page.append(heading,list);app().replaceChildren(page);
+    const result=await db.from('user_notifications').select('id,actor_id,type,entity_id,created_at,is_read').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100);
     list.replaceChildren();
-    if(result.error){list.append(el('p',{textContent:'Не удалось загрузить уведомления.'}));return;}
+    if(result.error){list.append(el('p',{className:'usta-error',textContent:'Не удалось загрузить уведомления.'}));return;}
     const rows=result.data||[],ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
     const profiles=ids.length?await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids):{data:[]};
     const people=new Map((profiles.data||[]).map(person=>[person.id,person]));
-    if(!rows.length)list.append(el('p',{className:'usta-muted',textContent:'Пока нет уведомлений.'}));
+    if(!rows.length)list.append(el('div',{className:'usta-notifications-empty'},el('span',{textContent:'♧'}),el('strong',{textContent:'Пока нет уведомлений'})));
     rows.forEach(row=>{
       const actor=people.get(row.actor_id)||{},name=actor.username?'@'+actor.username:(actor.full_name||'Пользователь');
-      const message=row.type==='story_like'?'отметил(а) вашу историю':row.type==='story_comment'?'прокомментировал(а) вашу историю':'подписался(ась) на вас';
+      const message=row.type==='story_like'?'поставил(а) лайк вашей истории':row.type==='story_comment'?'прокомментировал(а) вашу историю':'подписался(ась) на вас';
       const item=el('button',{type:'button',className:'usta-notification-item'+(row.is_read?'':' is-unread'),onclick:async()=>{
-        if(!row.is_read)await db.from('user_notifications').update({is_read:true}).eq('id',row.id).eq('recipient_id',userId);
-        backdrop.remove();await refreshNotificationBadge();
+        if(!row.is_read){await db.from('user_notifications').update({is_read:true}).eq('id',row.id).eq('recipient_id',userId);await refreshNotificationBadge();}
         if(row.type==='follow'){openUserProfile(row.actor_id);return;}
         const storyResult=await db.from('user_stories').select('*').eq('id',row.entity_id).maybeSingle();
-        if(storyResult.data){
-          const profile=actor.id?actor:(await db.from('public_profiles').select('id,username,full_name,avatar_url').eq('id',storyResult.data.user_id).maybeSingle()).data||{};
-          openStoryViewer(storyResult.data,profile,null);
-        }
-      }},actor.avatar_url?el('img',{src:actor.avatar_url,alt:''}):el('span',{className:'usta-notification-avatar',textContent:name.slice(0,1).toUpperCase()}),
+        if(storyResult.data){const storyOwner=storyResult.data.user_id===actor.id?actor:(await db.from('public_profiles').select('id,username,full_name,avatar_url').eq('id',storyResult.data.user_id).maybeSingle()).data||{};openStoryViewer(storyResult.data,storyOwner,null);}
+      }},actor.avatar_url?el('img',{src:actor.avatar_url,alt:'',loading:'lazy'}):el('span',{className:'usta-notification-avatar',textContent:name.slice(0,1).toUpperCase()}),
       el('span',{className:'usta-notification-copy'},el('strong',{textContent:name}),document.createTextNode(' '+message),el('time',{textContent:storyAge(row.created_at)})));
       list.append(item);
     });
-    const unread=rows.filter(row=>!row.is_read).map(row=>row.id);
-    if(unread.length){await db.from('user_notifications').update({is_read:true}).in('id',unread).eq('recipient_id',userId);await refreshNotificationBadge();}
   }
   function startNotificationUpdates(){
     const auth=window.USTA_AUTH,db=auth&&auth.client,userId=auth&&auth.session&&auth.session.user.id;
@@ -2709,6 +2709,7 @@
   }
 
   async function render() {
+    document.body.classList.toggle('usta-chat-mode',route==='messages'||route==='community');
     startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
@@ -2742,6 +2743,7 @@
     else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
+    else if (route === 'notifications') await renderNotificationsPage();
     else if (route === 'community') await renderCommunity(currentCommunityId);
     else if (route === 'profile') await renderProfile(currentProfileId);
     else if (route === 'form') listingForm();
