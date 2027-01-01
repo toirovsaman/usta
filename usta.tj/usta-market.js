@@ -379,7 +379,7 @@
       if(!await checkName())return;
       const username=handle.value.trim();
       if(username&&!/^[a-z0-9_]{3,32}$/.test(username)){error.textContent='@username: только латинские буквы, цифры и _. Минимум 3 символа.';error.classList.add('is-invalid');submit.disabled=false;return;}
-      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:username||null});
+      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim()||null});
       submit.disabled=false;
       if(result.error){
         const message=result.error.message||'Не удалось создать.';
