@@ -415,7 +415,7 @@
       el('button',{type:'button',className:'usta-offer-close',textContent:'×',onclick:()=>overlay.remove(),'aria-label':'Закрыть'}),
       el('div',{className:'usta-offer-icon',textContent:kind==='group'?'👥':'📢'}),
       el('h2',{textContent:'Создание сообщества'}),
-      el('p',{textContent:'Создание пространств доступно с активной подпиской USTA. Администратор может создавать их без подписки.'}),
+      el('p',{textContent:'Создание пространств доступно с активной подпиской USTA.'}),
       el('strong',{textContent:'100 сомони · 3 месяца'}),
       el('button',{type:'button',className:'usta-primary-button',textContent:'Посмотреть подписку',onclick:()=>{overlay.remove();openPayment('subscription');}}),
       el('button',{type:'button',className:'usta-link',textContent:'Позже',onclick:()=>overlay.remove()})
