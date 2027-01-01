@@ -1622,7 +1622,8 @@
     const counter=el('span',{className:'usta-media-lightbox-counter'});
     const dots=el('div',{className:'usta-media-lightbox-dots'});
     const dotNodes=list.map((_,i)=>el('button',{type:'button',className:'usta-media-lightbox-dot'+(i===index?' active':''),'aria-label':'Фото '+(i+1),onclick:()=>show(i)}));
-    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:close});
+    const closeViewer=()=>{overlay.remove();document.removeEventListener('keydown',keyHandler);};
+    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:closeViewer});
     const previous=el('button',{type:'button',className:'usta-media-lightbox-prev',textContent:'‹','aria-label':'Предыдущее',onclick:()=>show(index-1)});
     const nextButton=el('button',{type:'button',className:'usta-media-lightbox-next',textContent:'›','aria-label':'Следующее',onclick:()=>show(index+1)});
     let media=null;
@@ -1638,10 +1639,10 @@
     let startX=0;
     stage.addEventListener('touchstart',event=>{startX=event.changedTouches[0].clientX;},{passive:true});
     stage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-startX;if(Math.abs(delta)>40)show(index+(delta<0?1:-1));},{passive:true});
-    overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
+    overlay.addEventListener('click',event=>{if(event.target===overlay)closeViewer();});
     overlay.append(close,stage,previous,nextButton,counter,dots);
     dots.append(...dotNodes);document.body.append(overlay);show(index);
-    const keyHandler=event=>{if(!document.body.contains(overlay)){document.removeEventListener('keydown',keyHandler);return;} if(event.key==='Escape'){close();}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
+    const keyHandler=event=>{if(!document.body.contains(overlay)){document.removeEventListener('keydown',keyHandler);return;} if(event.key==='Escape'){closeViewer();}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
     document.addEventListener('keydown',keyHandler);
   }
 
