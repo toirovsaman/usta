@@ -12,6 +12,7 @@ $$;
 revoke all on function public.generate_listing_public_id() from public;
 grant execute on function public.generate_listing_public_id() to authenticated;
 alter table public.listings alter column public_id drop default;
+update storage.buckets set file_size_limit=52428800, allowed_mime_types=array['image/jpeg','image/png','image/webp','video/mp4','video/webm'] where id='listing-photos';
 alter table public.listings alter column public_id set default public.generate_listing_public_id();
 do $$
 declare row_item record;
