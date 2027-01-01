@@ -210,13 +210,64 @@
   }
 
   async function shareListing(item) {
+    const auth=window.USTA_AUTH;
     const url=listingShareUrl(item);
     const title=item.title||'Объявление USTA';
-    if(navigator.share) {
-      try { await navigator.share({title:title,text:'Объявление USTA №'+item.public_id,url:url}); return; }
-      catch(error) { if(error && error.name==='AbortError') return; }
+    const overlay=el('div',{className:'usta-share-overlay',role:'dialog','aria-modal':'true','aria-label':'Поделиться объявлением'});
+    const sheet=el('section',{className:'usta-share-sheet'});
+    const close=()=>overlay.remove();
+    const searchInput=el('input',{type:'search',className:'usta-share-search',placeholder:'Найти человека, группу или канал'});
+    const targets=el('div',{className:'usta-share-targets'});
+    const status=el('p',{className:'usta-share-status','aria-live':'polite'});
+    const shareText='Объявление USTA: '+title+'\n'+url;
+    const copy=el('button',{type:'button',className:'usta-share-action',textContent:'Копировать ссылку',onclick:()=>copyText(url,'Ссылка на объявление скопирована.')});
+    const external=el('div',{className:'usta-share-external'},
+      el('button',{type:'button',textContent:'WhatsApp',onclick:()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer')}),
+      el('button',{type:'button',textContent:'Telegram',onclick:()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer')}),
+      el('button',{type:'button',textContent:'Instagram',onclick:async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');}})
+    );
+    sheet.append(el('div',{className:'usta-share-heading'},el('strong',{textContent:'Поделиться объявлением'}),el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),copy,external,searchInput,targets,status);
+    overlay.append(sheet);overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
+    document.body.append(overlay);
+    let entries=[];
+    const draw=()=>{
+      const query=searchInput.value.trim().toLowerCase();
+      const visible=entries.filter(entry=>(entry.label+' '+(entry.subtitle||'')).toLowerCase().includes(query));
+      targets.replaceChildren(...(visible.length?visible.map(entry=>el('button',{type:'button',className:'usta-share-target',onclick:async event=>{
+        const button=event.currentTarget;button.disabled=true;
+        if(entry.type==='chat'){
+          const result=await auth.client.from('conversation_messages').insert({conversation_id:entry.id,sender_id:auth.session.user.id,body:shareText});
+          if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось отправить ссылку.';return;}
+        }else{
+          const result=await auth.client.from('community_posts').insert({community_id:entry.id,author_id:auth.session.user.id,body:shareText,media_paths:[]});
+          if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось поделиться в сообществе.';return;}
+        }
+        status.textContent='Ссылка отправлена: '+entry.label;button.textContent='Отправлено';toast('Ссылка отправлена.');
+      }},el('span',{className:'usta-share-target-avatar',textContent:entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢')}),el('span',{},el('strong',{textContent:entry.label}),el('small',{textContent:entry.subtitle||''})),el('span',{className:'usta-share-target-send',textContent:'Отправить'}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
+    };
+    searchInput.addEventListener('input',draw);
+    if(auth&&auth.session&&auth.client){
+      status.textContent='Загружаем недавние чаты и сообщества…';
+      const userId=auth.session.user.id;
+      const [chatsResult,communitiesResult,membershipsResult]=await Promise.all([
+        auth.client.from('conversations').select('id,buyer_id,seller_id,listing_title,updated_at').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false}).limit(30),
+        auth.client.from('communities').select('id,owner_id,kind,name,username,description,visibility').order('created_at',{ascending:false}).limit(100),
+        auth.client.from('community_members').select('community_id').eq('user_id',userId)
+      ]);
+      const chats=chatsResult.data||[];
+      const otherIds=[...new Set(chats.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+      const peopleResult=otherIds.length?await auth.client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',otherIds):{data:[]};
+      const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
+      entries=chats.map(row=>{const other=people.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{};return {type:'chat',id:row.id,label:other.full_name||(other.username?'@'+other.username:row.listing_title||'Чат'),subtitle:'Личная переписка',avatar:other.avatar_url?'':(other.full_name||other.username||'U').slice(0,1).toUpperCase()};});
+      const joinedCommunityIds=new Set((membershipsResult.data||[]).map(row=>row.community_id));
+      (communitiesResult.data||[]).filter(row=>row.owner_id===userId||joinedCommunityIds.has(row.id)).forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢'}));
+      status.textContent=entries.length?'Выберите чат, группу или канал.':'Пока нет чатов и открытых сообществ.';
+      draw();
+    }else{
+      status.textContent='Войдите в USTA, чтобы отправлять публикации в чаты, группы и каналы.';
+      draw();
     }
-    await copyText(url,'Ссылка на объявление скопирована.');
+    return overlay;
   }
 
   async function trackListingView(item) {
@@ -1223,10 +1274,41 @@
     loadHomeStories();
   }
 
+  function getSearchHistory(){
+    try{return JSON.parse(localStorage.getItem('usta-search-history')||'[]').filter(value=>typeof value==='string').slice(0,12);}catch(_){return [];}
+  }
+  function saveSearchHistory(value){
+    const query=String(value||'').trim();if(query.length<2)return;
+    const next=[query,...getSearchHistory().filter(item=>item.toLowerCase()!==query.toLowerCase())].slice(0,12);
+    try{localStorage.setItem('usta-search-history',JSON.stringify(next));}catch(_){}
+  }
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск публикаций',value:search,autocomplete:'off','aria-label':'Поиск публикаций',style:'color:#171717!important;caret-color:#171717!important;'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск публикаций',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const categoryHeading=el('div',{className:'usta-search-section-heading',textContent:'Категории'});
+    const categoryGrid=el('div',{className:'usta-search-category-grid'});
+    const categoryItems=[
+      {title:'Цемент и смеси',section:'catalog',category:'cement',image:'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=85',size:'large'},
+      {title:'Кирпич и блоки',section:'catalog',category:'brick',image:'https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?auto=format&fit=crop&w=900&q=85'},
+      {title:'Инструменты',section:'catalog',category:'tools-material',image:'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85'},
+      {title:'Мебель',section:'catalog',category:'furniture',image:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=85',size:'wide'},
+      {title:'Электроника',section:'catalog',category:'electronics',image:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=85'},
+      {title:'Мастера и услуги',section:'services',category:'all',image:'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'}
+    ];
+    categoryItems.forEach((item,index)=>categoryGrid.append(el('button',{type:'button',className:'usta-search-category-card '+(item.size||'small'),onclick:()=>{route='home';selectedSection=item.section;category=item.category;search='';render();}},
+      el('img',{src:item.image,alt:'',loading:'lazy'}),el('span',{textContent:item.title}))));
+    const historyWrap=el('section',{className:'usta-search-history'});
+    const historyHeading=el('div',{className:'usta-search-section-heading',textContent:'Недавние запросы'});
+    const historyList=el('div',{className:'usta-search-history-list'});
+    const renderHistory=()=>{
+      const history=getSearchHistory();
+      historyList.replaceChildren(...(history.length?history.map(query=>el('div',{className:'usta-search-history-item'},
+        el('button',{type:'button',className:'usta-search-history-query',textContent:query,onclick:()=>{input.value=query;search=query;paint();}}),
+        el('button',{type:'button',className:'usta-search-history-remove',textContent:'×','aria-label':'Удалить запрос '+query,onclick:()=>{const next=getSearchHistory().filter(item=>item!==query);try{localStorage.setItem('usta-search-history',JSON.stringify(next));}catch(_){}renderHistory();}})
+      )):[el('p',{className:'usta-muted',textContent:'История поиска пока пуста.'})]));
+      historyWrap.hidden=!!input.value.trim();
+    };
     const heading=el('div',{className:'usta-search-section-heading',textContent:'Популярные публикации'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
     const paint=()=>{
@@ -1234,20 +1316,20 @@
       const matches=search
         ? filteredListings('offer')
         : listings.filter(item=>item.status==='active'&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())&&!item.is_paused&&item.kind==='offer')
-            .sort((a,b)=>(Number(topRanks.get(b.id)||0)-Number(topRanks.get(a.id)||0))||new Date(b.created_at||0)-new Date(a.created_at||0))
-            .slice(0,12);
+            .sort((a,b)=>(Number(topRanks.get(b.id)||0)-Number(topRanks.get(a.id)||0))||new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,12);
       heading.textContent=search?'Результаты поиска':'Популярные публикации';
       resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[
-        el('div',{className:'usta-search-empty'},
-          el('strong',{textContent:search?'Ничего не найдено':'Пока нет опубликованных объявлений'}),
-          el('p',{textContent:search?'Попробуйте изменить запрос или найти публикацию по ID.':'Новые объявления появятся здесь после публикации.'})
-        )
+        el('div',{className:'usta-search-empty'},el('strong',{textContent:search?'Ничего не найдено':'Пока нет опубликованных объявлений'}),el('p',{textContent:search?'Попробуйте изменить запрос или найти публикацию по ID.':'Новые объявления появятся здесь после публикации.'}))
       ]));
+      categoryGrid.hidden=!!search;categoryHeading.hidden=!!search;historyWrap.hidden=!!search;
     };
-    input.addEventListener('input',paint);
-    panel.append(input,heading,resultsBox);
+    input.addEventListener('input',()=>{paint();renderHistory();});
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'){saveSearchHistory(input.value);renderHistory();}});
+    input.addEventListener('change',()=>{saveSearchHistory(input.value);renderHistory();});
+    historyWrap.append(historyHeading,historyList);
+    panel.append(input,categoryHeading,categoryGrid,historyWrap,heading,resultsBox);
     app().replaceChildren(panel);
-    paint();
+    paint();renderHistory();
   }
 
   function renderNeeds() {
@@ -1531,6 +1613,39 @@
     return String(Math.floor(n));
   }
 
+  function openListingMediaViewer(urls,startIndex,title){
+    const list=Array.isArray(urls)?urls.filter(Boolean):[];
+    if(!list.length)return;
+    let index=((Number(startIndex)||0)%list.length+list.length)%list.length;
+    const overlay=el('div',{className:'usta-media-lightbox',role:'dialog','aria-modal':'true','aria-label':'Просмотр фотографий'});
+    const stage=el('div',{className:'usta-media-lightbox-stage'});
+    const counter=el('span',{className:'usta-media-lightbox-counter'});
+    const dots=el('div',{className:'usta-media-lightbox-dots'});
+    const dotNodes=list.map((_,i)=>el('button',{type:'button',className:'usta-media-lightbox-dot'+(i===index?' active':''),'aria-label':'Фото '+(i+1),onclick:()=>show(i)}));
+    const closeViewer=()=>{overlay.remove();document.removeEventListener('keydown',keyHandler);};
+    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:closeViewer});
+    const previous=el('button',{type:'button',className:'usta-media-lightbox-prev',textContent:'‹','aria-label':'Предыдущее',onclick:()=>show(index-1)});
+    const nextButton=el('button',{type:'button',className:'usta-media-lightbox-next',textContent:'›','aria-label':'Следующее',onclick:()=>show(index+1)});
+    let media=null;
+    function show(next){
+      index=(next+list.length)%list.length;
+      const url=list[index];
+      const nextMedia=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,autoplay:true}):el('img',{src:url,alt:title||'Фото объявления',draggable:false});
+      if(media)media.replaceWith(nextMedia);else stage.append(nextMedia);
+      media=nextMedia;counter.textContent=(index+1)+' / '+list.length;
+      dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index));
+      previous.hidden=list.length<2;nextButton.hidden=list.length<2;
+    }
+    let startX=0;
+    stage.addEventListener('touchstart',event=>{startX=event.changedTouches[0].clientX;},{passive:true});
+    stage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-startX;if(Math.abs(delta)>40)show(index+(delta<0?1:-1));},{passive:true});
+    overlay.addEventListener('click',event=>{if(event.target===overlay)closeViewer();});
+    overlay.append(close,stage,previous,nextButton,counter,dots);
+    dots.append(...dotNodes);document.body.append(overlay);show(index);
+    const keyHandler=event=>{if(!document.body.contains(overlay)){document.removeEventListener('keydown',keyHandler);return;} if(event.key==='Escape'){closeViewer();}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
+    document.addEventListener('keydown',keyHandler);
+  }
+
   async function openListing(item) {
     currentListing = item;
     await trackListingView(item);
@@ -1542,14 +1657,14 @@
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
       let activePhotoIndex=0;
-      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false});
+      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
       const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
       const showPhoto=index=>{
         if(!detailPhotos.length)return;
         activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
         const url=detailPhotos[activePhotoIndex];
-        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false});
+        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
         mainImage.replaceWith(next);mainImage=next;
         dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
       };
