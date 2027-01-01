@@ -1784,14 +1784,14 @@
     const menu=el('div',{className:'usta-drawer-menu'});
     const items=[
       ['home','Главная','home'],['plus','Подать объявление','form'],['list','Мои объявления','mine'],
-      ['message','Сообщения','messages'],['user','Профиль','profile'],['heart','Избранное','favorites'],
+      ['message','Сообщения','messages'],['user','Профиль','profile'],['camera','Добавить историю','add-story'],['heart','Избранное','favorites'],
       ['search','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Админ-панель','admin']]:[])
     ];
     const drawerIcons={
       home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
       plus:'M12 5v14M5 12h14',
       list:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
-      message:'M21 11.5a8 8 0 0 1-8 8H6l-3 2v-7.5a8 8 0 1 1 18-2.5z',
+      message:'M21 11.5a8 8 0 0 1-8 8H6l-3 2v-7.5a8 8 0 1 1 18-2.5z',camera:'M4 7h4l2-2h4l2 2h4v12H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
       user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
       heart:'M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z',
       search:'M10.8 10.8m-6.8 0a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0-13.6 0M16 16l5 5',
@@ -1802,6 +1802,7 @@
       svg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+drawerIcons[icon]+'"/></svg>';
       menu.append(el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{
         closeDrawer();
+        if(key==='add-story'){addUserStory();return;}
         if(key==='favorites'){route='favorites';render();}
         else {if(key==='services'){selectedSection='services';route='home';}else {route=key;if(key==='profile')currentProfileId=null;}render();}
       }},svg,el('span',{textContent:label})));
