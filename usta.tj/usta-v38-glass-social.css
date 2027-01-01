@@ -1001,3 +1001,23 @@ html.usta-dark .usta-drawer-theme-button[data-theme-choice="light"]{color:#a1adb
 html.usta-dark .usta-chat-day-divider span{background:rgba(255,255,255,.08)!important}
 /* Russian-only UI: hide any legacy language switchers or selectors. */
 [data-language], [data-lang], .usta-language-switcher, .usta-language-picker, .usta-language-menu, .language-switcher, .language-selector, #languageSelect, #ustaLanguage, select[name="language"]{display:none!important}
+
+
+/* USTA: centered create button — perfectly circular yellow control. */
+.usta-bottom-nav>.usta-bottom-create,
+.usta-bottom-nav>.usta-bottom-create:hover,
+.usta-bottom-nav>.usta-bottom-create:focus-visible,
+.usta-bottom-nav>.usta-bottom-create:active{
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+  flex:0 0 48px!important;aspect-ratio:1/1!important;box-sizing:border-box!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:#f5c400!important;color:#171717!important;
+  box-shadow:0 4px 14px rgba(180,140,0,.28)!important;
+}
+.usta-bottom-nav>.usta-bottom-create .usta-bottom-icon{
+  display:grid!important;place-items:center!important;width:100%!important;height:100%!important;
+  border-radius:50%!important;background:transparent!important;color:#171717!important;
+}
+.usta-bottom-nav>.usta-bottom-create svg{
+  width:25px!important;height:25px!important;stroke:#171717!important;stroke-width:2.4!important;
+}
