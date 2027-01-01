@@ -1,10 +1,10 @@
-const CACHE_NAME = "usta-shell-v57";
+const CACHE_NAME = "usta-shell-v58";
 const APP_SHELL = ["./", "./index.html?v=57", "./usta-market.css?v=57", "./usta-auth.css?v=57", "./usta-redesign.css?v=57", "./usta-visual-v2.css?v=57", "./usta-blue-theme.css?v=57", "./usta-features.css?v=57", "./usta-glass.css?v=57", "./usta-pro.css?v=57", "./usta-listing-gallery.css?v=57", "./usta-social.css?v=57", "./usta-reference-redesign.css?v=57", "./usta-v38-glass-social.css?v=57", "./config.js?v=57", "./usta-auth.js?v=57", "./usta-market.js?v=57", "./usta-social.js?v=57", "./manifest.webmanifest?v=57", "./icon.svg?v=57", "./privacy-policy.html?v=57", "./assets/categories/cement.svg?v=57", "./assets/categories/bricks.svg?v=57", "./assets/categories/tools.svg?v=57", "./assets/categories/furniture.svg?v=57"];
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
