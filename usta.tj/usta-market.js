@@ -239,7 +239,7 @@
     if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
     if(button){button.classList.toggle('is-liked',!exists);button.textContent=!exists?'♥ Лайк':'♡ Лайк';button.disabled=false;}
-    if(countNode){const current=parseInt(String(countNode.textContent||'0').replace(/[^0-9]/g,''),10)||0;countNode.textContent=Math.max(0,current+(exists?-1:1))+' лайков';}
+    if(countNode){const raw=String(countNode.textContent||'');if(raw.includes('…')){const count=await auth.client.rpc('get_listing_like_count',{p_listing_id:item.id});countNode.textContent=Number(count.error?0:(count.data||0))+' лайков';}else{const current=parseInt(raw.replace(/[^0-9]/g,''),10)||0;countNode.textContent=Math.max(0,current+(exists?-1:1))+' лайков';}}
   }
 
   function renderFavorites() {
@@ -496,7 +496,7 @@
       const media=el('div',{className:'usta-community-post-media'});
       (post.media_paths||[]).forEach(path=>{const url=mediaUrlMap.get(path);if(url)media.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy'}));});
       const actions=el('div',{className:'usta-post-actions'});
-      const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:'♡ '+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
+      const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:(reacted.has(post.id)?'♥ ':'♡ ')+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
         like.disabled=true;
         const wasLiked=reacted.has(post.id);
         const result=wasLiked?await client.from('community_post_reactions').delete().eq('post_id',post.id).eq('user_id',userId):await client.from('community_post_reactions').insert({post_id:post.id,user_id:userId});
@@ -636,6 +636,7 @@
     const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
     const {data:otherProfile}=await client.from('public_profiles').select('full_name,username,avatar_url').eq('id',otherId).maybeSingle();
     const chatName=otherProfile?.full_name||(otherProfile?.username?'@'+otherProfile.username:conversation.listing_title||'Сообщение');
+    const chatAvatar=el('span',{className:'usta-conversation-avatar'});if(otherProfile?.avatar_url)chatAvatar.append(el('img',{src:otherProfile.avatar_url,alt:'',loading:'lazy'}));else chatAvatar.textContent=chatName.trim().charAt(0).toUpperCase()||'U';
     const composer = el('form',{className:'usta-message-composer'});
     const input = el('textarea',{rows:2,maxLength:4000,placeholder:'Напишите сообщение…',required:true});
     const send = el('button',{type:'submit',className:'usta-primary-button',textContent:'Отправить'});
@@ -651,7 +652,7 @@
     };
     composer.append(input,send);
     app().replaceChildren(
-      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:chatName}),el('p',{className:'usta-muted',textContent:conversation.listing_title==='Личное сообщение'?'Личная переписка':'Объявление: '+(conversation.listing_title||'Переписка')}))),
+      el('div',{className:'usta-message-heading'},back,chatAvatar,el('div',{},el('strong',{textContent:chatName}),el('p',{className:'usta-muted',textContent:conversation.listing_title==='Личное сообщение'?'Личная переписка':'Объявление: '+(conversation.listing_title||'Переписка')}))),
       thread,composer
     );
     thread.scrollTop = thread.scrollHeight;
