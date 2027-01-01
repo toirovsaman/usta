@@ -956,66 +956,12 @@
   }
 
   function renderHome() {
-    const panel = hero();
-    const sectionButtons = el('div', { className: 'usta-pro-sections', role: 'group', 'aria-label': 'Тип объявлений' });
-    [
-      ['catalog','Материалы и товары'],
-      ['services','Мастера и услуги']
-    ].forEach(([key,title]) => {
-      const b = el('button', { type:'button', className:'usta-pro-section'+(selectedSection===key?' active':''), textContent:title, 'aria-pressed':String(selectedSection===key) });
-      b.onclick = () => { selectedSection = key; category = 'all'; categoriesExpanded = false; render(); };
-      sectionButtons.append(b);
-    });
-    const recommended=el('section',{className:'usta-recommended-section'},
-      el('div',{className:'usta-recommended-heading'},el('h2',{textContent:'Рекомендуемые категории'}),el('span',{textContent:'Популярное'}))
+    const panel=hero();
+    const results=filteredListings('offer');
+    const feed=el('section',{className:'usta-grid usta-pro-feed usta-home-feed'},
+      ...(results.length?results.map(listingCard):[emptyState('Пока нет публикаций','Новые объявления появятся здесь.')])
     );
-    const recommendedItems=[
-      {title:'Цемент и смеси',section:'catalog',category:'cement',image:'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=85'},
-      {title:'Кирпич и блоки',section:'catalog',category:'brick',image:'https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?auto=format&fit=crop&w=900&q=85'},
-      {title:'Инструменты',section:'catalog',category:'tools-material',image:'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85'},
-      {title:'Мебель',section:'catalog',category:'furniture',image:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=85'}
-    ];
-    const recommendedGrid=el('div',{className:'usta-recommended-grid'});
-    recommendedItems.forEach((item,index)=>recommendedGrid.append(el('button',{type:'button',className:'usta-recommended-card usta-recommended-card-'+(index===0?'large':index===3?'wide':'small'),onclick:()=>{selectedSection=item.section;category=item.category;categoriesExpanded=true;render();}},
-      el('img',{src:item.image,alt:'',loading:'lazy'}),
-      el('span',{textContent:item.title}),
-      el('span',{className:'usta-recommended-arrow',textContent:'›'})
-    )));
-    recommended.append(recommendedGrid);
-    const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
-    const visibleCategories = selectedSection === 'all' ? [...categoryOptions('catalog'),...categoryOptions('services')] : categoryOptions(selectedSection);
-    [['all','Все'],...visibleCategories].forEach(([key,label]) => {
-      const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}${key.startsWith('custom:')?' is-custom':''}`,textContent:label});
-      b.onclick=()=>{category=key;render();};
-      filters.append(b);
-    });
-    const advancedFilters = el('form',{className:'usta-advanced-filters'});
-    const city = el('input',{type:'search',placeholder:'Город или район',value:cityFilter});
-    const minPrice = el('input',{type:'number',min:'0',placeholder:'Цена от',value:minPriceFilter});
-    const maxPrice = el('input',{type:'number',min:'0',placeholder:'Цена до',value:maxPriceFilter});
-    const applyFilters = el('button',{type:'submit',className:'usta-primary-button',textContent:'Фильтры'});
-    advancedFilters.onsubmit = event => {
-      event.preventDefault();
-      cityFilter = city.value.trim();
-      minPriceFilter = minPrice.value.trim();
-      maxPriceFilter = maxPrice.value.trim();
-      render();
-    };
-    advancedFilters.append(city,minPrice,maxPrice,applyFilters);
-    const results = filteredListings('offer');
-    const heading = el('div',{className:'usta-pro-feed-heading'},
-      el('div',{},el('h2',{textContent:selectedSection==='all'?'':sectionNames[selectedSection]})),
-      el('div',{className:'usta-pro-feed-actions'},
-        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:categoriesExpanded?'Скрыть категории':'Категории',hidden:selectedSection==='all',onclick:()=>{categoriesExpanded=!categoriesExpanded;filters.classList.toggle('is-expanded',categoriesExpanded);}}),
-        el('button',{type:'button',className:'usta-pro-filter-toggle',textContent:'Фильтры',onclick:()=>advancedFilters.classList.toggle('is-open')}))
-    );
-    app().replaceChildren(
-      panel,
-      sectionButtons,
-      recommended,
-      filters,
-      ...(results.length?[heading,advancedFilters,el('section',{className:'usta-grid usta-pro-feed'},...results.map(listingCard))]:[])
-    );
+    app().replaceChildren(panel,feed);
     loadHomeStories();
   }
 
