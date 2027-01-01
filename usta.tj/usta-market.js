@@ -936,8 +936,8 @@
     const {data:stories,error}=await auth.client.from('user_stories')
       .select('id,user_id,media_url,caption,created_at,expires_at')
       .gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(30);
-    if(error||!stories||!stories.length)return;
-    const ids=[...new Set(stories.map(story=>story.user_id))];
+    if(error)return;
+    const ids=[...new Set([...(stories||[]).map(story=>story.user_id),...(auth.session?.user?.id?[auth.session.user.id]:[])])];
     const {data:profiles}=await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
     const people=new Map((profiles||[]).map(person=>[person.id,person]));
     const strip=el('section',{className:'usta-stories-strip usta-home-stories','aria-label':'Истории'});
