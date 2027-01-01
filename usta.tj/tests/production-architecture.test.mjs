@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v32/);
+  assert.match(sw, /usta-shell-v33/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
