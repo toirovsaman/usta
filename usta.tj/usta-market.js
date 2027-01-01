@@ -1485,6 +1485,76 @@
     ]));
   }
 
+  function profileModal(title) {
+    const overlay=el('div',{className:'usta-modal-backdrop usta-profile-modal-backdrop'});
+    const card=el('section',{className:'usta-profile-modal'});
+    card.append(el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()}),el('h2',{textContent:title}));
+    overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
+    return {overlay,card};
+  }
+
+  function showProfileMediaMenu() {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session)return;
+    const {card,overlay}=profileModal('Профиль');
+    card.append(el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Добавить фото профиля',onclick:()=>{overlay.remove();uploadProfileAvatar();}}),el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Добавить историю',onclick:()=>{overlay.remove();addUserStory();}}));
+  }
+
+  function uploadProfileAvatar() {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+    const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
+    picker.onchange=async()=>{
+      const file=picker.files&&picker.files[0];picker.remove();if(!file)return;
+      if(file.size>5*1024*1024){toast('Фото профиля должно быть не больше 5 МБ.');return;}
+      const userId=auth.session.user.id,ext=(file.type.split('/')[1]||'jpg').replace('jpeg','jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
+      const uploaded=await auth.client.storage.from('usta-avatars').upload(path,file,{contentType:file.type,upsert:false});
+      if(uploaded.error){toast(uploaded.error.message||'Не удалось загрузить фото профиля.');return;}
+      const url=auth.client.storage.from('usta-avatars').getPublicUrl(path).data.publicUrl;
+      const saved=await auth.client.from('profiles').update({avatar_url:url}).eq('id',userId);
+      if(saved.error){toast(saved.error.message||'Не удалось сохранить фото профиля.');return;}
+      await auth.refreshProfile();toast('Фото профиля обновлено.');await renderProfile();
+    };document.body.append(picker);picker.click();
+  }
+
+  async function addUserStory() {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+    const profile=auth.profile||{},expires=profile.subscription_expires_at;
+    const active=profile.role==='admin'||!!(expires&&(expires==='infinity'||new Date(expires).getTime()>Date.now()));
+    if(!active){openPayment('subscription');return;}
+    const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
+    picker.onchange=async()=>{
+      const file=picker.files&&picker.files[0];picker.remove();if(!file)return;
+      if(file.size>5*1024*1024){toast('Фото истории должно быть не больше 5 МБ.');return;}
+      toast('Загружаем историю…');
+      const userId=auth.session.user.id,ext=(file.type.split('/')[1]||'jpg').replace('jpeg','jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
+      const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
+      if(uploaded.error){toast(uploaded.error.message||'Не удалось загрузить историю.');return;}
+      const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
+      const caption=window.prompt('Подпись к истории (необязательно):','')||'';
+      const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption});
+      if(saved.error){toast(saved.error.message||'Не удалось опубликовать историю.');return;}
+      toast('История опубликована на 24 часа.');if(route==='profile')await renderProfile();else render();
+    };document.body.append(picker);picker.click();
+  }
+
+  function showProfileEdit(profile) {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session)return;
+    const {card,overlay}=profileModal('Редактировать профиль');
+    const name=el('input',{type:'text',maxLength:60,value:profile.full_name||'',placeholder:'Имя'});
+    const username=el('input',{type:'text',maxLength:24,value:profile.username||'',placeholder:'username'});
+    const hint=el('small',{className:'usta-muted',textContent:'@username: 3–24 символа, латинские буквы, цифры, точка или подчёркивание.'});
+    const error=el('p',{className:'usta-error','aria-live':'polite'});
+    const save=el('button',{type:'button',className:'usta-primary-button',textContent:'Сохранить'});
+    save.onclick=async()=>{
+      const cleanName=name.value.trim(),handle=username.value.trim().replace(/^@/,'').toLowerCase();
+      if(cleanName.length<2){error.textContent='Имя должно содержать минимум 2 символа.';return;}
+      if(!/^[a-z0-9_.]{3,24}$/.test(handle)){error.textContent='Username: 3–24 символа, только a–z, 0–9, точка и подчёркивание.';return;}
+      save.disabled=true;error.textContent='';
+      const result=await auth.client.from('profiles').update({full_name:cleanName,username:handle}).eq('id',auth.session.user.id);save.disabled=false;
+      if(result.error){error.textContent=result.error.code==='23505'?'Этот username уже занят. Выберите другой.':(result.error.message||'Не удалось сохранить профиль.');return;}
+      await auth.refreshProfile();overlay.remove();toast('Профиль обновлён.');await renderProfile();
+    };
+    card.append(el('label',{textContent:'Имя'}),name,el('label',{textContent:'Username'}),username,hint,error,save);
+  }
   async function renderProfile(profileId = null) {
     const auth=window.USTA_AUTH;
     const signedIn=!!(auth&&auth.session);
@@ -1509,9 +1579,10 @@
       auth.client.from('user_stories').select('id,user_id,media_url,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
     ]);
     const followingState=!ownProfile?await auth.client.from('user_follows').select('follower_id').eq('follower_id',userId).eq('followed_id',targetId).maybeSingle():{data:null};
-    const avatar=el('div',{className:'usta-profile-avatar'});
+    const avatar=el('button',{type:'button',className:'usta-profile-avatar','aria-label':ownProfile?'Изменить фото профиля':'Фото профиля',onclick:()=>{if(ownProfile)showProfileMediaMenu();}});
     if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
-    else avatar.textContent=String(name).trim().charAt(0).toUpperCase()||'U';
+    else avatar.append(el('span',{textContent:String(name).trim().charAt(0).toUpperCase()||'U'}));
+    if(ownProfile)avatar.append(el('span',{className:'usta-profile-avatar-edit',textContent:'+'}));
     const stats=el('div',{className:'usta-profile-stats'},
       el('div',{},el('strong',{textContent:String(mine.length)}),el('span',{textContent:'публикации'})),
       el('div',{},el('strong',{textContent:String(followers.count||0)}),el('span',{textContent:'подписчики'})),
@@ -1522,33 +1593,11 @@
       el('p',{className:'usta-profile-bio',textContent:profile.bio||''}));
     const topMain=el('div',{className:'usta-profile-top-main'},stats,el('div',{className:'usta-profile-name'},identity));
     if(!ownProfile){const follow=el('button',{type:'button',className:'usta-primary-button usta-follow-button',textContent:followingState.data?'Вы подписаны':'Подписаться',onclick:async()=>{follow.disabled=true;const result=followingState.data?await auth.client.from('user_follows').delete().eq('follower_id',userId).eq('followed_id',targetId):await auth.client.from('user_follows').insert({follower_id:userId,followed_id:targetId});if(result.error){toast(result.error.message||'Не удалось изменить подписку.');follow.disabled=false;return;}await renderProfile(targetId);}});topMain.append(follow);}
+    if(ownProfile)identity.append(el('button',{type:'button',className:'usta-profile-edit-button',textContent:'Редактировать профиль',onclick:()=>showProfileEdit(profile)}));
     panel.append(el('div',{className:'usta-profile-top'},avatar,topMain));
     const permanentAdmin=ownProfile&&profile.role==='admin';
     const subscriptionActive=permanentAdmin||!!(profile.subscription_expires_at&&(profile.subscription_expires_at==='infinity'||new Date(profile.subscription_expires_at).getTime()>Date.now()));
     const storyBar=el('section',{className:'usta-stories-strip'});
-    const addStory=el('button',{type:'button',className:'usta-story-add',title:'Добавить историю','aria-label':'Добавить историю'});
-    addStory.append(el('span',{className:'usta-story-add-avatar'},el('span',{textContent:'+'})),el('small',{textContent:'Ваша история'}));
-    if(!subscriptionActive)addStory.onclick=()=>openPayment('subscription');
-    else addStory.onclick=()=>{
-      const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
-      picker.onchange=async()=>{
-        picker.remove();
-        const file=picker.files&&picker.files[0];if(!file)return;
-        if(file.size>5*1024*1024){toast('Фото истории должно быть не больше 5 МБ.');return;}
-        toast('Загружаем историю…');
-        const ext=(file.type.split('/')[1]||'jpg').replace('jpeg','jpg');
-        const path=userId+'/'+crypto.randomUUID()+'.'+ext;
-        const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
-        if(uploaded.error){toast(uploaded.error.message||'Не удалось загрузить фото.');return;}
-        const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
-        const caption=window.prompt('Подпись к истории (необязательно):','')||'';
-        const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption});
-        if(saved.error){toast(saved.error.message||'Не удалось опубликовать историю.');return;}
-        toast('История опубликована на 24 часа.');await renderProfile();
-      };
-      document.body.append(picker);picker.click();
-    };
-    storyBar.append(addStory);
     const stories=storiesResult.data||[];
     const authorIds=[...new Set(stories.map(item=>item.user_id))];
     const storyProfiles=authorIds.length?await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',authorIds):{data:[]};
@@ -1567,7 +1616,7 @@
       else image.textContent=(author.full_name||author.username||'U').slice(0,1).toUpperCase();
       button.append(image,el('small',{textContent:author.username?'@'+author.username:'Пользователь'}));storyBar.append(button);
     });
-    panel.append(storyBar);
+    if(stories.length)panel.append(storyBar);
     const tabs=el('div',{className:'usta-profile-tabs'},el('span',{textContent:'▦ Публикации'}));
     panel.append(tabs);
     const grid=el('div',{className:'usta-profile-post-grid'});
