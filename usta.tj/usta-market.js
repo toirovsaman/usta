@@ -802,6 +802,7 @@
         if(isVideoMedia(url)){
           const video=el('video',{src:url,controls:true,playsInline:true,preload:'none','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()});
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
+          video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
         }else{
           const photo=el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',decoding:'async',fetchPriority:'low',draggable:false});
