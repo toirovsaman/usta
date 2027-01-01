@@ -1025,12 +1025,12 @@
     const count=el('p',{className:'usta-search-result-count'});
     const paint=()=>{
       search=input.value.trim();
-      if(search){const history=readHistory().filter(term=>term.toLowerCase()!==search.toLowerCase());history.unshift(search);localStorage.setItem(historyKey,JSON.stringify(history.slice(0,8)));drawHistory();}
       const matches=search?filteredListings('offer'):[];
       count.textContent=search?(matches.length+' публикаций найдено'):'Введите название, категорию или ключевое слово.';
       resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):search?[emptyState('Ничего не найдено','Попробуйте другое название или ключевое слово.')]:[]));
     };
     input.addEventListener('input',paint);
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'&&input.value.trim()){const term=input.value.trim();const history=readHistory().filter(item=>item.toLowerCase()!==term.toLowerCase());history.unshift(term);localStorage.setItem(historyKey,JSON.stringify(history.slice(0,8)));drawHistory();}});
     drawHistory();
     panel.append(heading,input,historyWrap,count,resultsBox);
     paint();app().replaceChildren(panel);setTimeout(()=>input.focus(),0);
