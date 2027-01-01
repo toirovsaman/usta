@@ -1624,3 +1624,19 @@ html.usta-dark .usta-telegram-chat-header,html.usta-dark .usta-telegram-composer
  .usta-message-thread{padding-inline:4px!important}
  .usta-community-page.is-group-chat .usta-post-card.usta-group-message{max-width:92%!important}
 }
+
+
+/* USTA v61 interaction corrections */
+.usta-story-ring.is-viewed{border:3px solid #f5c400!important;box-shadow:0 0 0 1px #f5c400!important;}
+.usta-story-ring:not(.is-viewed){border:3px solid #f5c400!important;}
+.usta-story-chat-reply-form{display:flex!important;gap:8px!important;align-items:center!important;width:100%!important;}
+.usta-story-chat-reply-form[hidden]{display:none!important;}
+.usta-story-chat-reply-form .usta-story-comment-input{flex:1!important;min-width:0!important;color:var(--usta-text,#17212f)!important;-webkit-text-fill-color:currentColor!important;}
+.usta-story-chat-reply-form .usta-story-comment-send{flex:0 0 42px!important;}
+.usta-search-page-input{color:#17212f!important;-webkit-text-fill-color:#17212f!important;caret-color:#17212f!important;}
+html.usta-dark .usta-search-page-input{color:#f4f7fb!important;-webkit-text-fill-color:#f4f7fb!important;caret-color:#f4f7fb!important;}
+.usta-card-gallery-track{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;touch-action:pan-y!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;}
+.usta-card-gallery-track>*{flex:0 0 100%!important;scroll-snap-align:start!important;}
+.usta-detail{display:flex!important;flex-direction:column!important;}
+.usta-detail>.usta-panel{order:1!important;}
+.usta-detail>.usta-detail-photo{order:2!important;}
