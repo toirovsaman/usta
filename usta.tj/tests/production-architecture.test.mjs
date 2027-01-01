@@ -316,3 +316,15 @@ test('custom categories are shared and listing cards in My are portrait-first', 
   assert.match(css, /aspect-ratio:4\/5/);
   assert.match(css, /usta-bottom-nav[^}]*backdrop-filter:none/s);
 });
+
+test('admin dashboard exposes daily traffic, popular routes and recent activity', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101140000_admin_dashboard_activity_details.sql', root), 'utf8');
+  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  assert.match(market, /visits_by_day/);
+  assert.match(market, /top_routes/);
+  assert.match(market, /recent_activity/);
+  assert.match(migration, /visits_by_day/);
+  assert.match(migration, /Недостаточно прав/);
+  assert.match(styles, /\.usta-admin-chart/);
+});
