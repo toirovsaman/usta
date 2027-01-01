@@ -1536,3 +1536,11 @@ html.usta-dark .usta-notification-avatar{background:#303b4b!important}
 .usta-story-viewers{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
 .usta-story-viewers span{padding:5px 8px!important;border-radius:15px!important;background:rgba(120,130,145,.12)!important;font-size:12px!important}
 .usta-story-comment-list small{color:#858d99!important}
+
+.usta-story-insights{display:none!important;width:100%!important;padding:10px 0!important}
+.usta-story-insights.is-open{display:block!important;animation:usta-story-insights-in .18s ease-out both}
+.usta-story-viewer-chip{display:inline-flex!important;align-items:center!important;gap:6px!important;max-width:100%!important}
+.usta-story-viewer-chip img{width:25px!important;height:25px!important;border-radius:50%!important;object-fit:cover!important}
+.usta-story-viewer-chip small{max-width:160px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.usta-story-comment-heading{display:block!important;margin-bottom:6px!important}
+@keyframes usta-story-insights-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
