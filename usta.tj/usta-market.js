@@ -1051,7 +1051,7 @@
         if(isVideoMedia(url)){
           const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
           observeInstagramVideo(video);
-          video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});
+          video.addEventListener('loadedmetadata',()=>{mediaPlaceholder.remove();},{once:true});
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
@@ -2334,35 +2334,33 @@
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
     const finish=()=>{if(button){button.disabled=false;button.classList.remove('is-updating');}};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));location.replace(target.href);};
     try{
-      if(!('serviceWorker' in navigator)){finish();toast('Перезагрузка USTA…');location.reload();return;}
+      if(!('serviceWorker' in navigator)){finish();reloadFresh();return;}
       const registration=await navigator.serviceWorker.getRegistration();
-      if(!registration){finish();location.reload();return;}
-      let controllerChanged=false;
-      const onControllerChange=()=>{controllerChanged=true;};
+      if(!registration){finish();reloadFresh();return;}
+      let controllerChanged=false,resolveController;
+      const controllerPromise=new Promise(resolve=>{resolveController=resolve;});
+      const onControllerChange=()=>{controllerChanged=true;resolveController();};
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       await registration.update();
       const installing=registration.installing;
+      const updateFound=!!installing||!!registration.waiting;
       if(installing){
         await new Promise(resolve=>{
           const timeout=setTimeout(resolve,12000);
           installing.addEventListener('statechange',()=>{
-            if(installing.state==='installed'||installing.state==='activated'||installing.state==='redundant'){clearTimeout(timeout);resolve();}
+            if(['installed','activated','redundant'].includes(installing.state)){clearTimeout(timeout);resolve();}
           });
         });
       }
-      if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});}
-      if(controllerChanged||registration.waiting||registration.installing){
-        toast('Обновление найдено. Перезапускаем USTA…');
-        await new Promise(resolve=>setTimeout(resolve,700));
-      }else{
-        toast('Проверено. Перезагружаем USTA…');
-        await new Promise(resolve=>setTimeout(resolve,350));
-      }
-      finish();
-      const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));
-      location.replace(target.href);
-    }catch(_){finish();toast('Не удалось обновить автоматически. Перезагрузите страницу.');location.reload();}
+      if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+      if(updateFound)await Promise.race([controllerPromise,new Promise(resolve=>setTimeout(resolve,2500))]);
+      else await new Promise(resolve=>setTimeout(resolve,300));
+      navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
+      toast(controllerChanged||updateFound?'Обновление установлено. Перезапускаем USTA…':'Проверка завершена. Перезагружаем USTA…');
+      finish();reloadFresh();
+    }catch(_){finish();toast('Не удалось проверить обновление. Выполняем перезагрузку…');reloadFresh();}
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
