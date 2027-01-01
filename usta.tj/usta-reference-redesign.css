@@ -549,7 +549,7 @@ html.usta-dark .usta-payment-close{background:#243650!important;color:#dbe8fa!im
   display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
   width:100%!important;min-height:48px!important;padding:0 16px!important;box-sizing:border-box!important;
   border:0!important;border-radius:14px!important;text-decoration:none!important;
-  font:650 14px/1.2 inherit!important;cursor:pointer!important;
+  font-size:14px!important;font-weight:650!important;line-height:1.2!important;cursor:pointer!important;
 }
 .usta-contact-icon{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:21px;line-height:1}
 .usta-call-button{background:#edf3fb!important;color:#243b59!important}
