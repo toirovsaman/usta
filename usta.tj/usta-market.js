@@ -1296,7 +1296,7 @@
       {title:'Электроника',section:'catalog',category:'electronics',image:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=85'},
       {title:'Мастера и услуги',section:'services',category:'all',image:'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'}
     ];
-    categoryItems.forEach((item,index)=>categoryGrid.append(el('button',{type:'button',className:'usta-search-category-card '+(item.size||'small'),onclick:()=>{selectedSection=item.section;category=item.category;search='';render();}},
+    categoryItems.forEach((item,index)=>categoryGrid.append(el('button',{type:'button',className:'usta-search-category-card '+(item.size||'small'),onclick:()=>{route='home';selectedSection=item.section;category=item.category;search='';render();}},
       el('img',{src:item.image,alt:'',loading:'lazy'}),el('span',{textContent:item.title}))));
     const historyWrap=el('section',{className:'usta-search-history'});
     const historyHeading=el('div',{className:'usta-search-section-heading',textContent:'Недавние запросы'});
