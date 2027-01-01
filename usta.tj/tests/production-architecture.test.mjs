@@ -256,9 +256,11 @@ test('community feed includes group posts, channel announcements, comments and r
   assert.match(sql, /Members can post in groups and owners can post in channels/);
   assert.match(sql, /Group members can comment/);
   assert.match(sql, /alter publication supabase_realtime add table public\.community_posts/);
+  assert.match(sql, /create table public\.community_post_stats/);
   assert.match(market, /async function renderCommunity/);
   assert.match(market, /function openCommunity/);
-  assert.match(market, /rpc\('get_community_post_stats'/);
+  assert.match(sql, /community_post_reactions/);
+  assert.match(market, /from\('community_post_stats'\)/);
   assert.match(sql, /get_community_post_stats/);
   assert.match(market, /community_posts/);
   assert.match(market, /community_post_comments/);
