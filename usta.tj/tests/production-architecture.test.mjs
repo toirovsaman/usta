@@ -258,10 +258,11 @@ test('community feed includes group posts, channel announcements, comments and r
   assert.match(sql, /alter publication supabase_realtime add table public\.community_posts/);
   assert.match(market, /async function renderCommunity/);
   assert.match(market, /function openCommunity/);
-  assert.match(market, /rpc\('get_community_post_reaction_count'/);
+  assert.match(market, /rpc\('get_community_post_stats'/);
+  assert.match(sql, /get_community_post_stats/);
   assert.match(market, /community_posts/);
   assert.match(market, /community_post_comments/);
   assert.match(market, /community_post_reactions/);
-  assert.match(market, /community\/\+encodeURIComponent\(currentCommunityId\)/);
+  assert.match(market, /'community'\+encodeURIComponent\(currentCommunityId\)/);
   assert.match(market, /usta-community-\W/);
 });
