@@ -271,8 +271,8 @@
       : await auth.client.from('favorites').insert({ listing_id: item.id, user_id: auth.session.user.id });
     if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
-    if(button){button.classList.toggle('is-liked',!exists);button.textContent=!exists?'♥ Лайк':'♡ Лайк';button.disabled=false;}
-    if(countNode){const raw=String(countNode.textContent||'');if(raw.includes('…')){const count=await auth.client.rpc('get_listing_like_count',{p_listing_id:item.id});countNode.textContent=Number(count.error?0:(count.data||0))+' лайков';}else{const current=parseInt(raw.replace(/[^0-9]/g,''),10)||0;countNode.textContent=Math.max(0,current+(exists?-1:1))+' лайков';}}
+    if(button){button.classList.toggle('is-liked',!exists);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';button.disabled=false;}
+    if(countNode){const current=parseInt(String(countNode.textContent||'').replace(/[^0-9]/g,''),10)||0;countNode.textContent=String(Math.max(0,current+(exists?-1:1)));}
   }
 
   function renderFavorites() {
@@ -792,6 +792,17 @@
   }
 
   function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
+  function observeInstagramVideo(video){
+    video.muted=true;video.loop=true;video.playsInline=true;
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.45)video.play().catch(()=>{});
+        else video.pause();
+      }),{threshold:[0,0.45,0.75]});
+      observer.observe(video);
+      video.addEventListener('emptied',()=>observer.disconnect(),{once:true});
+    }else video.play().catch(()=>{});
+  }
   function storyWasViewed(id) { try { return (JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]')).includes(id); } catch (_) { return false; } }
   function markStoryViewed(id) { try { const ids=JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]');if(!ids.includes(id)){ids.push(id);localStorage.setItem('usta_viewed_stories',JSON.stringify(ids.slice(-500)));} } catch (_) {} }
 
@@ -909,10 +920,11 @@
       const dots = el('div', { className:'usta-card-gallery-dots', 'aria-hidden':'true' });
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
-        const frame=el('div',{className:'usta-card-gallery-frame'});
+        const frame=el('div',{className:'usta-card-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
         const mediaPlaceholder=el('span',{className:'usta-media-placeholder','aria-hidden':'true'});
         if(isVideoMedia(url)){
-          const video=el('video',{src:url,controls:true,autoplay:true,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()});
+          const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
+          observeInstagramVideo(video);
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
@@ -964,11 +976,13 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
-    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк','aria-label':'Лайк'});
+    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Лайк',title:'Лайк'});
+    like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
-    const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
-    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{if(likeCount.textContent.includes('…'))likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{if(likeCount.textContent.includes('…'))likeCount.textContent='0 лайков';});
-    const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    const likeCount=el('span',{className:'usta-post-like-count',textContent:'0'});
+    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=String(Number(result.error?0:(result.data||0)));}).catch(()=>{likeCount.textContent='0';});
+    const share=el('button',{type:'button',className:'usta-post-share','aria-label':'Поделиться','title':'Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    share.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 9.2 14.8M22 2l-8.1 20-4.7-7.2L2 10.1 22 2z"/></svg>';
     engagement.append(like,likeCount,share);card.append(engagement);
     const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
     const authorAvatar=el('span',{className:'usta-post-author-avatar'});
@@ -1139,7 +1153,7 @@
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск публикаций',style:'color:#171717!important;caret-color:#171717!important;'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
     const paint=()=>{
       search=input.value.trim();
@@ -2222,14 +2236,10 @@
       return;
     }
     const themeChoice=event.target.closest('[data-theme-choice]');
-    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
-    if (event.target.closest('[data-toggle-theme]')) {
-      const dark = document.documentElement.classList.toggle('usta-dark');document.documentElement.dataset.theme=dark?'dark':'light';
-      try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
-      return;
-    }
+    if(themeChoice){setTheme(themeChoice.dataset.themeChoice==='dark');return;}
+    if (event.target.closest('[data-toggle-theme]')) {setTheme(!document.documentElement.classList.contains('usta-dark'));return;}
     const languageChoice=event.target.closest('[data-language-choice]');
-    if(languageChoice){currentLanguage=languageChoice.dataset.languageChoice;try{localStorage.setItem('usta-language',currentLanguage);}catch(_){}closeDrawer();openDrawer();render();return;}
+    if(languageChoice){currentLanguage=languageChoice.dataset.languageChoice;document.documentElement.lang=currentLanguage==='tg'?'tg':currentLanguage;try{localStorage.setItem('usta-language',currentLanguage);}catch(_){}closeDrawer();openDrawer();render();return;}
     const routeButton = event.target.closest('[data-route]');
     if (routeButton) {
       route = routeButton.dataset.route;
@@ -2250,8 +2260,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     restoreNavigationState();
     try {
-      if (localStorage.getItem('usta-theme') === 'dark') {document.documentElement.classList.add('usta-dark');document.documentElement.dataset.theme='dark';}
-      currentLanguage=localStorage.getItem('usta-language')||'ru';
+      setTheme(localStorage.getItem('usta-theme') === 'dark');
+      currentLanguage=localStorage.getItem('usta-language')||'ru';document.documentElement.lang=currentLanguage==='tg'?'tg':currentLanguage;
     } catch (_) {}
     render();
   });
