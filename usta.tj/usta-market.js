@@ -233,7 +233,7 @@
     const draw=()=>{
       const query=searchInput.value.trim().toLowerCase();
       const visible=entries.filter(entry=>(entry.label+' '+(entry.subtitle||'')).toLowerCase().includes(query));
-      targets.replaceChildren(...(visible.length?visible.map(entry=>el('button',{type:'button',className:'usta-share-target',onclick:async()=>{
+      targets.replaceChildren(...(visible.length?visible.map(entry=>el('button',{type:'button',className:'usta-share-target',onclick:async event=>{
         const button=event.currentTarget;button.disabled=true;
         if(entry.type==='chat'){
           const result=await auth.client.from('conversation_messages').insert({conversation_id:entry.id,sender_id:auth.session.user.id,body:shareText});
@@ -1611,6 +1611,39 @@
     return String(Math.floor(n));
   }
 
+  function openListingMediaViewer(urls,startIndex,title){
+    const list=Array.isArray(urls)?urls.filter(Boolean):[];
+    if(!list.length)return;
+    let index=((Number(startIndex)||0)%list.length+list.length)%list.length;
+    const overlay=el('div',{className:'usta-media-lightbox',role:'dialog','aria-modal':'true','aria-label':'Просмотр фотографий'});
+    const stage=el('div',{className:'usta-media-lightbox-stage'});
+    const counter=el('span',{className:'usta-media-lightbox-counter'});
+    const dots=el('div',{className:'usta-media-lightbox-dots'});
+    const dotNodes=list.map((_,i)=>el('button',{type:'button',className:'usta-media-lightbox-dot'+(i===index?' active':''),'aria-label':'Фото '+(i+1),onclick:()=>show(i)}));
+    const close=el('button',{type:'button',className:'usta-media-lightbox-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()});
+    const previous=el('button',{type:'button',className:'usta-media-lightbox-prev',textContent:'‹','aria-label':'Предыдущее',onclick:()=>show(index-1)});
+    const nextButton=el('button',{type:'button',className:'usta-media-lightbox-next',textContent:'›','aria-label':'Следующее',onclick:()=>show(index+1)});
+    let media=null;
+    function show(next){
+      index=(next+list.length)%list.length;
+      const url=list[index];
+      const nextMedia=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,autoplay:true}):el('img',{src:url,alt:title||'Фото объявления',draggable:false});
+      if(media)media.replaceWith(nextMedia);else stage.append(nextMedia);
+      media=nextMedia;counter.textContent=(index+1)+' / '+list.length;
+      dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index));
+      previous.hidden=list.length<2;nextButton.hidden=list.length<2;
+    }
+    let startX=0;
+    stage.addEventListener('touchstart',event=>{startX=event.changedTouches[0].clientX;},{passive:true});
+    stage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-startX;if(Math.abs(delta)>40)show(index+(delta<0?1:-1));},{passive:true});
+    overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
+    overlay.append(close,stage,previous,nextButton,counter,dots);
+    dots.append(...dotNodes);document.body.append(overlay);show(index);
+    const keyHandler=event=>{if(!document.body.contains(overlay))return; if(event.key==='Escape'){overlay.remove();document.removeEventListener('keydown',keyHandler);}else if(event.key==='ArrowRight')show(index+1);else if(event.key==='ArrowLeft')show(index-1);};
+    document.addEventListener('keydown',keyHandler);
+    overlay.addEventListener('remove',()=>document.removeEventListener('keydown',keyHandler),{once:true});
+  }
+
   async function openListing(item) {
     currentListing = item;
     await trackListingView(item);
@@ -1622,14 +1655,14 @@
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
       let activePhotoIndex=0;
-      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false});
+      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
       const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
       const showPhoto=index=>{
         if(!detailPhotos.length)return;
         activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
         const url=detailPhotos[activePhotoIndex];
-        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false});
+        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title)});
         mainImage.replaceWith(next);mainImage=next;
         dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
       };
