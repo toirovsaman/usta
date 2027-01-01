@@ -208,6 +208,7 @@
     if (result.error) { toast(result.error.message || 'Не удалось изменить избранное.'); return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
     if (route === 'favorites') renderFavorites();
+    else if (route === 'listing' && currentListing) openListing(currentListing);
     else renderHome();
   }
 
@@ -462,7 +463,7 @@
   function hero() {
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Поиск объявлений или ID (8–10 цифр)', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
     submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
@@ -705,11 +706,16 @@
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
-      const mainImage = el('img', { src: detailPhotos[0], alt: item.title });
+      let activePhotoIndex=0;
+      const mainImage = el('img', { src: detailPhotos[0], alt: item.title, draggable:false });
+      const showPhoto=index=>{if(!detailPhotos.length)return;activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;mainImage.src=detailPhotos[activePhotoIndex];photo.querySelectorAll('.usta-photo-thumb').forEach((b,i)=>b.classList.toggle('active',i===activePhotoIndex));};
+      let swipeStartX=0;
+      mainImage.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
+      mainImage.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
       photo.append(mainImage);
       if (detailPhotos.length > 1) {
         const thumbs = el('div', { className: 'usta-photo-thumbs', 'aria-label': 'Фотографии объявления' });
-        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>{mainImage.src=url;thumbs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===index));}},el('img',{src:url,alt:'Фото '+(index+1)}))));
+        detailPhotos.forEach((url,index)=>thumbs.append(el('button',{type:'button',className:'usta-photo-thumb'+(index===0?' active':''),'aria-label':'Фото '+(index+1),onclick:()=>showPhoto(index)},el('img',{src:url,alt:'Фото '+(index+1)}))));
         photo.append(thumbs);
       }
     } else photo.append(textNode(categoryLabel(item.cat)));
@@ -719,7 +725,6 @@
       el('h1', { textContent: item.title }),
       el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
       el('p', { textContent: item.desc || 'Описание не указано.' }),
-      el('p', { className:'usta-muted', textContent:item.listing_mode==='rent'?'Аренда · '+({hour:'за час',day:'за день',week:'за неделю',month:'за месяц'}[item.rental_period]||'период'):(item.section==='services'?'Услуга':'Продажа') }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
     const metadata=el('div',{className:'usta-listing-metadata'},
@@ -735,12 +740,21 @@
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
-    info.append(metadata,listingTools);
+    const likeRow=el('div',{className:'usta-detail-like-row'});
+    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Нравится':'♡ Нравится',onclick:()=>toggleFavorite(item)});
+    const likeCount=el('strong',{textContent:'…','aria-label':'Количество отметок нравится'});
+    if(window.USTA_AUTH?.client) {
+      const countResult=await window.USTA_AUTH.client.from('favorites').select('listing_id',{count:'exact',head:true}).eq('listing_id',item.id);
+      likeCount.textContent=String(countResult.count||0);
+    } else likeCount.textContent='0';
+    likeRow.append(likeButton,likeCount);
+    info.append(likeRow,metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
     }
     const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
+    if(signedInUserId && item.user_id!==signedInUserId) info.append(el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>startConversation(item)},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'})));
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
       const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
