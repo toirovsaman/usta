@@ -221,11 +221,11 @@
         err.textContent = 'Пароль должен содержать минимум 8 символов, заглавную букву и цифру.';
         return;
       }
-      if (password.value !== confirm.value) { err.textContent = 'Пароли не совпадают.'; return; }
+      if (password.value !== confirm.value) { confirm.classList.add('is-invalid');confirm.setAttribute('aria-invalid','true');err.textContent = 'Пароли не совпадают.'; return; }
       submit.disabled = true;
       const { error } = await client.auth.updateUser({ password: password.value });
       submit.disabled = false;
-      if (error) err.textContent = messageFromError(error);
+      if (error) {password.classList.add('is-invalid');password.setAttribute('aria-invalid','true');err.textContent = messageFromError(error);}
       else {
         backdrop.remove();
         history.replaceState({}, '', location.pathname);
