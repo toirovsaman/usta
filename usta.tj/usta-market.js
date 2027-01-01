@@ -113,6 +113,7 @@
     document.documentElement.classList.toggle('usta-dark',!!dark);
     if(document.body)document.body.classList.toggle('usta-dark',!!dark);
     document.documentElement.dataset.theme=dark?'dark':'light';
+    document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(dark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
     try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}
   }
   const el = (tag, props = {}, ...children) => {
@@ -295,7 +296,7 @@
     if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
     if(button){button.classList.toggle('is-liked',!exists);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';button.disabled=false;}
-    if(countNode){const current=parseInt(String(countNode.textContent||'').replace(/[^0-9]/g,''),10)||0;countNode.textContent=String(Math.max(0,current+(exists?-1:1)));}
+    if(countNode){const next=Math.max(0,Number(countNode.dataset.count||0)+(exists?-1:1));countNode.dataset.count=String(next);countNode.textContent=compactCount(next);}
   }
 
   function renderFavorites() {
@@ -1505,6 +1506,14 @@
     return data.publicUrl;
   }
 
+  function compactCount(value) {
+    const n=Math.max(0,Number(value)||0);
+    if(n>=1e9)return (n/1e9).toFixed(n>=1e10?0:1).replace(/\.0$/,'')+' млрд.';
+    if(n>=1e6)return (n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'')+' млн.';
+    if(n>=1e3)return (n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,'')+' тыс.';
+    return String(Math.floor(n));
+  }
+
   async function openListing(item) {
     currentListing = item;
     await trackListingView(item);
@@ -1534,10 +1543,10 @@
       el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
       el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
     const listingTools=el('div',{className:'usta-listing-tools'});
-    if(item.public_id) listingTools.append(el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}));
-    listingTools.append(el('button',{type:'button',className:'usta-contact-button usta-message-button usta-listing-message-button',textContent:'Написать в USTA',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())}));
+    if(item.public_id) {
+      listingTools.append(el('button',{type:'button',className:'usta-listing-id',textContent:'ID · '+item.public_id,title:'Нажмите, чтобы скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')}));
+    }
     listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-share-button',textContent:'Поделиться',onclick:()=>shareListing(item)}));
-    if(item.public_id) listingTools.append(el('button',{type:'button',className:'usta-secondary-button usta-listing-copy-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')}));
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
@@ -1545,16 +1554,17 @@
       listingTools,
       el('h1', { textContent: item.title }),
       el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
+      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-detail-message-standalone',textContent:'Написать',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())})]:[]),
       el('p', { textContent: item.desc || 'Описание не указано.' }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
     const likeRow=el('div',{className:'usta-detail-like-row'});
-    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item,likeButton,likeCount)});
+    const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Поставить лайк',innerHTML:'♡',onclick:()=>toggleFavorite(item,likeButton,likeCount)});
     const likeCount=el('strong',{textContent:'…','aria-label':'Количество лайков'});
     if(window.USTA_AUTH?.client) {
       const countResult=await window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id});
-      likeCount.textContent=Number(countResult.error?0:(countResult.data||0))+' лайков';
-    } else likeCount.textContent='0 лайков';
+      const count=Number(countResult.error?0:(countResult.data||0));likeCount.dataset.count=String(count);likeCount.textContent=compactCount(count);
+    } else {likeCount.dataset.count='0';likeCount.textContent='0';}
     likeRow.append(likeButton,likeCount);
     info.append(likeRow,metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
