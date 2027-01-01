@@ -1008,3 +1008,10 @@ html.usta-dark .usta-profile-tabs,html.usta-dark .usta-profile-subscription{bord
 .usta-post-author-link{padding:0;border:0;background:transparent;color:#233e5d;font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer}
 .usta-follow-button{min-height:34px;padding:0 18px;font-size:12px}
 html.usta-dark .usta-post-author-link{color:#e5edf7}
+
+/* Muted interface palette */
+.usta-primary-button,.main,.usta-bottom-item.is-active .usta-bottom-icon{background:#dce5ee!important;color:#243e5b!important;border-color:#dce5ee!important;box-shadow:none!important}
+.usta-bottom-item.is-active .usta-bottom-icon{background:#e7edf3!important}
+.usta-detail-like,.usta-post-like.is-liked{background:#e5ebf1!important;color:#2d4967!important}
+.usta-profile-post-expiry{position:absolute;left:5px;bottom:5px;padding:3px 6px;border-radius:10px;background:#101c2b88;color:#fff;font-size:9px}
+.usta-profile-post-meta{bottom:auto;top:5px}
