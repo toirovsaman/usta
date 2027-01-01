@@ -1728,6 +1728,12 @@
     const subscriptionActive=permanentAdmin||!!(profile.subscription_expires_at&&(profile.subscription_expires_at==='infinity'||new Date(profile.subscription_expires_at).getTime()>Date.now()));
     const storyBar=el('section',{className:'usta-stories-strip'});
     const stories=storiesResult.data||[];
+    if(ownProfile){
+      const addStory=el('button',{type:'button',className:'usta-story-item usta-story-add',title:'Добавить историю',onclick:addUserStory});
+      const addRing=el('span',{className:'usta-story-ring'},el('span',{className:'usta-story-add-mark',textContent:'+'}));
+      addStory.append(addRing,el('small',{textContent:'Ваша история'}));
+      storyBar.append(addStory);
+    }
     const authorIds=[...new Set(stories.map(item=>item.user_id))];
     const storyProfiles=authorIds.length?await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',authorIds):{data:[]};
     const storyAuthors=new Map((storyProfiles.data||[]).map(item=>[item.id,item]));
@@ -1743,7 +1749,7 @@
       else image.textContent=(author.full_name||author.username||'U').slice(0,1).toUpperCase();
       button.append(image,el('small',{textContent:author.username?'@'+author.username:'Пользователь'}),el('time',{className:'usta-story-age',textContent:storyAge(story.created_at)}));storyBar.append(button);
     });
-    if(stories.length)panel.append(storyBar);
+    if(stories.length||ownProfile)panel.append(storyBar);
     const tabs=el('div',{className:'usta-profile-tabs'},el('span',{textContent:'▦ Публикации'}));
     panel.append(tabs);
     const grid=el('div',{className:'usta-profile-post-grid'});
