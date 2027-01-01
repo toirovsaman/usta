@@ -1,4 +1,4 @@
-const CACHE_NAME = "usta-shell-v37";
+const CACHE_NAME = "usta-shell-v38";
 const APP_SHELL = ["./", "./index.html?v=37", "./usta-market.css?v=37", "./usta-auth.css?v=37", "./usta-redesign.css?v=37", "./usta-visual-v2.css?v=37", "./usta-blue-theme.css?v=37", "./usta-features.css?v=37", "./usta-glass.css?v=37", "./usta-pro.css?v=37", "./usta-listing-gallery.css?v=37", "./usta-social.css?v=37", "./usta-reference-redesign.css?v=37", "./config.js?v=37", "./usta-auth.js?v=37", "./usta-market.js?v=37", "./usta-social.js?v=37", "./manifest.webmanifest?v=37", "./icon.svg?v=37", "./privacy-policy.html?v=37", "./assets/categories/cement.svg?v=37", "./assets/categories/bricks.svg?v=37", "./assets/categories/tools.svg?v=37", "./assets/categories/furniture.svg?v=37"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
