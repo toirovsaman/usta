@@ -509,3 +509,13 @@ html.usta-dark .usta-pro-feed .usta-card{background:#111e31!important;border-col
   .usta-bottom-nav{left:50%!important;right:auto!important;width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;transform:translate3d(-50%,0,0)!important}
   .usta-drawer{width:calc(100vw - 28px)!important;max-width:calc(100vw - 28px)!important}
 }
+
+.usta-home-feed~.usta-pro-sections,
+.usta-pro-sections,
+.usta-recommended-section,
+.usta-pro-categories,
+.usta-advanced-filters,
+.usta-pro-feed-heading{display:none!important}
+.usta-home-feed{margin-top:8px!important}
+.usta-home-feed .usta-card-gallery{aspect-ratio:1/1!important}
+.usta-hero-panel.usta-pro-search-panel{margin-bottom:8px!important}
