@@ -495,6 +495,9 @@
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'community_post_comments'},()=>{
         if(route==='community'&&currentCommunityId===communityId&&community.allow_comments)renderCommunity(communityId);
+      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'community_post_reactions'},()=>{
+        if(route==='community'&&currentCommunityId===communityId)renderCommunity(communityId);
       }).subscribe();
   }
 
