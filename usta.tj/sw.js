@@ -1,5 +1,5 @@
-const CACHE_NAME = "usta-shell-v38";
-const APP_SHELL = ["./", "./index.html?v=38", "./usta-market.css?v=38", "./usta-auth.css?v=38", "./usta-redesign.css?v=38", "./usta-visual-v2.css?v=38", "./usta-blue-theme.css?v=38", "./usta-features.css?v=38", "./usta-glass.css?v=38", "./usta-pro.css?v=38", "./usta-listing-gallery.css?v=38", "./usta-social.css?v=38", "./usta-reference-redesign.css?v=38", "./usta-instagram-feed.css?v=38", "./config.js?v=38", "./usta-auth.js?v=38", "./usta-market.js?v=38", "./usta-social.js?v=38", "./manifest.webmanifest?v=38", "./icon.svg?v=38", "./privacy-policy.html?v=38", "./assets/categories/cement.svg?v=38", "./assets/categories/bricks.svg?v=38", "./assets/categories/tools.svg?v=38", "./assets/categories/furniture.svg?v=38"];
+const CACHE_NAME = "usta-shell-v39";
+const APP_SHELL = ["./", "./index.html?v=39", "./usta-market.css?v=39", "./usta-auth.css?v=39", "./usta-redesign.css?v=39", "./usta-visual-v2.css?v=39", "./usta-blue-theme.css?v=39", "./usta-features.css?v=39", "./usta-glass.css?v=39", "./usta-pro.css?v=39", "./usta-listing-gallery.css?v=39", "./usta-social.css?v=39", "./usta-reference-redesign.css?v=39", "./usta-instagram-feed.css?v=39", "./config.js?v=39", "./usta-auth.js?v=39", "./usta-market.js?v=39", "./usta-social.js?v=39", "./manifest.webmanifest?v=39", "./icon.svg?v=39", "./privacy-policy.html?v=39", "./assets/categories/cement.svg?v=39", "./assets/categories/bricks.svg?v=39", "./assets/categories/tools.svg?v=39", "./assets/categories/furniture.svg?v=39"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
@@ -15,5 +15,5 @@ self.addEventListener("fetch", event => {
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=38") : Response.error()))));
+  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=39") : Response.error()))));
 });
