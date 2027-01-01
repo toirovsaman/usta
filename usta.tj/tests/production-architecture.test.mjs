@@ -213,7 +213,7 @@ test('communities are created through an authenticated RPC with a database-enfor
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(sql, /alter table public\.communities enable row level security/);
   assert.match(sql, /alter table public\.community_members enable row level security/);
-  assert.match(sql, /v_profile\.role,'\''\''\) <> 'admin'/);
+  assert.match(sql, /coalesce\(v_profile\.role,''\) <> 'admin'/);
   assert.match(sql, /public\.create_community/);
   assert.match(sql, /grant execute on function public\.create_community\(text,text,text,text\) to authenticated/);
   assert.match(market, /rpc\('create_community'/);
