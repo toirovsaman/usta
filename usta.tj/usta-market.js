@@ -857,7 +857,7 @@
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
     const visibleCategories = selectedSection === 'all' ? [...categoryOptions('catalog'),...categoryOptions('services')] : categoryOptions(selectedSection);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
-      const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
+      const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}${key.startsWith('custom:')?' is-custom':''}`,textContent:label});
       b.onclick=()=>{category=key;render();};
       filters.append(b);
     });
