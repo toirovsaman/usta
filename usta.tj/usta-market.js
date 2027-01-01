@@ -48,6 +48,7 @@
   let customCategories = [];
   let databaseReady = false;
   let subscriptions = null;
+  let customCategoryChannel = null;
   let favoriteIds = new Set();
   let topRanks = new Map();
   let auctionChannel = null;
@@ -98,8 +99,19 @@
     customCategories = [];
     if (categoryAuth && categoryAuth.client) {
       const categoryResult = await categoryAuth.client.from('custom_categories')
-        .select('id,section,name').order('name',{ascending:true}).limit(500);
+        .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
       if (!categoryResult.error) customCategories = categoryResult.data || [];
+      if (!customCategoryChannel) {
+        customCategoryChannel = categoryAuth.client.channel('usta-shared-custom-categories')
+          .on('postgres_changes',{event:'*',schema:'public',table:'custom_categories'},async()=>{
+            const refreshed=await categoryAuth.client.from('custom_categories')
+              .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
+            if (!refreshed.error) {
+              customCategories=refreshed.data||[];
+              if (route==='home') renderHome();
+            }
+          }).subscribe();
+      }
     }
     updateHeaderStats();
     await refreshTopRanks();
@@ -843,7 +855,7 @@
     )));
     recommended.append(recommendedGrid);
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
-    const visibleCategories = selectedSection === 'all' ? [...serviceCategories,...customCategories.map(item=>['custom:'+item.id,item.name])] : categoryOptions(selectedSection);
+    const visibleCategories = selectedSection === 'all' ? [...categoryOptions('catalog'),...categoryOptions('services')] : categoryOptions(selectedSection);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();};
@@ -1632,7 +1644,7 @@
     });
     if(!mine.length)grid.append(emptyState('Пока нет публикаций','Ваши объявления появятся здесь в виде постов.'));
     panel.append(grid);
-    const sub=el('div',{className:'usta-profile-subscription'},el('strong',{textContent:permanentAdmin?'Администратор':'Подписка USTA'}),
+    const sub=el('div',{className:'usta-profile-subscription'},el('strong',{textContent:permanentAdmin?'Доступ USTA':'Подписка USTA'}),
       el('p',{className:'usta-muted',textContent:permanentAdmin?'Полный доступ':subscriptionActive?'Активна — истории доступны':'Для публикации историй нужна активная подписка.'}));
     if(ownProfile&&!permanentAdmin&&!subscriptionActive)sub.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Подключить · 100 сомони / 3 месяца',onclick:()=>openPayment('subscription')}));
     if(ownProfile)panel.append(sub);
@@ -1789,14 +1801,16 @@
       ['search','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Админ-панель','admin']]:[])
     ];
     const drawerIcons={
-      home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
+      home:'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6',
       plus:'M12 5v14M5 12h14',
-      list:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
-      message:'M21 11.5a8 8 0 0 1-8 8H6l-3 2v-7.5a8 8 0 1 1 18-2.5z',camera:'M4 7h4l2-2h4l2 2h4v12H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
-      user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+      list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      message:'M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5z',
+      camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z',
+      user:'M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
       heart:'M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z',
       search:'M10.8 10.8m-6.8 0a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0-13.6 0M16 16l5 5',
-      star:'m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.7l6.2-.9z',shield:'M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z'
+      star:'m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.7l6.2-.9z',
+      shield:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM9 12l2 2 4-4'
     };
     items.forEach(([icon,label,key])=>{
       const svg=el('span',{className:'usta-drawer-item-icon'});
