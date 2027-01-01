@@ -825,3 +825,19 @@ html.usta-dark .usta-pro-sections .usta-pro-section.active,html.usta-dark .usta-
 html.usta-dark .usta-pro-sections .usta-pro-section.active svg,html.usta-dark .usta-category.active svg{fill:currentColor!important;stroke:currentColor!important}
 .usta-listing-tools .usta-listing-copy-button{font-size:13px!important}
 .usta-listing-tools .usta-listing-share-button{font-size:13px!important}
+
+.usta-create-menu-card{position:relative!important;width:min(440px,calc(100vw - 30px))!important;padding:26px 18px 18px!important;border-radius:26px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 22px 70px rgba(15,23,42,.24)!important}
+.usta-create-menu-card h2{margin:0 0 4px!important;font-size:22px!important}
+.usta-create-menu-card>p{margin:0 0 16px!important}
+.usta-create-choice{display:flex!important;align-items:center!important;gap:13px!important;width:100%!important;min-height:70px!important;padding:10px 12px!important;border:0!important;border-radius:17px!important;background:#f4f6f8!important;color:#17212f!important;text-align:left!important;margin-top:8px!important}
+.usta-create-choice-icon{display:grid!important;place-items:center!important;width:46px!important;height:46px!important;flex:0 0 46px!important;border-radius:15px!important;background:#fff!important;font-size:23px!important}
+.usta-create-choice-copy{display:flex!important;flex:1!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.usta-create-choice-copy strong{font-size:15px!important}.usta-create-choice-copy small{font-size:12px!important;color:#718096!important}
+.usta-create-choice-arrow{font-size:26px!important;color:#8792a2!important}
+html.usta-dark .usta-create-menu-card{background:#18212d!important;color:#edf2f8!important}
+html.usta-dark .usta-create-choice{background:#222d3b!important;color:#edf2f8!important}
+html.usta-dark .usta-create-choice-icon{background:#303b4b!important}
+html.usta-dark .usta-create-choice-copy small{color:#a1adbd!important}
+.usta-upload-preview.is-video{aspect-ratio:9/16!important;max-height:260px!important}
+.usta-upload-preview.is-video video{object-fit:contain!important;background:#080808!important}
+.usta-upload-previews:has(.usta-upload-preview.is-video){align-items:start!important}
