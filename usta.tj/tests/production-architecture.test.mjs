@@ -361,3 +361,21 @@ test('profile editing, avatar uploads and Instagram post author actions are wire
   assert.match(migration, /profiles_username_lower_uidx/);
   assert.match(migration, /usta-avatars/);
 });
+
+
+test('custom categories are shared, visible in all sections and update live', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101160000_custom_categories_realtime.sql', root), 'utf8');
+  assert.match(market, /table:'custom_categories'/);
+  assert.match(market, /usta-shared-custom-categories/);
+  assert.match(market, /categoryOptions\('catalog'\),\.\.\.categoryOptions\('services'\)/);
+  assert.match(market, /key\.startsWith\('custom:'\)/);
+  assert.match(market, /customCategories=refreshed\.data\|\|\[\]/);
+  assert.match(migration, /alter publication supabase_realtime add table public\.custom_categories/i);
+});
+
+test('profile does not expose internal admin role as a public label', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.doesNotMatch(market, /permanentAdmin\?'Администратор'/);
+  assert.match(market, /permanentAdmin\?'Доступ USTA'/);
+});
