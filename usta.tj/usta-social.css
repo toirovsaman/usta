@@ -199,3 +199,27 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble{background:linear-gra
 .usta-story-add .usta-story-ring{position:relative!important;background:#edf1f6!important;border:2px solid #e0e5ec!important}
 .usta-story-add-mark{position:absolute!important;right:-2px!important;bottom:-2px!important;width:25px!important;height:25px!important;display:grid!important;place-items:center!important;border:2px solid #fff!important;border-radius:50%!important;background:#f5c400!important;color:#17212f!important;font-size:22px!important;font-weight:500!important;line-height:1!important}
 .usta-story-add small{color:inherit!important}
+
+/* Story and post engagement */
+.usta-story-engagement{position:absolute;left:0;right:0;bottom:0;z-index:3;max-height:38%;overflow:auto;padding:12px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.88) 18%);color:#fff}
+.usta-story-view-count{font-size:12px;font-weight:700;margin-bottom:7px}
+.usta-story-viewers{display:flex;gap:7px;overflow-x:auto;margin:5px 0 9px}
+.usta-story-viewers span{flex:0 0 auto;padding:5px 9px;border-radius:20px;background:#ffffff22;font-size:11px}
+.usta-story-comments>strong{display:block;font-size:12px;margin-bottom:5px}
+.usta-story-comment-list{max-height:92px;overflow:auto}
+.usta-story-comment{margin:4px 0;font-size:12px;line-height:1.35}
+.usta-story-comment strong{font-weight:750}
+.usta-story-comment-form,.usta-listing-comment-form{display:flex;gap:7px;margin-top:8px}
+.usta-story-comment-input,.usta-listing-comment-input{min-width:0;flex:1;padding:10px 12px;border:1px solid #ffffff55;border-radius:20px;background:#ffffff18;color:inherit;outline:none}
+.usta-story-comment-input::placeholder{color:#ffffffbb}
+.usta-story-comment-send{padding:8px 12px;border:0;border-radius:20px;background:#f5c400;color:#17212f;font-weight:700}
+.usta-story-share{border:0;background:transparent;color:#fff;font-size:20px;margin-left:auto}
+.usta-story-viewer-head{gap:9px}
+.usta-listing-comments{margin-top:22px;padding-top:16px;border-top:1px solid var(--pro-line,#e5ebf3)}
+.usta-listing-comments h2{font-size:17px;margin:0 0 12px}
+.usta-listing-comment-list{display:grid;gap:10px}
+.usta-listing-comment{padding:10px 0;border-bottom:1px solid var(--pro-line,#e5ebf3)}
+.usta-listing-comment strong{font-size:13px}.usta-listing-comment p{margin:4px 0;font-size:14px;overflow-wrap:anywhere}
+.usta-listing-comment time{font-size:11px;color:var(--pro-muted,#718096)}
+.usta-listing-comment-input{border-color:var(--pro-line,#e5ebf3);background:var(--pro-surface,#fff);color:inherit}
+.usta-listing-comment-form .usta-primary-button{flex:0 0 auto}
