@@ -518,3 +518,27 @@ test('active bottom navigation highlights only the icon glyph without a filled t
   assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{background:transparent!important;color:#f5c400!important\}/);
   assert.match(styles, /data-bottom-route="home"\]\.is-active \.usta-bottom-icon svg path:first-child/);
 });
+
+
+test('selected listing media can be reordered with a long press and horizontal drag on touch devices', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /holdTimer=setTimeout\([\s\S]*?360\)/);
+  assert.match(market, /document\.elementFromPoint\(event\.clientX,event\.clientY\)/);
+  assert.match(market, /selectedMediaFiles\.splice\(targetIndex,0,moving\)/);
+  assert.match(market, /photoPreview\.classList\.add\('is-reordering'\)/);
+  assert.match(styles, /\.usta-upload-preview\{touch-action:pan-y!important/);
+});
+
+test('search discovery shows existing active publications before a query and monochrome controls', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const search = market.slice(market.indexOf('function renderSearch'), market.indexOf('function renderNeeds'));
+  assert.match(search, /Популярные публикации/);
+  assert.match(search, /\.slice\(0,12\)/);
+  assert.match(search, /matches\.map\(listingCard\)/);
+  assert.match(search, /Ничего не найдено/);
+  assert.match(styles, /v50: neutral monochrome controls/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#171717!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-create[\s\S]*?background:#f2f2f2!important/);
+});
