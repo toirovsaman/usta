@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v35/);
+  assert.match(sw, /usta-shell-v36/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -439,4 +439,24 @@ test('stories use colored unseen rings and gray viewed rings; admins bypass subs
   assert.match(migration, /p\.role='admin' or p\.subscription_expires_at>now\(\)/);
   assert.match(styles, /background:#f5c400/);
   assert.match(styles, /background:#b8c0ca/);
+});
+
+
+test('Instagram stories have age labels, camera capture and a gallery fallback', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-social.css', root), 'utf8');
+  assert.match(market, /function storyAge\(/);
+  assert.match(market, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(market, /facingMode:\{ideal:facing\}/);
+  assert.match(market, /openStoryViewer\(story,/);
+  assert.match(market, /usta-camera-shutter/);
+  assert.match(styles, /usta-camera-overlay/);
+});
+
+test('listing contact and copy/share actions are placed before title and price', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const open = market.slice(market.indexOf('async function openListing'), market.indexOf('function openPayment'));
+  assert.ok(open.indexOf('listingTools,') < open.indexOf("textContent: item.title"));
+  assert.ok(open.indexOf('Написать в USTA') < open.indexOf("textContent: item.title"));
+  assert.doesNotMatch(open, /usta-detail-message-standalone.*info\.append/);
 });

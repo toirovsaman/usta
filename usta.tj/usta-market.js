@@ -704,6 +704,30 @@
   function storyWasViewed(id) { try { return (JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]')).includes(id); } catch (_) { return false; } }
   function markStoryViewed(id) { try { const ids=JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]');if(!ids.includes(id)){ids.push(id);localStorage.setItem('usta_viewed_stories',JSON.stringify(ids.slice(-500)));} } catch (_) {} }
 
+  function storyAge(value) {
+    const minutes=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/60000));
+    if(minutes<1)return 'только что';
+    if(minutes<60)return minutes+' мин. назад';
+    const hours=Math.floor(minutes/60);if(hours<24)return hours+' ч. назад';
+    return Math.floor(hours/24)+' дн. назад';
+  }
+  function openStoryViewer(story,person,onClose) {
+    const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)close();}});
+    const close=()=>{const video=overlay.querySelector('video');if(video)video.pause();overlay.remove();if(onClose)onClose();};
+    const progress=el('div',{className:'usta-story-progress'},el('span'));
+    const avatar=el('span',{className:'usta-story-viewer-avatar'});
+    if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:''}));else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
+    const head=el('div',{className:'usta-story-viewer-head'},avatar,
+      el('strong',{textContent:person.username?'@'+person.username:(person.full_name||'Пользователь')}),
+      el('time',{textContent:storyAge(story.created_at)}),
+      el('button',{type:'button',className:'usta-story-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
+    const media=isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'});
+    overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]));
+    document.body.append(overlay);
+    if(!isVideoMedia(story.media_url)){const bar=progress.firstElementChild;bar.style.animationDuration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7))+'s';setTimeout(()=>{if(overlay.isConnected)close();},7000);}
+    return overlay;
+  }
+
   function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
@@ -849,14 +873,12 @@
       const viewed=storyWasViewed(story.id);
       const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:person.username?'@'+person.username:'История',onclick:()=>{
         markStoryViewed(story.id);button.classList.add('is-viewed');avatar.classList.add('is-viewed');
-        const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
-        overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),...(story.caption?[el('p',{textContent:story.caption})]:[]));
-        document.body.append(overlay);
+        openStoryViewer(story,person);
       }});
       const avatar=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
       if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));
       else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
-      button.append(avatar,el('small',{textContent:person.username?'@'+person.username:'Пользователь'}));
+      button.append(avatar,el('small',{textContent:person.username?'@'+person.username:'Пользователь'}),el('time',{className:'usta-story-age',textContent:storyAge(story.created_at)}));
       strip.append(button);
     });
     const appRoot=app(), first=appRoot.firstElementChild;
@@ -1174,12 +1196,6 @@
       }
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
-    info.append(
-      el('h1', { textContent: item.title }),
-      el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
-      el('p', { textContent: item.desc || 'Описание не указано.' }),
-      el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
-    );
     const metadata=el('div',{className:'usta-listing-metadata'},
       el('span',{textContent:'Опубликовано: '+formatListingDate(item.created_at)}),
       el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
@@ -1193,6 +1209,14 @@
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
+    info.append(
+      listingTools,
+      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'}))]:[]),
+      el('h1', { textContent: item.title }),
+      el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
+      el('p', { textContent: item.desc || 'Описание не указано.' }),
+      el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
+    );
     const likeRow=el('div',{className:'usta-detail-like-row'});
     const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item,likeButton,likeCount)});
     const likeCount=el('strong',{textContent:'…','aria-label':'Количество лайков'});
@@ -1207,7 +1231,6 @@
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
     }
     const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
-    if(!signedInUserId || item.user_id!==signedInUserId) info.append(el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>signedInUserId?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'})));
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
       const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
@@ -1594,24 +1617,54 @@
     const profile=auth.profile||{},expires=profile.subscription_expires_at;
     const active=profile.role==='admin'||!!(expires&&(expires==='infinity'||new Date(expires).getTime()>Date.now()));
     if(!active){openPayment('subscription');return;}
+    const overlay=el('div',{className:'usta-camera-overlay'});
+    const video=el('video',{autoplay:true,playsInline:true,muted:true});
+    const preview=el('div',{className:'usta-camera-preview'},video);
+    const caption=el('input',{type:'text',maxLength:180,placeholder:'Добавьте подпись…',className:'usta-camera-caption'});
+    const controls=el('div',{className:'usta-camera-controls'});
+    const gallery=el('button',{type:'button',className:'usta-camera-side-action',textContent:'▧\nГалерея'});
+    const capture=el('button',{type:'button',className:'usta-camera-shutter','aria-label':'Снять фото'});
+    const flip=el('button',{type:'button',className:'usta-camera-side-action',textContent:'↻\nКамера'});
+    const close=el('button',{type:'button',className:'usta-camera-close',textContent:'×','aria-label':'Закрыть'});
+    const status=el('p',{className:'usta-camera-status',textContent:'Подготовка камеры…'});
     const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',hidden:true});
-    picker.onchange=async()=>{
-      const file=picker.files&&picker.files[0];picker.remove();if(!file)return;
+    let stream=null,facing='environment',selectedFile=null;
+    const stop=()=>{if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;};
+    const cleanup=()=>{stop();overlay.remove();picker.remove();};
+    const publish=async file=>{
       const allowed=/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type);
-      if(!allowed){toast('Выберите фото или видео MP4, WebM, MOV из галереи.');return;}
-      if(file.size>(file.type.startsWith('video/')?50:8)*1024*1024){toast(file.type.startsWith('video/')?'Видео истории должно быть не больше 50 МБ.':'Фото истории должно быть не больше 8 МБ.');return;}
-      toast('Загружаем историю…');
+      if(!allowed){status.textContent='Выберите фото или видео поддерживаемого формата.';return;}
+      if(file.size>(file.type.startsWith('video/')?50:8)*1024*1024){status.textContent=file.type.startsWith('video/')?'Видео до 50 МБ.':'Фото до 8 МБ.';return;}
+      stop();status.textContent='Публикуем историю…';capture.disabled=true;gallery.disabled=true;flip.disabled=true;
       const userId=auth.session.user.id,ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-m4v':'m4v'}[file.type]||'jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
       const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
-      if(uploaded.error){toast(uploaded.error.message||'Не удалось загрузить историю.');return;}
+      if(uploaded.error){status.textContent=uploaded.error.message||'Не удалось загрузить историю.';capture.disabled=false;gallery.disabled=false;flip.disabled=false;return;}
       const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
-      const caption=window.prompt('Подпись к истории (необязательно):','')||'';
-      const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption});
-      if(saved.error){toast(saved.error.message||'Не удалось опубликовать историю.');return;}
-      toast('История опубликована на 24 часа.');if(route==='profile')await renderProfile();else render();
-    };document.body.append(picker);picker.click();
+      const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption:caption.value.trim()});
+      if(saved.error){await auth.client.storage.from('usta-stories').remove([path]);status.textContent=saved.error.message||'Не удалось опубликовать.';capture.disabled=false;gallery.disabled=false;flip.disabled=false;return;}
+      cleanup();toast('История опубликована на 24 часа.');if(route==='profile')await renderProfile();else await render();
+    };
+    const start=async()=>{
+      stop();
+      if(!navigator.mediaDevices?.getUserMedia){status.textContent='Камера недоступна. Выберите файл из галереи.';return;}
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1080},height:{ideal:1920}}});video.srcObject=stream;status.textContent='';}
+      catch(error){status.textContent='Разрешите доступ к камере или выберите фото из галереи.';}
+    };
+    gallery.onclick=()=>picker.click();
+    picker.onchange=async()=>{const file=picker.files?.[0];if(file){selectedFile=file;const url=URL.createObjectURL(file);preview.replaceChildren(isVideoMedia(file.name)?el('video',{src:url,controls:true,playsInline:true}):el('img',{src:url,alt:'Предпросмотр'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Предпросмотр из галереи';}};
+    capture.onclick=()=>{
+      if(selectedFile){publish(selectedFile);return;}
+      if(!stream||!video.videoWidth){status.textContent='Камера ещё не готова.';return;}
+      const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);
+      canvas.toBlob(file=>{if(file){selectedFile=new File([file],'usta-story.jpg',{type:'image/jpeg'});const url=URL.createObjectURL(selectedFile);preview.replaceChildren(el('img',{src:url,alt:'Снимок'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Фото готово к публикации.';}},'image/jpeg',.9);
+    };
+    flip.onclick=async()=>{facing=facing==='environment'?'user':'environment';await start();};
+    close.onclick=cleanup;
+    controls.append(gallery,capture,flip);
+    overlay.append(close,preview,status,caption,controls);
+    document.body.append(overlay,picker);
+    await start();
   }
-
   function showProfileEdit(profile) {
     const auth=window.USTA_AUTH;if(!auth||!auth.session)return;
     const {card,overlay}=profileModal('Редактировать профиль');
@@ -1675,6 +1728,12 @@
     const subscriptionActive=permanentAdmin||!!(profile.subscription_expires_at&&(profile.subscription_expires_at==='infinity'||new Date(profile.subscription_expires_at).getTime()>Date.now()));
     const storyBar=el('section',{className:'usta-stories-strip'});
     const stories=storiesResult.data||[];
+    if(ownProfile){
+      const addStory=el('button',{type:'button',className:'usta-story-item usta-story-add',title:'Добавить историю',onclick:addUserStory});
+      const addRing=el('span',{className:'usta-story-ring'},el('span',{className:'usta-story-add-mark',textContent:'+'}));
+      addStory.append(addRing,el('small',{textContent:'Ваша история'}));
+      storyBar.append(addStory);
+    }
     const authorIds=[...new Set(stories.map(item=>item.user_id))];
     const storyProfiles=authorIds.length?await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',authorIds):{data:[]};
     const storyAuthors=new Map((storyProfiles.data||[]).map(item=>[item.id,item]));
@@ -1683,18 +1742,14 @@
       const viewed=storyWasViewed(story.id);
       const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:author.username?'@'+author.username:'История',onclick:()=>{
         markStoryViewed(story.id);button.classList.add('is-viewed');image.classList.add('is-viewed');
-        const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
-        overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),
-          isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),
-          ...(story.caption?[el('p',{textContent:story.caption})]:[]));
-        document.body.append(overlay);
+        openStoryViewer(story,author);
       }});
       const image=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
       if(author.avatar_url)image.append(el('img',{src:author.avatar_url,alt:'',loading:'lazy'}));
       else image.textContent=(author.full_name||author.username||'U').slice(0,1).toUpperCase();
-      button.append(image,el('small',{textContent:author.username?'@'+author.username:'Пользователь'}));storyBar.append(button);
+      button.append(image,el('small',{textContent:author.username?'@'+author.username:'Пользователь'}),el('time',{className:'usta-story-age',textContent:storyAge(story.created_at)}));storyBar.append(button);
     });
-    if(stories.length)panel.append(storyBar);
+    if(stories.length||ownProfile)panel.append(storyBar);
     const tabs=el('div',{className:'usta-profile-tabs'},el('span',{textContent:'▦ Публикации'}));
     panel.append(tabs);
     const grid=el('div',{className:'usta-profile-post-grid'});
