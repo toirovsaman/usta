@@ -66,3 +66,131 @@ html.usta-dark .usta-drawer-theme-button{background:rgba(255,255,255,.08);color:
 .usta-story-nav-button:disabled{opacity:.12}
 .usta-pro-feed .usta-card-gallery video{object-fit:contain!important}
 .usta-pro-feed .usta-card-gallery img{object-fit:cover!important}
+
+
+/* USTA visual refinement: Instagram-style posts and quiet glass chrome */
+.usta-header{
+  background:rgba(255,255,255,.72)!important;
+  border-bottom:1px solid rgba(226,232,240,.48)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(170%)!important;
+  backdrop-filter:blur(20px) saturate(170%)!important;
+  box-shadow:0 4px 22px rgba(25,40,60,.045)!important;
+}
+.usta-header-stats{display:none!important}
+.usta-drawer{
+  background:rgba(250,252,255,.78)!important;
+  border-right:1px solid rgba(255,255,255,.86)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(175%)!important;
+  backdrop-filter:blur(28px) saturate(175%)!important;
+}
+.usta-drawer-menu button,
+.usta-drawer-item{
+  border:0!important;
+  border-radius:18px!important;
+  background:transparent!important;
+  transition:background .18s ease,color .18s ease,transform .18s ease!important;
+}
+.usta-drawer-menu button:hover,
+.usta-drawer-menu button:focus-visible,
+.usta-drawer-menu button:active,
+.usta-drawer-item:hover,
+.usta-drawer-item:focus-visible,
+.usta-drawer-item:active{
+  background:rgba(255,255,255,.88)!important;
+  color:#17212f!important;
+  outline:none!important;
+}
+.usta-drawer-item-icon{
+  width:40px!important;height:40px!important;flex:0 0 40px!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.68)!important;
+  box-shadow:inset 0 0 0 1px rgba(125,140,160,.09)!important;
+}
+.usta-drawer-item-icon svg{width:21px!important;height:21px!important}
+.usta-drawer-theme-button{
+  background:rgba(255,255,255,.78)!important;
+  border-color:rgba(180,190,205,.2)!important;
+}
+.usta-bottom-item:hover,
+.usta-bottom-item:focus-visible,
+.usta-bottom-item:active{
+  background:rgba(255,255,255,.78)!important;
+  color:#263449!important;
+  outline:none!important;
+}
+.usta-bottom-item.is-active{
+  background:rgba(255,255,255,.94)!important;
+  color:#17212f!important;
+}
+.usta-bottom-create:hover,.usta-bottom-create:focus-visible,.usta-bottom-create:active{
+  background:rgba(255,255,255,.8)!important;
+}
+.usta-bottom-create .usta-bottom-icon{
+  border-radius:50%!important;
+}
+.usta-pro-feed.usta-grid{gap:0!important}
+.usta-pro-feed .usta-card{
+  border-radius:0!important;
+  border-bottom:1px solid #edf0f3!important;
+  box-shadow:none!important;
+  background:#fff!important;
+  padding-bottom:10px!important;
+  margin-bottom:12px!important;
+}
+.usta-pro-feed .usta-card-gallery{
+  aspect-ratio:1/1!important;
+  max-height:none!important;
+  border-radius:0!important;
+  background:#f3f4f6!important;
+}
+.usta-pro-feed .usta-card-gallery img,
+.usta-pro-feed .usta-card-gallery video{
+  object-fit:cover!important;
+  background:#f3f4f6!important;
+}
+.usta-pro-feed .usta-post-author{
+  order:0!important;
+  padding:10px 12px!important;
+}
+.usta-pro-feed .usta-card-gallery{order:1!important}
+.usta-pro-feed .usta-post-actions{
+  order:2!important;
+  padding:9px 12px 2px!important;
+  gap:18px!important;
+}
+.usta-pro-feed .usta-card-content{order:3!important}
+.usta-pro-feed .usta-card-public-id{order:4!important}
+.usta-pro-feed .usta-card-description{
+  -webkit-line-clamp:unset!important;
+  overflow:visible!important;
+}
+.usta-post-comment-count,
+.usta-post-comments,
+.usta-comment-form,
+.usta-listing-comments,
+.usta-listing-comment-list,
+.usta-listing-comment-form,
+.usta-community-post-repost,
+.usta-post-repost,
+[data-action="repost"],
+[data-action="comment"]{display:none!important}
+html.usta-dark .usta-header{
+  background:rgba(20,25,34,.76)!important;
+  border-color:rgba(255,255,255,.08)!important;
+}
+html.usta-dark .usta-drawer{
+  background:rgba(25,31,42,.84)!important;
+}
+html.usta-dark .usta-drawer-menu button:hover,
+html.usta-dark .usta-drawer-menu button:focus-visible,
+html.usta-dark .usta-drawer-item:hover,
+html.usta-dark .usta-drawer-item:focus-visible{
+  background:rgba(255,255,255,.12)!important;
+  color:#f5f7fa!important;
+}
+html.usta-dark .usta-drawer-item-icon{background:rgba(255,255,255,.09)!important}
+html.usta-dark .usta-pro-feed .usta-card{background:#111e31!important;border-color:#263852!important}
+@media(max-width:520px){
+  .usta-pro-feed .usta-card{margin-bottom:10px!important}
+  .usta-pro-feed .usta-card-gallery{aspect-ratio:1/1!important}
+}
