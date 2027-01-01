@@ -566,3 +566,21 @@ test('mobile form fields stay editable and camera permission errors explain reco
   assert.match(market, /Закройте другие всплывающие окна/);
   assert.match(styles, /\.usta-create-form input[\s\S]*?user-select:text!important/);
 });
+
+
+test('listing share opens recipient picker with chats, groups, channels and external share targets', async () => {
+  const market = await readFile(new URL('../usta-market.js', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../usta-v38-glass-social.css', import.meta.url), 'utf8');
+  assert.match(market, /function openListingShareSheet/);
+  assert.match(market, /from\('conversations'\)/);
+  assert.match(market, /from\('public_profiles'\)/);
+  assert.match(market, /from\('communities'\)/);
+  assert.match(market, /from\('community_members'\)/);
+  assert.match(market, /from\('conversation_messages'\)\.insert/);
+  assert.match(market, /from\('community_posts'\)\.insert/);
+  assert.match(market, /wa\.me/);
+  assert.match(market, /t\.me\/share\/url/);
+  assert.match(market, /instagram\.com\/direct\/inbox/);
+  assert.match(styles, /\.usta-share-overlay/);
+  assert.match(styles, /\.usta-share-recipient/);
+});
