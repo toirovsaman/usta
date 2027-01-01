@@ -374,10 +374,12 @@ test('custom categories are shared, visible in all sections and update live', as
   assert.match(migration, /alter publication supabase_realtime add table public\.custom_categories/i);
 });
 
-test('profile does not expose internal admin role as a public label', async () => {
+test('profile hides internal access labels and keeps owner controls', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.doesNotMatch(market, /permanentAdmin\?'Администратор'/);
-  assert.match(market, /permanentAdmin\?'Доступ USTA'/);
+  assert.doesNotMatch(market, /Доступ USTA/);
+  assert.match(market, /editListingPrice/);
+  assert.match(market, /usta-owner-action/);
 });
 
 
@@ -459,4 +461,13 @@ test('listing contact and copy/share actions are placed before title and price',
   assert.ok(open.indexOf('listingTools,') < open.indexOf("textContent: item.title"));
   assert.ok(open.indexOf('Написать в USTA') < open.indexOf("textContent: item.title"));
   assert.doesNotMatch(open, /usta-detail-message-standalone.*info\.append/);
+});
+
+test('plus create menu opens publication, story and community choices', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(index, /data-bottom-create/);
+  assert.match(market, /function showCreateMenu\(\)/);
+  assert.match(market, /История/);
+  assert.match(market, /Публикация/);
 });
