@@ -1,6 +1,6 @@
 -- Random unique 10-digit public IDs (example format: 6474855858).
 create or replace function public.generate_listing_public_id()
-returns bigint language plpgsql volatile set search_path = '' as $$
+returns bigint language plpgsql volatile security definer set search_path = '' as $
 declare candidate bigint;
 begin
   loop
