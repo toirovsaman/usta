@@ -682,7 +682,7 @@
       const mediaDots=el('div',{className:'usta-community-media-dots'});
       if(mediaTrack.children.length>1){
         for(let n=0;n<mediaTrack.children.length;n++)mediaDots.append(el('span',{className:n===0?'active':''}));
-        mediaTrack.addEventListener('scroll',()=>{const active=Math.round(mediaTrack.scrollLeft/Math.max(1,mediaTrack.clientWidth));[...mediaDots.children].forEach((dot,n)=>dot.classList.toggle('active',n===active));},{passive:true});
+        attachHorizontalMediaSwipe(mediaTrack,active=>[...mediaDots.children].forEach((dot,n)=>dot.classList.toggle('active',n===active)));
       }
       media.append(mediaTrack,...(mediaDots.childNodes.length?[mediaDots]:[]));
       const actions=el('div',{className:'usta-post-actions'});
@@ -1042,6 +1042,23 @@
     return root;
   }
 
+  function attachHorizontalMediaSwipe(track,onIndex){
+    let touch=null,pointer=null,suppressClickUntil=0;
+    const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+    const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
+    const settle=()=>{const i=current();track.scrollTo({left:i*track.clientWidth,behavior:'smooth'});if(typeof onIndex==='function')onIndex(i);};
+    track.addEventListener('scroll',notify,{passive:true});
+    track.addEventListener('touchstart',e=>{if(e.touches?.length===1){const t=e.touches[0];touch={x:t.clientX,y:t.clientY,left:track.scrollLeft,axis:null};}},{passive:true});
+    track.addEventListener('touchmove',e=>{if(!touch||e.touches?.length!==1)return;const t=e.touches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)touch.axis=Math.abs(dx)>Math.abs(dy)*1.12?'x':'y';if(touch.axis==='x'){e.preventDefault();track.scrollLeft=touch.left-dx;suppressClickUntil=Date.now()+550;}},{passive:false});
+    track.addEventListener('touchend',()=>{if(touch?.axis==='x'){suppressClickUntil=Date.now()+550;settle();}touch=null;},{passive:true});
+    track.addEventListener('touchcancel',()=>{touch=null;},{passive:true});
+    track.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,left:track.scrollLeft,axis:null};try{track.setPointerCapture(e.pointerId);}catch(_){}});
+    track.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id||e.pointerType==='touch')return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(!pointer.axis&&Math.max(Math.abs(dx),Math.abs(dy))>5)pointer.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';if(pointer.axis==='x'){track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+450;}});
+    const end=e=>{if(!pointer||e.pointerId!==pointer.id)return;if(pointer.axis==='x'){suppressClickUntil=Date.now()+450;settle();}pointer=null;};
+    track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
+    track.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}},true);
+  }
+
   function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
@@ -1072,12 +1089,8 @@
         track.append(frame);
       });
       dots.append(...dotNodes);
-      if(cardPhotos.length>1){
-        track.addEventListener('scroll',()=>{
-          const index=Math.max(0,Math.min(cardPhotos.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
-          dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index));
-        },{passive:true});
-      } else dots.hidden=true;
+      if(cardPhotos.length>1)attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
+      else dots.hidden=true;
       gallery.append(track,dots);
     } else {
       gallery.classList.add('is-empty');
@@ -1097,10 +1110,7 @@
     );
     contentButton.append(content);
     contentButton.onclick=()=>openListing(item);
-    let gallerySwipe=false, galleryStartX=0;
-    gallery.addEventListener('pointerdown',event=>{gallerySwipe=false;galleryStartX=event.clientX;});
-    gallery.addEventListener('pointerup',event=>{gallerySwipe=Math.abs(event.clientX-galleryStartX)>12;});
-    gallery.addEventListener('click',()=>{if(!gallerySwipe)openListing(item);gallerySwipe=false;});
+    gallery.addEventListener('click',()=>openListing(item));
     card.append(gallery,contentButton);
     if(item.public_id) {
       card.append(el('div',{className:'usta-card-public-id'},
@@ -2329,7 +2339,7 @@
       const postLikes=el('span',{className:'usta-profile-post-meta is-likes',textContent:'♡ …'});
       const postViews=el('span',{className:'usta-profile-post-meta is-views',textContent:'◉ '+Number(item.view_count||0)});
       if(auth.client)auth.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{postLikes.textContent='♡ '+(result.error?0:(result.data||0));}).catch(()=>{postLikes.textContent='♡ 0';});
-      post.append(postLikes,postViews);
+      post.append(el('span',{className:'usta-profile-post-stats'},postLikes,postViews));
       if(item.expires_at&&item.opening_type!=='admin'){const daysLeft=Math.max(0,Math.ceil((new Date(item.expires_at).getTime()-Date.now())/86400000));post.append(el('span',{className:'usta-profile-post-expiry',textContent:daysLeft>0?'Осталось '+daysLeft+' дн.':'Истекло'}));}
       grid.append(post);
     });
