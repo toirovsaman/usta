@@ -393,7 +393,7 @@
     const auth=window.USTA_AUTH;
     const client=auth&&auth.client;
     if(!client){app().replaceChildren(emptyState('Сообщества недоступны','Подключение к базе данных не настроено.'));return;}
-    app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загружаем ленту…'}));
+    app().replaceChildren(renderLoadingSkeleton('feed',4));
     const {data:community,error:communityError}=await client.from('communities')
       .select('id,owner_id,kind,name,username,description,visibility,allow_comments,created_at')
       .eq('id',communityId).maybeSingle();
@@ -567,7 +567,7 @@
     const userId = auth.session.user.id;
     if (!conversationId) {
       if (messageChannel) { client.removeChannel(messageChannel); messageChannel = null; }
-      app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загрузка сообщений…'}));
+      app().replaceChildren(renderLoadingSkeleton('messages',7));
       const { data, error } = await client.from('conversations')
         .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
         .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId)
@@ -791,6 +791,27 @@
     await loadComments();
     if(!isVideoMedia(story.media_url)){const bar=progress.firstElementChild;bar.style.animationDuration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7))+'s';setTimeout(()=>{if(overlay.isConnected)close();},7000);}
     return overlay;
+  }
+
+  function renderLoadingSkeleton(type='feed',count=4){
+    const root=el('section',{className:'usta-loading-skeleton usta-loading-skeleton-'+type,'aria-label':'Загрузка'});
+    for(let i=0;i<count;i++){
+      if(type==='messages'){
+        root.append(el('div',{className:'usta-skeleton-message'},
+          el('span',{className:'usta-skeleton-avatar'}),
+          el('span',{className:'usta-skeleton-copy'},
+            el('i',{className:'usta-skeleton-line wide'}),
+            el('i',{className:'usta-skeleton-line medium'})),
+          el('i',{className:'usta-skeleton-time'})));
+      }else{
+        root.append(el('div',{className:'usta-skeleton-post'},
+          el('div',{className:'usta-skeleton-post-head'},el('i',{className:'usta-skeleton-avatar'}),el('i',{className:'usta-skeleton-line medium'})),
+          el('i',{className:'usta-skeleton-media'}),
+          el('i',{className:'usta-skeleton-line wide'}),
+          el('i',{className:'usta-skeleton-line short'})));
+      }
+    }
+    return root;
   }
 
   function listingCard(item) {
@@ -1499,7 +1520,7 @@
   }
 
   async function renderTop() {
-    app().replaceChildren(el('div', { className: 'usta-loading', textContent: 'Загрузка топа…' }));
+    app().replaceChildren(renderLoadingSkeleton('feed',4));
     const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
     if (!supabase) {
       app().replaceChildren(emptyState('Топ недоступен', 'Настройте подключение базы данных.'));
@@ -1971,7 +1992,7 @@
 
   async function renderAdminDashboard() {
     const auth=window.USTA_AUTH;if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));return;}
-    app().replaceChildren(el('div',{className:'usta-loading',textContent:'Загружаем аналитику…'}));
+    app().replaceChildren(renderLoadingSkeleton('feed',5));
     const {data,error}=await auth.client.rpc('get_usta_admin_dashboard');
     if(error){app().replaceChildren(emptyState('Не удалось загрузить аналитику',error.message));return;}
     const labels=[['visits_total','Все просмотры'],['visits_24h','Просмотры за 24 ч'],['visitors_24h','Посетители за 24 ч'],['visits_7d','Просмотры за 7 дней'],['visitors_7d','Посетители за 7 дней'],['users_total','Пользователи'],['users_24h','Новые за 24 ч'],['users_7d','Новые за 7 дней'],['listings_total','Все объявления'],['listings_active','Активные объявления'],['listings_pending','Ожидают оплаты'],['listing_views_total','Просмотры объявлений'],['messages_total','Сообщения'],['communities_total','Сообщества'],['community_members_total','Участники сообществ'],['community_posts_total','Публикации сообществ'],['stories_active','Активные истории'],['subscriptions_active','Активные подписки']];
