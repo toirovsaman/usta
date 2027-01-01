@@ -668,7 +668,7 @@
     );
   }
 
-  function isVideoMedia(url) { return /\.(mp4|webm|mov)(?:[?#]|$)/i.test(String(url||'')); }
+  function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
 
   function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
@@ -814,7 +814,7 @@
       const person=people.get(story.user_id)||{};
       const button=el('button',{type:'button',className:'usta-story-item',title:person.username?'@'+person.username:'История',onclick:()=>{
         const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
-        overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),el('img',{src:story.media_url,alt:story.caption||'История'}),...(story.caption?[el('p',{textContent:story.caption})]:[]));
+        overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),...(story.caption?[el('p',{textContent:story.caption})]:[]));
         document.body.append(overlay);
       }});
       const avatar=el('span',{className:'usta-story-ring'});
@@ -891,6 +891,23 @@
     loadHomeStories();
   }
 
+  function renderSearch() {
+    const panel=el('section',{className:'usta-search-page'});
+    const heading=el('div',{className:'usta-section-head'},el('h1',{textContent:'Поиск публикаций'}),el('p',{textContent:'Найдите товары, материалы, услуги и объявления по названию или описанию.'}));
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Что ищете?',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
+    const count=el('p',{className:'usta-search-result-count'});
+    const paint=()=>{
+      search=input.value.trim();
+      const matches=search?filteredListings('offer'):[];
+      count.textContent=search?(matches.length+' публикаций найдено'):'Введите название, категорию или ключевое слово.';
+      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):search?[emptyState('Ничего не найдено','Попробуйте другое название или ключевое слово.')]:[]));
+    };
+    input.addEventListener('input',paint);
+    panel.append(heading,input,count,resultsBox);
+    paint();app().replaceChildren(panel);setTimeout(()=>input.focus(),0);
+  }
+
   function renderNeeds() {
     route = 'home';
     selectedSection = 'services';
@@ -918,7 +935,7 @@
     const village = el('input',{type:'text',maxLength:80,placeholder:'Город или район'});
     const name = el('input',{type:'text',maxLength:80,placeholder:'Как к вам обращаться'});
     const phone = el('input',{type:'tel',maxLength:20,placeholder:'+992 XX XXX XX XX',required:true});
-    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm',multiple:true});
+    const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',multiple:true,className:'usta-gallery-picker'});
     const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео. Фото до 8 МБ, видео MP4/WebM до 50 МБ.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
     const error = el('p',{className:'usta-error','aria-live':'polite'});
@@ -1076,12 +1093,12 @@
   }
 
   async function uploadListingPhoto(file) {
-    if (!file || !/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, MP4 и WebM.');
+    if (!file || !/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, MP4, WebM и MOV.');
     const isVideo=file.type.startsWith('video/');
     if (file.size > (isVideo?50:8) * 1024 * 1024) throw new Error(isVideo?'Видео не должно превышать 50 МБ.':'Фото не должно превышать 8 МБ.');
     const auth = window.USTA_AUTH;
     if (!auth || !auth.client || !auth.session) throw new Error('Сначала подключите аккаунт и базу данных.');
-    const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : file.type === 'video/mp4' ? 'mp4' : 'webm';
+    const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-m4v':'m4v'})[file.type];
     const path = auth.session.user.id + '/' + crypto.randomUUID() + '.' + ext;
     const { error } = await auth.client.storage.from('listing-photos').upload(path, file, { contentType:file.type, upsert:false });
     if (error) throw error;
@@ -1322,6 +1339,7 @@
           await refreshTopRanks();
           if (route === 'top') renderTop();
           else if (route === 'home') renderHome();
+    else if (route === 'search') renderSearch();
         }).subscribe();
     }
     const { data: activeEvents, error: eventError } = await supabase
@@ -1533,12 +1551,14 @@
     const profile=auth.profile||{},expires=profile.subscription_expires_at;
     const active=profile.role==='admin'||!!(expires&&(expires==='infinity'||new Date(expires).getTime()>Date.now()));
     if(!active){openPayment('subscription');return;}
-    const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
+    const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',hidden:true});
     picker.onchange=async()=>{
       const file=picker.files&&picker.files[0];picker.remove();if(!file)return;
-      if(file.size>5*1024*1024){toast('Фото истории должно быть не больше 5 МБ.');return;}
+      const allowed=/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type);
+      if(!allowed){toast('Выберите фото или видео MP4, WebM, MOV из галереи.');return;}
+      if(file.size>(file.type.startsWith('video/')?50:8)*1024*1024){toast(file.type.startsWith('video/')?'Видео истории должно быть не больше 50 МБ.':'Фото истории должно быть не больше 8 МБ.');return;}
       toast('Загружаем историю…');
-      const userId=auth.session.user.id,ext=(file.type.split('/')[1]||'jpg').replace('jpeg','jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
+      const userId=auth.session.user.id,ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-m4v':'m4v'}[file.type]||'jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
       const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
       if(uploaded.error){toast(uploaded.error.message||'Не удалось загрузить историю.');return;}
       const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
@@ -1595,7 +1615,6 @@
     const avatar=el('button',{type:'button',className:'usta-profile-avatar','aria-label':ownProfile?'Изменить фото профиля':'Фото профиля',onclick:()=>{if(ownProfile)showProfileMediaMenu();}});
     if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
     else avatar.append(el('span',{textContent:String(name).trim().charAt(0).toUpperCase()||'U'}));
-    if(ownProfile)avatar.append(el('span',{className:'usta-profile-avatar-edit',textContent:'+'}));
     const stats=el('div',{className:'usta-profile-stats'},
       el('div',{},el('strong',{textContent:String(mine.length)}),el('span',{textContent:'публикации'})),
       el('div',{},el('strong',{textContent:String(followers.count||0)}),el('span',{textContent:'подписчики'})),
@@ -1620,7 +1639,7 @@
       const button=el('button',{type:'button',className:'usta-story-item',title:author.username?'@'+author.username:'История',onclick:()=>{
         const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
         overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),
-          el('img',{src:story.media_url,alt:story.caption||'История'}),
+          isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),
           ...(story.caption?[el('p',{textContent:story.caption})]:[]));
         document.body.append(overlay);
       }});
@@ -1798,7 +1817,7 @@
     const items=[
       ['home','Главная','home'],['plus','Подать объявление','form'],['list','Мои объявления','mine'],
       ['message','Сообщения','messages'],['user','Профиль','profile'],['camera','Добавить историю','add-story'],['heart','Избранное','favorites'],
-      ['search','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Админ-панель','admin']]:[])
+      ['search','Поиск публикаций','search'],['star','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Админ-панель','admin']]:[])
     ];
     const drawerIcons={
       home:'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6',
