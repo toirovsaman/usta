@@ -1118,7 +1118,7 @@
     }
     content.append(likes,storyActions,...(!own?[replyForm]:[]),insights);
     let swipeStart=null;
-    overlay.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,video,form'))return;swipeStart={x:event.clientX,y:event.clientY};});
+    overlay.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,form'))return;swipeStart={x:event.clientX,y:event.clientY};});
     overlay.addEventListener('pointerup',event=>{
       if(!swipeStart)return;
       const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;swipeStart=null;
@@ -1740,7 +1740,7 @@
       photoPreview
     );
     panel.append(
-      el('div',{className:'usta-form-title'},el('h1',{textContent:'Создать публикацию'}),el('p',{textContent:'Сначала добавьте медиа, затем заполните название и детали — как при загрузке видео на YouTube.'})),
+      el('div',{className:'usta-form-title'},el('h1',{textContent:'Создать публикацию'}),),
       mediaUpload,
       field('Название публикации',title,true),
       field('Описание',desc),
@@ -1989,7 +1989,7 @@
     commentsPanel.append(commentsTitle,commentsList,el('div',{className:'usta-listing-comment-form'},commentInput,commentSend));
     if(window.USTA_AUTH?.client)await loadListingComments();
     info.append(commentsPanel);
-    detail.append(info, photo);
+    detail.append(photo, info);
     app().replaceChildren(detail);
   }
 
@@ -2522,7 +2522,7 @@
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
     const finish=()=>{if(button)button.classList.remove('is-updating');};
-    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','61');location.replace(target.href);};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','62');location.replace(target.href);};
     try{
       if(!('serviceWorker' in navigator)){finish();setUpdateButtonAvailability(button,false,'Обновления недоступны');toast('Проверка обновлений недоступна.');return;}
       const registration=await navigator.serviceWorker.getRegistration();

@@ -1637,5 +1637,20 @@ html.usta-dark .usta-search-page-input{color:#f4f7fb!important;-webkit-text-fill
 .usta-card-gallery-track{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;touch-action:pan-y!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;}
 .usta-card-gallery-track>*{flex:0 0 100%!important;scroll-snap-align:start!important;}
 .usta-detail{display:flex!important;flex-direction:column!important;}
-.usta-detail>.usta-panel{order:1!important;}
-.usta-detail>.usta-detail-photo{order:2!important;}
+ .usta-detail>.usta-detail-photo{order:1!important;}
+.usta-detail>.usta-panel{order:2!important;}
+
+
+/* USTA v62: consistent active icon contrast and natural celestial theme controls */
+html:not(.usta-dark) .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create),
+html:not(.usta-dark) .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create) .usta-bottom-icon,
+html:not(.usta-dark) .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create) .usta-bottom-icon svg{color:#17212f!important;fill:#17212f!important;stroke:#17212f!important;}
+html:not(.usta-dark) .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create) .usta-bottom-icon svg path,
+html:not(.usta-dark) .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create) .usta-bottom-icon svg circle{fill:#17212f!important;stroke:#17212f!important;}
+html.usta-dark .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create),
+html.usta-dark .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-create) .usta-bottom-icon{color:#f7f9fc!important;}
+.usta-drawer-theme-button[data-theme-choice="light"] svg{filter:drop-shadow(0 0 3px rgba(255,190,0,.85)) drop-shadow(0 0 8px rgba(255,180,0,.55))!important;}
+.usta-drawer-theme-button[data-theme-choice="light"] svg circle{fill:#ffd43b!important;stroke:#e6a900!important;stroke-width:1.3!important;}
+.usta-drawer-theme-button[data-theme-choice="light"] svg path{stroke:#e6a900!important;stroke-width:1.8!important;}
+.usta-drawer-theme-button[data-theme-choice="dark"] svg{filter:drop-shadow(0 0 4px rgba(185,205,255,.65))!important;}
+.usta-drawer-theme-button[data-theme-choice="dark"] svg path{fill:#dbe7ff!important;stroke:#8fa8d8!important;stroke-width:.8!important;}
