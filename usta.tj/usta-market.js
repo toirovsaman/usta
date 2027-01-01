@@ -779,7 +779,7 @@
         thread.append(el('div',{className:'usta-chat-day-divider'},el('span',{textContent:dayLabel})));
       }
       const mine=message.sender_id===userId;
-      thread.append(el('div',{className:'usta-message-row'+(mine?' mine':'')},
+      thread.append(el('div',{className:'usta-message-row'+(mine?' mine':''),dataset:{dayKey}},
         el('div',{className:'usta-message-bubble'},
           el('p',{textContent:message.body}),
           el('time',{textContent:messageDate.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));
@@ -1589,7 +1589,7 @@
       const count=Number(countResult.error?0:(countResult.data||0));likeCount.dataset.count=String(count);likeCount.textContent=compactCount(count);
     } else {likeCount.dataset.count='0';likeCount.textContent='0';}
     likeRow.append(likeButton,likeCount);
-    info.append(likeRow,metadata,listingTools);
+    info.append(likeRow,metadata);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
