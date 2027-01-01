@@ -602,10 +602,18 @@
     const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
     const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
     const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{route='messages';currentCommunityId=null;render();}});
+    const writeButton=el('button',{type:'button',className:'usta-community-write-button',textContent:'Написать',onclick:()=>{
+      if(!userId){auth.showAuthModal();return;}
+      if(!isOwner&&community.owner_id){startDirectConversation(community.owner_id);return;}
+      const target=feed.querySelector('.usta-instagram-composer textarea')||feed.querySelector('.usta-comment-form input');
+      if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus();}
+      else toast('Здесь пока нет поля для публикации.');
+    }});
     const heading=el('header',{className:'usta-community-feed-heading usta-telegram-community-header'},
       el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
       el('div',{className:'usta-community-copy'},el('h1',{textContent:community.name}),el('p',{textContent:'@'+(community.username||'usta')})),
-      ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[])
+      ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[]),
+      writeButton
     );
     const feed=el('section',{className:'usta-community-feed'});
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
@@ -2312,9 +2320,11 @@
     panel.append(tabs);
     const grid=el('div',{className:'usta-profile-post-grid'});
     mine.forEach(item=>{
-      const image=(Array.isArray(item.photo_urls)&&item.photo_urls[0])||item.photo_url||'';
+      const image=(Array.isArray(item.photos)&&item.photos[0])||(Array.isArray(item.photo_urls)&&item.photo_urls[0])||item.photo||item.photo_url||'';
       const post=el('button',{type:'button',className:'usta-profile-post',title:item.title||'Объявление',onclick:()=>openListing(item)});
-      if(image)post.append(isVideoMedia(image)?el('video',{src:image,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'}));
+      const position=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[0]);
+      post.style.setProperty('--usta-media-x',position.x+'%');post.style.setProperty('--usta-media-y',position.y+'%');
+      if(image){const media=isVideoMedia(image)?el('video',{src:image,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'});media.draggable=false;post.append(media);}
       else post.append(el('span',{className:'usta-profile-post-empty',textContent:'USTA'}));
       const postLikes=el('span',{className:'usta-profile-post-meta is-likes',textContent:'♡ …'});
       const postViews=el('span',{className:'usta-profile-post-meta is-views',textContent:'◉ '+Number(item.view_count||0)});
@@ -2342,11 +2352,11 @@
     const button=document.querySelector('.usta-drawer-update');
     if(button){button.disabled=true;button.classList.add('is-updating');}
     const finish=()=>{if(button){button.disabled=false;button.classList.remove('is-updating');}};
-    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));location.replace(target.href);};
+    const reloadFresh=()=>{const target=new URL(location.href);target.searchParams.set('usta-refresh',String(Date.now()));target.searchParams.set('v','56');location.replace(target.href);};
     try{
-      if(!('serviceWorker' in navigator)){finish();reloadFresh();return;}
+      if(!('serviceWorker' in navigator)){toast('Обновляем страницу USTA…');finish();reloadFresh();return;}
       const registration=await navigator.serviceWorker.getRegistration();
-      if(!registration){finish();reloadFresh();return;}
+      if(!registration){toast('Обновляем страницу USTA…');finish();reloadFresh();return;}
       let controllerChanged=false,resolveController;
       const controllerPromise=new Promise(resolve=>{resolveController=resolve;});
       const onControllerChange=()=>{controllerChanged=true;resolveController();};
