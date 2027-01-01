@@ -685,6 +685,20 @@
       el('p', { className:'usta-muted', textContent:item.listing_mode==='rent'?'Аренда · '+({hour:'за час',day:'за день',week:'за неделю',month:'за месяц'}[item.rental_period]||'период'):(item.section==='services'?'Услуга':'Продажа') }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
+    const metadata=el('div',{className:'usta-listing-metadata'},
+      el('span',{textContent:'Опубликовано: '+formatListingDate(item.created_at)}),
+      el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
+      el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
+    const listingTools=el('div',{className:'usta-listing-tools'});
+    if(item.public_id) listingTools.append(
+      el('span',{className:'usta-listing-id',textContent:'ID · '+item.public_id}),
+      el('button',{type:'button',className:'usta-secondary-button',textContent:'Скопировать ID',onclick:()=>copyText(String(item.public_id),'ID объявления скопирован.')})
+    );
+    listingTools.append(el('button',{type:'button',className:'usta-secondary-button',textContent:'Поделиться',onclick:()=>shareListing(item)}));
+    if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
+      listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
+    }
+    info.append(metadata,listingTools);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
