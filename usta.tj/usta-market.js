@@ -711,7 +711,7 @@
     const hours=Math.floor(minutes/60);if(hours<24)return hours+' ч. назад';
     return Math.floor(hours/24)+' дн. назад';
   }
-  async function openStoryViewer(story,person,onClose) {
+  async function openStoryViewer(story,person,onClose,storyGroup=null,storyIndex=0) {
     const auth=window.USTA_AUTH, db=auth&&auth.client, viewerId=auth&&auth.session&&auth.session.user.id;
     const own=!!(viewerId&&viewerId===story.user_id);
     if(viewerId&&!own&&db) {
@@ -775,6 +775,12 @@
     }
     comments.append(el('strong',{textContent:'Ответы'}),commentList,form);
     content.append(comments);
+    if(storyGroup&&storyGroup.length>1){
+      const controls=el('div',{className:'usta-story-nav-controls'});
+      const previous=el('button',{type:'button',className:'usta-story-nav-button',textContent:'‹', 'aria-label':'Предыдущая история',disabled:storyIndex<=0,onclick:()=>{close();openStoryViewer(storyGroup[storyIndex-1],person,null,storyGroup,storyIndex-1);}});
+      const next=el('button',{type:'button',className:'usta-story-nav-button',textContent:'›', 'aria-label':'Следующая история',disabled:storyIndex>=storyGroup.length-1,onclick:()=>{close();openStoryViewer(storyGroup[storyIndex+1],person,null,storyGroup,storyIndex+1);}});
+      controls.append(previous,next);overlay.append(controls);
+    }
     overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]),content);
     document.body.append(overlay);
     await loadComments();
@@ -1008,6 +1014,13 @@
     const panel=el('section',{className:'usta-search-page'});
     const heading=el('div',{className:'usta-section-head'},el('h1',{textContent:'Поиск публикаций'}),el('p',{textContent:'Найдите товары, материалы, услуги и объявления по названию или описанию.'}));
     const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Что ищете?',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const historyWrap=el('div',{className:'usta-search-history'});
+    const historyKey='usta_search_history_v1';
+    const readHistory=()=>{try{return JSON.parse(localStorage.getItem(historyKey)||'[]').filter(Boolean).slice(0,8);}catch(_){return [];}};
+    const drawHistory=()=>{const history=readHistory();historyWrap.replaceChildren();if(!history.length)return;
+      history.forEach(term=>historyWrap.append(el('button',{type:'button',textContent:term,onclick:()=>{input.value=term;paint();}})));
+      historyWrap.append(el('button',{type:'button',className:'usta-search-clear',textContent:'Очистить',onclick:()=>{localStorage.removeItem(historyKey);historyWrap.replaceChildren();}}));
+    };
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
     const count=el('p',{className:'usta-search-result-count'});
     const paint=()=>{
@@ -1017,7 +1030,9 @@
       resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):search?[emptyState('Ничего не найдено','Попробуйте другое название или ключевое слово.')]:[]));
     };
     input.addEventListener('input',paint);
-    panel.append(heading,input,count,resultsBox);
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'&&input.value.trim()){const term=input.value.trim();const history=readHistory().filter(item=>item.toLowerCase()!==term.toLowerCase());history.unshift(term);localStorage.setItem(historyKey,JSON.stringify(history.slice(0,8)));drawHistory();}});
+    drawHistory();
+    panel.append(heading,input,historyWrap,count,resultsBox);
     paint();app().replaceChildren(panel);setTimeout(()=>input.focus(),0);
   }
 
@@ -1824,7 +1839,9 @@
       const viewed=storyWasViewed(story.id);
       const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:author.username?'@'+author.username:'История',onclick:()=>{
         markStoryViewed(story.id);button.classList.add('is-viewed');image.classList.add('is-viewed');
-        openStoryViewer(story,author);
+        const dayKey=value=>{const d=new Date(value);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
+        const sameDay=stories.filter(item=>item.user_id===story.user_id&&dayKey(item.created_at)===dayKey(story.created_at)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+        openStoryViewer(story,author,null,sameDay,Math.max(0,sameDay.findIndex(item=>item.id===story.id)));
       }});
       const image=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
       if(author.avatar_url)image.append(el('img',{src:author.avatar_url,alt:'',loading:'lazy'}));
@@ -2029,7 +2046,13 @@
       }},svg,el('span',{textContent:label})));
     });
     const settings=el('div',{className:'usta-drawer-settings'});
-    settings.append(
+    const appearance=el('div',{className:'usta-drawer-appearance','aria-label':'Тема оформления'});
+    const sun=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'light','aria-label':'Светлая тема',title:'Светлая тема'});
+    sun.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>';
+    const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема'});
+    moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
+    appearance.append(sun,moon);
+    settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
     );
@@ -2074,6 +2097,8 @@
       render();
       return;
     }
+    const themeChoice=event.target.closest('[data-theme-choice]');
+    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
     if (event.target.closest('[data-toggle-theme]')) {
       const dark = document.documentElement.classList.toggle('usta-dark');
       try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
