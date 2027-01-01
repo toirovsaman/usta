@@ -831,7 +831,7 @@
         const title=person.full_name||(person.username?'@'+person.username:(conversation.listing_title||'Сообщение'));
         const preview=last?(last.sender_id===userId?'Вы: ':'')+(last.media_type==='audio'?'Голосовое сообщение':last.media_type==='image'?'Фото':last.media_type==='video'?'Видео':last.latitude!=null?'Местоположение':last.body||'Вложение'):(conversation.listing_title==='Личное сообщение'?'Начните переписку':'Переписка по объявлению');
         const avatar=el('span',{className:'usta-conversation-avatar'});if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=title.trim().charAt(0).toUpperCase()||'U';
-        const card=el('button',{type:'button',className:'usta-conversation-card',onclick:event=>{
+        const card=el('button',{type:'button',className:'usta-conversation-card',onclick:async event=>{
           event.preventDefault();event.stopPropagation();route='messages';currentConversationId=conversation.id;messageListCache=null;persistNavigationState();updateBottomNav();app().replaceChildren(renderLoadingSkeleton('messages',6));try{await renderMessages(conversation.id);}catch(error){app().replaceChildren(emptyState('Не удалось открыть чат',error.message||'Попробуйте открыть переписку ещё раз.'));}
         }});
         card.dataset.conversationId=conversation.id;card.dataset.search=(title+' '+preview+' '+(conversation.listing_title||'')).toLowerCase();
