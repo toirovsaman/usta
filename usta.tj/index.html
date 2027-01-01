@@ -8,33 +8,32 @@
   <title>USTA — материалы, товары и услуги</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg">
-  <link rel="stylesheet" href="usta-market.css?v=37">
-  <link rel="stylesheet" href="usta-auth.css?v=37">
-  <link rel="stylesheet" href="usta-redesign.css?v=37">
-  <link rel="stylesheet" href="usta-visual-v2.css?v=37">
-  <link rel="stylesheet" href="usta-blue-theme.css?v=37">
-  <link rel="stylesheet" href="usta-features.css?v=37">
-  <link rel="stylesheet" href="usta-glass.css?v=37">
-  <link rel="stylesheet" href="usta-pro.css?v=37">
-  <link rel="stylesheet" href="usta-listing-gallery.css?v=37">
-  <link rel="stylesheet" href="usta-social.css?v=37">
-  <link rel="stylesheet" href="usta-reference-redesign.css?v=37">
+  <link rel="stylesheet" href="usta-market.css?v=39">
+  <link rel="stylesheet" href="usta-auth.css?v=39">
+  <link rel="stylesheet" href="usta-redesign.css?v=39">
+  <link rel="stylesheet" href="usta-visual-v2.css?v=39">
+  <link rel="stylesheet" href="usta-blue-theme.css?v=39">
+  <link rel="stylesheet" href="usta-features.css?v=39">
+  <link rel="stylesheet" href="usta-glass.css?v=39">
+  <link rel="stylesheet" href="usta-pro.css?v=39">
+  <link rel="stylesheet" href="usta-listing-gallery.css?v=39">
+  <link rel="stylesheet" href="usta-social.css?v=39">
+  <link rel="stylesheet" href="usta-reference-redesign.css?v=39">\n  <link rel="stylesheet" href="usta-instagram-feed.css?v=39">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=37"></script>
-  <script src="usta-auth.js?v=37"></script>
-  <script src="usta-market.js?v=37" defer></script>
-  <script src="usta-social.js?v=37" defer></script>
+  <script src="config.js?v=39"></script>
+  <script src="usta-auth.js?v=39"></script>
+  <script src="usta-market.js?v=39" defer></script>
+  <script src="usta-social.js?v=39" defer></script>
 </head>
 <body>
   <header class="usta-header">
     <div class="usta-shell usta-header-inner">
-      <button class="usta-menu-trigger" type="button" data-open-menu aria-label="Открыть меню"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="usta-menu-trigger usta-header-plus" type="button" data-route="form" aria-label="Создать публикацию">+</button>
       <button class="usta-brand" type="button" data-route="home" aria-label="USTA, на главную">
-        <span class="usta-brand-mark">U</span>
         <span>USTA</span>
       </button>
-      <span id="ustaHeaderStats" class="usta-header-stats" aria-live="polite">Загрузка…</span>
       <div class="usta-header-actions">
+        <button class="usta-header-heart" type="button" data-route="favorites" aria-label="Уведомления и активность">♡<i></i></button>
       </div>
     </div>
   </header>
