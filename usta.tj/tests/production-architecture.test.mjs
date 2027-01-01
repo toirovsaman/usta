@@ -133,7 +133,7 @@ test('listing details show call, WhatsApp and in-app message actions with expiry
   assert.match(market, /usta-whatsapp-button/);
   assert.match(market, /startConversation\(item\)/);
   assert.match(market, /contactIcon\('call'\)/);
-  assert.match(market, /usta-listing-message-button/);
+  assert.match(market, /usta-detail-message-standalone/);
   assert.match(market, /durationLabel/);
   assert.match(market, /usta-listing-time-track/);
   assert.match(styles, /\.usta-whatsapp-button[^{]*\{[^}]*background:#171717/s);
@@ -494,18 +494,20 @@ test('all dynamically created input text stays visible in light and dark themes'
 });
 
 
-test('listing quick actions show internal USTA messaging, share and copy ID in one inline row; Russian is the only language', async () => {
+test('listing actions copy ID by tapping the ID, share inline, and provide a dedicated message action; Russian only', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const tools = market.slice(market.indexOf('const listingTools='), market.indexOf("info.append(", market.indexOf('const listingTools=')));
-  assert.match(tools, /Написать в USTA/);
-  assert.match(tools, /startConversation\(item\)/);
+  assert.match(tools, /usta-listing-id/);
+  assert.match(tools, /copyText\(String\(item.public_id\)/);
   assert.match(tools, /Поделиться/);
-  assert.match(tools, /Скопировать ID/);
+  assert.doesNotMatch(tools, /Скопировать ID/);
+  assert.match(market, /usta-detail-message-standalone/);
+  assert.match(market, /startConversation\(item\)/);
   assert.match(market, /currentLanguage='ru'/);
   assert.doesNotMatch(market, /const languagePicker=/);
-  assert.match(styles, /\.usta-listing-tools\{display:block!important;white-space:nowrap!important/);
-  assert.match(styles, /\.usta-listing-tools>\*\{display:inline-block!important/);
+  assert.match(styles, /\.usta-listing-tools\{display:flex!important/);
+  assert.match(styles, /\.usta-listing-copy-button/);
 });
 
 
