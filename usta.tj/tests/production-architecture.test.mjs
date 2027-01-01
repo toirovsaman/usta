@@ -251,6 +251,7 @@ test('community feed includes group posts, channel announcements, comments and r
   const sql = await readFile(new URL('supabase/migrations/20270101110000_community_posts_comments_reactions.sql', root), 'utf8');
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const counters = await readFile(new URL('supabase/migrations/20270101113000_community_post_public_counters.sql', root), 'utf8');
+  const realtime = await readFile(new URL('supabase/migrations/20270101114500_community_post_stats_realtime.sql', root), 'utf8');
   assert.match(sql, /create table public\.community_posts/);
   assert.match(sql, /create table public\.community_post_comments/);
   assert.match(sql, /create table public\.community_post_reactions/);
@@ -263,6 +264,7 @@ test('community feed includes group posts, channel announcements, comments and r
   assert.match(market, /from\('community_post_stats'\)/);
   assert.match(counters, /private\.sync_community_post_stats/);
   assert.match(counters, /create table public\.community_post_stats/);
+  assert.match(realtime, /alter publication supabase_realtime add table public\.community_post_stats/);
   assert.match(market, /community_posts/);
   assert.match(market, /community_post_comments/);
   assert.match(market, /community_post_reactions/);
