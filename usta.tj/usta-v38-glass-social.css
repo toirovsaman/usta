@@ -881,3 +881,10 @@ html.usta-dark .usta-drawer input:not([type=file]),html.usta-dark .usta-drawer t
 }
 html.usta-dark #app input::placeholder,html.usta-dark #app textarea::placeholder{color:#a1adbd!important;-webkit-text-fill-color:#a1adbd!important;opacity:1!important}
 @media(max-width:520px){.usta-card-gallery-frame,.usta-community-media-frame{max-height:68vh!important}.usta-card-gallery-frame>img,.usta-card-gallery-frame>video,.usta-community-media-frame img,.usta-community-media-frame video{max-height:68vh!important}.usta-upload-previews{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* Listing quick actions: one compact inline row for internal message, share and ID copy. */
+.usta-listing-tools{display:block!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;padding:2px 0 7px!important;}
+.usta-listing-tools>*{display:inline-block!important;vertical-align:middle!important;float:none!important;margin:0 6px 0 0!important;white-space:nowrap!important;}
+.usta-listing-tools .usta-listing-id{padding:9px 10px!important;border-radius:10px!important;background:rgba(120,130,145,.10)!important;}
+.usta-listing-tools .usta-listing-message-button{min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;}
+.usta-listing-tools .usta-listing-share-button,.usta-listing-tools .usta-listing-copy-button{min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;border:1px solid rgba(120,130,145,.22)!important;}
