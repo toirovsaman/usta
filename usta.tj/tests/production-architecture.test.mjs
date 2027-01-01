@@ -127,6 +127,19 @@ test('chat messages are enabled for Supabase realtime', async () => {
   assert.match(sql, /grant update\(read_at\) on public\.conversation_messages to authenticated/);
 });
 
+test('listing details show call, WhatsApp and in-app message actions with expiry progress', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  assert.match(market, /usta-whatsapp-button/);
+  assert.match(market, /startConversation\(item\)/);
+  assert.match(market, /contactIcon\('call'\)/);
+  assert.match(market, /contactIcon\('message'\)/);
+  assert.match(market, /durationLabel/);
+  assert.match(market, /usta-listing-time-track/);
+  assert.match(styles, /\.usta-whatsapp-button[^}]*#25d366/);
+  assert.match(styles, /\.usta-listing-time-track/);
+});
+
 test('permanent top promotion accepts bids without a closing timestamp', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(market, /event\.ends_at==='infinity'/);
