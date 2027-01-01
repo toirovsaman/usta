@@ -414,7 +414,7 @@ test('Instagram-style direct messages, profile actions, and instant likes', asyn
   assert.match(market, /startDirectConversation\(targetId\)/);
   assert.match(market, /usta-message-search/);
   assert.match(market, /usta-conversation-avatar/);
-  assert.match(market, /thread\.append\(el\('div',\{className:'usta-message-row mine'/);
+  assert.match(market, /async function appendMessage/);
   assert.match(market, /like\.textContent='♥ '/);
   assert.doesNotMatch(market, /if \(route === 'favorites'\) renderFavorites\(\);[\s\S]*?else renderHome\(\);/);
   assert.match(market, /textContent:'Сообщение'/);
@@ -654,7 +654,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img,[\s\S]*?object-fit:contain/);
   assert.match(styles, /\.usta-post-like:active[\s\S]*?background:transparent!important/);
   assert.match(market, /usta-community-write-button/);
-  assert.match(community, /startDirectConversation\(community\.owner_id\)/);
+  assert.match(community, /const target=feed\.querySelector\('\.usta-instagram-composer textarea'\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
   assert.match(market, /searchParams\.set\('v','60'\)/);
 });
