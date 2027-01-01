@@ -45,7 +45,7 @@ html,body{background:#fff!important}
 .usta-social-post .usta-post-actions .usta-post-repost{font-size:29px!important}
 .usta-social-post .usta-post-actions .usta-post-share{font-size:26px!important}
 .usta-social-post .usta-post-actions .usta-post-bookmark{margin-left:auto!important;font-size:28px!important}
-.usta-social-post .usta-post-actions .usta-post-like-count{display:none!important}
+.usta-social-post .usta-post-actions .usta-post-like-count{display:inline!important;margin-left:-10px!important;margin-right:0!important;color:#171717!important;font-size:13px!important;font-weight:600!important;white-space:nowrap!important}
 .usta-social-post .usta-card-public-id,.usta-social-post .usta-top-badge{display:none!important}
 .usta-bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:500!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;min-height:66px!important;padding:5px 5px max(5px,env(safe-area-inset-bottom))!important;border:0!important;border-top:1px solid #f0f0f0!important;border-radius:0!important;background:rgba(255,255,255,.98)!important;box-shadow:none!important}
 .usta-bottom-nav .usta-bottom-item{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:48px!important;padding:4px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#111!important}
