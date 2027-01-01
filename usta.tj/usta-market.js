@@ -936,7 +936,7 @@
     const name = el('input',{type:'text',maxLength:80,placeholder:'Как к вам обращаться'});
     const phone = el('input',{type:'tel',maxLength:20,placeholder:'+992 XX XXX XX XX',required:true});
     const photoFile = el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',multiple:true,className:'usta-gallery-picker'});
-    const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео. Фото до 8 МБ, видео MP4/WebM до 50 МБ.'});
+    const photoHint = el('p',{className:'usta-muted usta-upload-hint',textContent:'Добавьте до 10 фото или видео из галереи. Фото до 8 МБ, видео до 50 МБ.'});
     const photoPreview = el('div',{className:'usta-upload-previews'});
     const error = el('p',{className:'usta-error','aria-live':'polite'});
     function field(label,control,required=false){
@@ -1000,8 +1000,8 @@
         return el('div',{className:'usta-upload-preview'},preview);
       }));
       photoHint.textContent=files.length>10
-        ? 'Выбрано '+files.length+' фото. Будут загружены первые 10.'
-        : 'Выбрано фотографий: '+files.length+' из 10.';
+        ? 'Выбрано '+files.length+' файлов. Будут загружены первые 10.'
+        : 'Выбрано файлов: '+files.length+' из 10.';
     };
 
     const submit=el('button',{type:'button',className:'usta-primary-button usta-publish-button',textContent:'Опубликовать объявление'});
@@ -1066,16 +1066,25 @@
       }finally{submit.disabled=false;}
     };
 
+    const mediaUpload=el('section',{className:'usta-youtube-upload'},
+      el('div',{className:'usta-youtube-upload-icon',textContent:'＋'}),
+      el('strong',{textContent:'Добавьте фото или видео'}),
+      el('p',{textContent:'Выберите файлы прямо из галереи телефона. Можно добавить до 10 файлов.'}),
+      field('Фото и видео',photoFile,true),
+      photoHint,
+      photoPreview
+    );
     panel.append(
-      el('div',{className:'usta-form-title'},el('h1',{textContent:'Новое объявление'}),el('p',{textContent:'Заполните информацию и добавьте фотографии. Поля со звёздочкой обязательны.'})),
+      el('div',{className:'usta-form-title'},el('h1',{textContent:'Создать публикацию'}),el('p',{textContent:'Сначала добавьте медиа, затем заполните название и детали — как при загрузке видео на YouTube.'})),
+      mediaUpload,
+      field('Название публикации',title,true),
+      field('Описание',desc),
       el('div',{className:'usta-create-form-grid'},
         field('Раздел',section,true),
         field('Тип публикации',mode,true),
         field('Категория',cat,true),
         customCatField,
         field('Уточнение / специализация',subcategory)),
-      field('Название объявления',title,true),
-      field('Описание',desc),
       el('div',{className:'usta-create-form-grid'},
         field('Цена, сомони',price),
         rentalPeriodField,
@@ -1083,9 +1092,6 @@
       el('div',{className:'usta-create-form-grid'},
         field('Телефон для связи',phone,true),
         field('Имя',name)),
-      field('Фотографии',photoFile,true),
-      photoHint,
-      photoPreview,
       error,
       submit
     );
