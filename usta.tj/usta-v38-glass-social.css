@@ -1589,7 +1589,7 @@ html.usta-dark .usta-auth-input{background:#172231!important;color:#f3f6fa!impor
 .usta-chat-attachment-audio{display:block!important;width:min(100%,280px)!important;margin:5px 0!important}
 .usta-chat-location-link{display:inline-flex!important;align-items:center!important;padding:8px 10px!important;border-radius:12px!important;background:rgba(120,130,145,.13)!important;color:inherit!important;text-decoration:none!important}
 .usta-telegram-composer{position:sticky!important;bottom:0!important;z-index:5!important;display:grid!important;grid-template-columns:minmax(0,1fr) 42px!important;gap:6px!important;padding:9px 6px max(9px,env(safe-area-inset-bottom))!important;background:var(--usta-bg,#fff)!important;border-top:1px solid rgba(120,130,145,.13)!important}
-.usta-telegram-composer textarea{grid-column:1/-1!important;width:100%!important;min-height:42px!important;max-height:120px!important;margin:0!important;border-radius:22px!important;padding:11px 14px!important;resize:none!important}
+.usta-telegram-composer textarea{grid-column:1!important;grid-row:2!important;width:100%!important;min-height:42px!important;max-height:120px!important;margin:0!important;border-radius:22px!important;padding:11px 14px!important;resize:none!important}
 .usta-chat-tool-row{grid-column:1/-1!important;display:flex!important;align-items:center!important;gap:8px!important;min-height:34px!important}
 .usta-chat-tool{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;border:0!important;border-radius:50%!important;background:rgba(120,130,145,.12)!important;color:inherit!important;font-size:20px!important}
 .usta-chat-tool.recording,.usta-community-tool.recording{background:#dc2626!important;color:#fff!important}
