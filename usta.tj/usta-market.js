@@ -841,12 +841,14 @@
     const strip=el('section',{className:'usta-stories-strip usta-home-stories','aria-label':'Истории'});
     stories.forEach(story=>{
       const person=people.get(story.user_id)||{};
-      const button=el('button',{type:'button',className:'usta-story-item',title:person.username?'@'+person.username:'История',onclick:()=>{
+      const viewed=storyWasViewed(story.id);
+      const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:person.username?'@'+person.username:'История',onclick:()=>{
+        markStoryViewed(story.id);button.classList.add('is-viewed');avatar.classList.add('is-viewed');
         const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
         overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),...(story.caption?[el('p',{textContent:story.caption})]:[]));
         document.body.append(overlay);
       }});
-      const avatar=el('span',{className:'usta-story-ring'});
+      const avatar=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
       if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));
       else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
       button.append(avatar,el('small',{textContent:person.username?'@'+person.username:'Пользователь'}));
@@ -1645,22 +1647,23 @@
     const [followers,following,storiesResult]=await Promise.all([
       auth.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',targetId),
       auth.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',targetId),
-      auth.client.from('user_stories').select('id,user_id,media_url,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
+      auth.client.from('user_stories').select('id,user_id,media_url,caption,created_at,expires_at').eq('user_id',targetId).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
     ]);
     const followingState=!ownProfile?await auth.client.from('user_follows').select('follower_id').eq('follower_id',userId).eq('followed_id',targetId).maybeSingle():{data:null};
+    let isFollowing=!!followingState.data;
     const avatar=el('button',{type:'button',className:'usta-profile-avatar','aria-label':ownProfile?'Изменить фото профиля':'Фото профиля',onclick:()=>{if(ownProfile)showProfileMediaMenu();}});
     if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'Фото профиля',loading:'lazy'}));
     else avatar.append(el('span',{textContent:String(name).trim().charAt(0).toUpperCase()||'U'}));
     const stats=el('div',{className:'usta-profile-stats'},
       el('div',{},el('strong',{textContent:String(mine.length)}),el('span',{textContent:'публикации'})),
-      el('div',{},el('strong',{textContent:String(followers.count||0)}),el('span',{textContent:'подписчики'})),
+      el('div',{className:'usta-profile-stat-followers'},el('strong',{textContent:String(followers.count||0)}),el('span',{textContent:'подписчики'})),
       el('div',{},el('strong',{textContent:String(following.count||0)}),el('span',{textContent:'подписки'}))
     );
     const identity=el('div',{className:'usta-profile-identity'},
       el('strong',{textContent:name}),el('span',{className:'usta-profile-handle',textContent:'@'+username}),
       el('p',{className:'usta-profile-bio',textContent:profile.bio||''}));
     const topMain=el('div',{className:'usta-profile-top-main'},stats,el('div',{className:'usta-profile-name'},identity));
-    if(!ownProfile){const follow=el('button',{type:'button',className:'usta-primary-button usta-follow-button',textContent:followingState.data?'Вы подписаны':'Подписаться',onclick:async()=>{follow.disabled=true;const result=followingState.data?await auth.client.from('user_follows').delete().eq('follower_id',userId).eq('followed_id',targetId):await auth.client.from('user_follows').insert({follower_id:userId,followed_id:targetId});if(result.error){toast(result.error.message||'Не удалось изменить подписку.');follow.disabled=false;return;}await renderProfile(targetId);}});topMain.append(follow);}
+    if(!ownProfile){const actions=el('div',{className:'usta-profile-actions'});const follow=el('button',{type:'button',className:'usta-primary-button usta-follow-button',textContent:isFollowing?'Вы подписаны':'Подписаться',onclick:async()=>{follow.disabled=true;const result=isFollowing?await auth.client.from('user_follows').delete().eq('follower_id',userId).eq('followed_id',targetId):await auth.client.from('user_follows').insert({follower_id:userId,followed_id:targetId});if(result.error){toast(result.error.message||'Не удалось изменить подписку.');follow.disabled=false;return;}isFollowing=!isFollowing;follow.textContent=isFollowing?'Вы подписаны':'Подписаться';follow.classList.toggle('is-following',isFollowing);follow.disabled=false;const value=stats.querySelector('.usta-profile-stat-followers strong');if(value)value.textContent=String(Math.max(0,Number(value.textContent||0)+(isFollowing?1:-1)));}});const message=el('button',{type:'button',className:'usta-secondary-button usta-profile-message-button',textContent:'Сообщение',onclick:()=>startDirectConversation(targetId)});actions.append(follow,message);topMain.append(actions);}
     if(ownProfile)identity.append(el('button',{type:'button',className:'usta-profile-edit-button',textContent:'Редактировать профиль',onclick:()=>showProfileEdit(profile)}));
     panel.append(el('div',{className:'usta-profile-top'},avatar,topMain));
     const permanentAdmin=ownProfile&&profile.role==='admin';
@@ -1672,14 +1675,16 @@
     const storyAuthors=new Map((storyProfiles.data||[]).map(item=>[item.id,item]));
     stories.forEach(story=>{
       const author=storyAuthors.get(story.user_id)||{};
-      const button=el('button',{type:'button',className:'usta-story-item',title:author.username?'@'+author.username:'История',onclick:()=>{
+      const viewed=storyWasViewed(story.id);
+      const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:author.username?'@'+author.username:'История',onclick:()=>{
+        markStoryViewed(story.id);button.classList.add('is-viewed');image.classList.add('is-viewed');
         const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)overlay.remove();}});
         overlay.append(el('button',{type:'button',className:'usta-story-close',textContent:'×',onclick:()=>overlay.remove()}),
           isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,playsInline:true}):el('img',{src:story.media_url,alt:story.caption||'История'}),
           ...(story.caption?[el('p',{textContent:story.caption})]:[]));
         document.body.append(overlay);
       }});
-      const image=el('span',{className:'usta-story-ring'});
+      const image=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
       if(author.avatar_url)image.append(el('img',{src:author.avatar_url,alt:'',loading:'lazy'}));
       else image.textContent=(author.full_name||author.username||'U').slice(0,1).toUpperCase();
       button.append(image,el('small',{textContent:author.username?'@'+author.username:'Пользователь'}));storyBar.append(button);
