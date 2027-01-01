@@ -107,5 +107,5 @@ html.usta-dark .usta-pro-categories .usta-category{background:rgba(255,255,255,.
 .usta-drawer-item{gap:12px!important;min-height:48px!important}
 .usta-pro-categories{scrollbar-width:thin;scrollbar-color:#b8c6d7 transparent}
 .usta-pro-categories .usta-category{flex:0 0 auto!important}
-.usta-pro-categories .usta-category[data-custom-category="true"]{border-style:dashed!important;border-color:#9ab8df!important;background:#f2f7ff!important;color:#175eaa!important}
-html.usta-dark .usta-pro-categories .usta-category[data-custom-category="true"]{background:#142b45!important;color:#a8d0ff!important;border-color:#315b83!important}
+.usta-pro-categories .usta-category.is-custom{border-style:dashed!important;border-color:#9ab8df!important;background:#f2f7ff!important;color:#175eaa!important}
+html.usta-dark .usta-pro-categories .usta-category.is-custom{background:#142b45!important;color:#a8d0ff!important;border-color:#315b83!important}
