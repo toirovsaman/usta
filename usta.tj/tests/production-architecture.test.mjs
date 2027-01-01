@@ -637,7 +637,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v60/);
+  assert.match(sw, /usta-shell-v61/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -656,7 +656,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /const target=feed\.querySelector\('\.usta-instagram-composer textarea'\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\.set\('v','60'\)/);
+  assert.match(market, /searchParams\.set\('v','61'\)/);
 });
 
 
