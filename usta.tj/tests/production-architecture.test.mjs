@@ -739,7 +739,7 @@ test('v60 auth supports email and username sign-in, strong passwords, Google and
   const migration = await readFile(new URL('supabase/migrations/202701020004_username_login_chat_attachments.sql', root), 'utf8');
   assert.match(auth, /functions\/v1\/username-login/);
   assert.match(auth, /setSession\(\{access_token:result\.access_token,refresh_token:result\.refresh_token\}\)/);
-  assert.match(auth, /function strongPassword/);
+  assert.match(auth, /strongPassword=value=>/);
   assert.match(auth, /is-invalid/);
   assert.match(auth, /Войти с Google/);
   assert.match(auth, /Войти с email/);
