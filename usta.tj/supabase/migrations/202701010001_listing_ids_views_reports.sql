@@ -13,6 +13,7 @@ alter table public.listings
 
 alter table public.listings
   alter column public_id set default nextval('public.listing_public_id_seq');
+grant usage, select on sequence public.listing_public_id_seq to authenticated;
 
 update public.listings
 set public_id = nextval('public.listing_public_id_seq')
@@ -109,7 +110,11 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  new.updated_at = now();
+  if to_jsonb(new) - 'view_count' is distinct from to_jsonb(old) - 'view_count' then
+    new.updated_at = now();
+  else
+    new.updated_at = old.updated_at;
+  end if;
   return new;
 end;
 $$;
