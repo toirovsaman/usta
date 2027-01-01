@@ -593,3 +593,67 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble{background:#51451d!im
 @keyframes usta-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-120% 0}}
 html.usta-dark .usta-skeleton-avatar,html.usta-dark .usta-skeleton-line,html.usta-dark .usta-skeleton-media,html.usta-dark .usta-skeleton-time,html.usta-dark .usta-media-placeholder{background:linear-gradient(100deg,#28313d 8%,#354150 18%,#28313d 33%)!important;background-size:220% 100%!important}
 @media(prefers-reduced-motion:reduce){.usta-skeleton-avatar,.usta-skeleton-line,.usta-skeleton-media,.usta-media-placeholder{animation:none!important}}
+
+
+/* USTA v46: complete dark surface overrides and language/messenger controls */
+html.usta-dark,html.usta-dark body{background:#10151d!important;color:#e8edf4!important;color-scheme:dark}
+html.usta-dark body,html.usta-dark #app{background:#10151d!important;color:#e8edf4!important}
+html.usta-dark .usta-shell,html.usta-dark .usta-profile-page,html.usta-dark .usta-feature-page,
+html.usta-dark .usta-panel,html.usta-dark .usta-admin-dashboard,html.usta-dark .usta-search-page,
+html.usta-dark .usta-section-head,html.usta-dark .usta-profile-top,html.usta-dark .usta-profile-tabs,
+html.usta-dark .usta-profile-post-grid,html.usta-dark .usta-stories-strip,html.usta-dark .usta-recommended-section,
+html.usta-dark .usta-category-row,html.usta-dark .usta-form,html.usta-dark .usta-card,
+html.usta-dark .usta-listing-card,html.usta-dark .usta-community-section,html.usta-dark .usta-community-page{
+ background-color:#151c26!important;color:#e8edf4!important;border-color:#2a3544!important
+}
+html.usta-dark .usta-header,html.usta-dark .usta-bottom-nav{
+ background:rgba(23,31,43,.94)!important;color:#edf2f8!important;border-color:#354153!important
+}
+html.usta-dark .usta-drawer{
+ background:linear-gradient(145deg,rgba(26,35,48,.98),rgba(18,25,36,.96))!important;
+ border-color:#354153!important;color:#e8edf4!important
+}
+html.usta-dark .usta-drawer-item,html.usta-dark .usta-drawer-item span,
+html.usta-dark .usta-profile-identity,html.usta-dark .usta-profile-stats,
+html.usta-dark .usta-section-head h1,html.usta-dark .usta-profile-page h1,
+html.usta-dark .usta-messenger-title h1,html.usta-dark .usta-chat-person strong,
+html.usta-dark .usta-conversation-copy strong,html.usta-dark .usta-community-copy strong{
+ color:#edf2f8!important
+}
+html.usta-dark .usta-drawer-item:hover,html.usta-dark .usta-conversation-card:hover,
+html.usta-dark .usta-community-card:hover{background:rgba(255,255,255,.07)!important}
+html.usta-dark input,html.usta-dark textarea,html.usta-dark select,
+html.usta-dark .usta-message-search,html.usta-dark .usta-message-composer,
+html.usta-dark .usta-gallery-picker{
+ background:#202a38!important;color:#edf2f8!important;border-color:#354153!important
+}
+html.usta-dark input::placeholder,html.usta-dark textarea::placeholder{color:#8794a6!important}
+html.usta-dark .usta-conversation-card,html.usta-dark .usta-community-card,
+html.usta-dark .usta-community-list,html.usta-dark .usta-conversation-list{
+ background:transparent!important;color:#e8edf4!important;border-color:#2a3544!important
+}
+html.usta-dark .usta-conversation-copy small,html.usta-dark .usta-muted,
+html.usta-dark .usta-profile-bio,html.usta-dark .usta-community-copy small,
+html.usta-dark .usta-community-copy p{color:#9ba8b9!important}
+html.usta-dark .usta-story-item small,html.usta-dark .usta-story-age{color:#aeb8c6!important}
+html.usta-dark .usta-message-tabs{background:#1a2330!important}
+html.usta-dark .usta-message-tab{color:#aeb8c6!important}
+html.usta-dark .usta-message-tab.active{background:#303b4b!important;color:#fff!important}
+html.usta-dark .usta-message-thread{background-color:#151e29!important}
+html.usta-dark .usta-message-bubble{background:#263343!important;color:#edf2f8!important}
+html.usta-dark .usta-message-row.mine .usta-message-bubble{background:#51451d!important;color:#fff!important}
+html.usta-dark .usta-message-heading,html.usta-dark .usta-message-composer{background:#1c2633!important;border-color:#354153!important}
+html.usta-dark .usta-bottom-item{color:#b9c4d2!important}
+html.usta-dark .usta-bottom-item.is-active{color:#f5c400!important}
+html.usta-dark .usta-profile-post,html.usta-dark .usta-admin-metric,html.usta-dark .usta-admin-section{
+ background:#202a38!important;color:#edf2f8!important;border-color:#354153!important
+}
+.usta-message-tabs{display:flex!important;gap:6px!important;padding:5px!important;margin:0 12px!important;border-radius:18px!important;background:#f1f3f6!important}
+.usta-message-tab{flex:1!important;min-height:39px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#687386!important;font-weight:650!important}
+.usta-message-tab.active{background:#fff!important;color:#202b3a!important;box-shadow:0 2px 9px rgba(20,30,45,.08)!important}
+.usta-language-picker{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:12px 0!important}
+.usta-language-picker strong{grid-column:1/-1!important;color:inherit!important;padding:0 5px 3px!important}
+.usta-language-option{min-height:38px!important;border:1px solid rgba(100,115,135,.18)!important;border-radius:12px!important;background:rgba(255,255,255,.55)!important;color:inherit!important;font-size:13px!important}
+.usta-language-option.active{background:#f5c400!important;color:#202631!important;border-color:#f5c400!important;font-weight:700!important}
+html.usta-dark .usta-language-option{background:#202a38!important;border-color:#354153!important;color:#e8edf4!important}
+html.usta-dark .usta-language-option.active{background:#f5c400!important;color:#202631!important}
