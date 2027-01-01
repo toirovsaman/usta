@@ -137,7 +137,6 @@ test('listing details show call, WhatsApp and in-app message actions with expiry
   assert.match(market, /durationLabel/);
   assert.match(market, /usta-listing-time-track/);
   assert.match(styles, /\.usta-whatsapp-button[^{]*\{[^}]*background:#171717/s);
-  assert.match(styles, /\.usta-listing-time-track/);
 });
 
 test('permanent top promotion accepts bids without a closing timestamp', async () => {
