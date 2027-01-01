@@ -656,7 +656,7 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(market, /usta-community-write-button/);
   assert.match(community, /const target=feed\.querySelector\('\.usta-instagram-composer textarea'\)/);
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
-  assert.match(market, /searchParams\\.set\\('v','62'\\)/);
+  assert.match(market, /searchParams\.set\('v','62'\)/);
 });
 
 
@@ -787,7 +787,7 @@ test('v61 story replies are sent to a direct conversation and story comment UI i
 
 test('v61 listing media is displayed after listing information and profile listing views are hidden', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  assert.match(market, /detail\\.append\\(photo, info\\)/);
+  assert.match(market, /detail\.append\(photo, info\)/);
   const profile = market.slice(market.indexOf('async function renderProfile'), market.indexOf('async function installUstaApp'));
   assert.doesNotMatch(profile, /usta-profile-post-meta is-views/);
 });
@@ -809,6 +809,6 @@ test('v62 removes upload helper copy and keeps listing media above details', asy
 test('v62 active navigation icons remain dark in light theme and sun/moon have distinct glow', async () => {
  const styles=await readFile(new URL('usta-v38-glass-social.css',root),'utf8');
  assert.match(styles,/html:not\(\.usta-dark\) \.usta-bottom-nav \.usta-bottom-item\.is-active[^]*?color:#17212f!important/);
- assert.match(styles,/data-theme-choice="light"\\] svg\\{filter:drop-shadow/);
- assert.match(styles,/data-theme-choice="dark"\\] svg\\{filter:drop-shadow/);
+ assert.match(styles,/data-theme-choice="light"\] svg\{filter:drop-shadow/);
+ assert.match(styles,/data-theme-choice="dark"\] svg\{filter:drop-shadow/);
 });
