@@ -1057,6 +1057,7 @@
         const result=await db.from('conversation_messages').insert({conversation_id:currentConversationId,sender_id:viewerId,body});
         if(result.error)throw result.error;
         replyInput.value='';
+        await renderMessages(currentConversationId);
         toast('Ответ отправлен в личный чат.');
       }catch(error){toast(error.message||'Не удалось отправить ответ в чат.');}
       finally{replySend.disabled=false;}
