@@ -157,3 +157,17 @@ html.usta-dark .usta-conversation-avatar{background:#1a2a40!important;color:#9fc
 html.usta-dark .usta-message-bubble{background:#1b2a3f!important;color:#edf4ff!important}
 html.usta-dark .usta-message-row.mine .usta-message-bubble{background:linear-gradient(135deg,#2e91f2,#176ed2)!important;color:#fff!important}
 @media(max-width:520px){.usta-conversation-avatar{width:48px!important;height:48px!important;flex-basis:48px!important}.usta-story-ring{width:68px!important;height:68px!important;flex-basis:68px!important}.usta-message-thread{max-height:60vh!important}}
+
+
+/* Profile publication grid: full-width Instagram-style 3-column media tiles */
+.usta-profile-page{width:100%!important;max-width:100%!important;min-width:0!important}
+.usta-profile-page .usta-profile-post-grid{display:grid!important;width:100%!important;max-width:none!important;min-width:0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;margin:12px 0 0!important;padding:0!important}
+.usta-profile-page .usta-profile-post{display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;aspect-ratio:1/1!important;padding:0!important;overflow:hidden!important;position:relative!important}
+.usta-profile-page .usta-profile-post img,.usta-profile-page .usta-profile-post video{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;object-fit:cover!important}
+.usta-profile-page .usta-profile-post-meta{position:absolute!important;bottom:7px!important;z-index:2!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:4px 6px!important;border-radius:6px!important;background:rgba(0,0,0,.64)!important;color:#fff!important;font-size:11px!important;font-weight:750!important;line-height:1!important;white-space:nowrap!important;text-shadow:0 1px 2px rgba(0,0,0,.3)!important}
+.usta-profile-page .usta-profile-post-meta.is-likes{left:6px!important;right:auto!important}
+.usta-profile-page .usta-profile-post-meta.is-views{right:6px!important;left:auto!important}
+@media(max-width:520px){
+ .usta-profile-page .usta-profile-post-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
+ .usta-profile-page .usta-profile-post-meta{bottom:5px!important;padding:3px 5px!important;font-size:10px!important}
+}

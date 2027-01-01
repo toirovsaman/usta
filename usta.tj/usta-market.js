@@ -1703,7 +1703,10 @@
       const post=el('button',{type:'button',className:'usta-profile-post',title:item.title||'Объявление',onclick:()=>openListing(item)});
       if(image)post.append(isVideoMedia(image)?el('video',{src:image,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'}));
       else post.append(el('span',{className:'usta-profile-post-empty',textContent:'USTA'}));
-      const postLikes=el('span',{className:'usta-profile-post-meta',textContent:'♡ …'});if(auth.client)auth.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{postLikes.textContent='♡ '+(result.error?0:(result.data||0));}).catch(()=>{postLikes.textContent='♡ 0';});post.append(postLikes);
+      const postLikes=el('span',{className:'usta-profile-post-meta is-likes',textContent:'♡ …'});
+      const postViews=el('span',{className:'usta-profile-post-meta is-views',textContent:'◉ '+Number(item.view_count||0)});
+      if(auth.client)auth.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{postLikes.textContent='♡ '+(result.error?0:(result.data||0));}).catch(()=>{postLikes.textContent='♡ 0';});
+      post.append(postLikes,postViews);
       if(item.expires_at&&item.opening_type!=='admin'){const daysLeft=Math.max(0,Math.ceil((new Date(item.expires_at).getTime()-Date.now())/86400000));post.append(el('span',{className:'usta-profile-post-expiry',textContent:daysLeft>0?'Осталось '+daysLeft+' дн.':'Истекло'}));}
       grid.append(post);
     });
