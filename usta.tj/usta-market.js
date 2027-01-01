@@ -44,6 +44,7 @@
   let maxPriceFilter = '';
   let currentListing = null;
   let listings = [];
+  let customCategories = [];
   let databaseReady = false;
   let subscriptions = null;
   let favoriteIds = new Set();
@@ -91,6 +92,14 @@
   async function loadListings() {
     databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
     listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
+    const categoryAuth = window.USTA_AUTH;
+    customCategories = [];
+    if (categoryAuth && categoryAuth.client) {
+      const categoryResult = await categoryAuth.client.from('custom_categories')
+        .select('id,section,name').order('name',{ascending:true}).limit(500);
+      if (!categoryResult.error) customCategories = categoryResult.data || [];
+    }
+    updateHeaderStats();
     await refreshTopRanks();
     favoriteIds = new Set();
     const auth = window.USTA_AUTH;
@@ -606,6 +615,10 @@
   }
 
   function categoryLabel(code) {
+    if (String(code || '').startsWith('custom:')) {
+      const custom = customCategories.find(item => item.id === String(code).slice(7));
+      if (custom) return custom.name;
+    }
     for (const list of Object.values(categorySets)) {
       const found = list.find(([key]) => key === code);
       if (found) return found[1];
@@ -687,6 +700,20 @@
     return card;
   }
 
+  function categoryOptions(sectionKey) {
+    const base = categorySets[sectionKey] || goodsCategories;
+    const extra = customCategories.filter(item => item.section === sectionKey)
+      .map(item => ['custom:'+item.id,item.name]);
+    return [...base,...extra];
+  }
+
+  function updateHeaderStats() {
+    const node = document.getElementById('ustaHeaderStats');
+    if (!node) return;
+    const count = listings.filter(item => item.status === 'active' && !item.is_paused).length;
+    node.textContent = count.toLocaleString('ru-RU') + ' активных';
+  }
+
   function categoryRow() {
     const row = el('div', { className: 'usta-category-row' });
     categories.forEach(([key, label]) => {
@@ -748,7 +775,7 @@
     )));
     recommended.append(recommendedGrid);
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
-    const visibleCategories = selectedSection === 'all' ? serviceCategories : (categorySets[selectedSection] || []);
+    const visibleCategories = selectedSection === 'all' ? [...serviceCategories,...customCategories.filter(item=>item.section==='services').map(item=>['custom:'+item.id,item.name])] : categoryOptions(selectedSection);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();};
@@ -820,7 +847,7 @@
     const customCatField=field('Своя категория',customCat);
     const rentalPeriodField=field('Период аренды',rentalPeriod);
     function refreshOptions(){
-      const set=categorySets[section.value]||goodsCategories;
+      const set=categoryOptions(section.value);
       cat.replaceChildren(...set.map(([v,l])=>el('option',{value:v,textContent:l})),el('option',{value:'__custom__',textContent:'Другая категория'}));
       mode.replaceChildren();
       if(section.value==='services') mode.append(el('option',{value:'service',textContent:'Предоставляю услугу'}));
@@ -893,12 +920,27 @@
       error.textContent='';
       photoHint.textContent='Загружаем фотографии…';
       try{
+        let categoryValue = cat.value;
+        if (cat.value === '__custom__') {
+          const categoryName = customCat.value.trim().replace(/\\s+/g,' ');
+          const normalizedName = categoryName.toLocaleLowerCase('ru-RU');
+          const categoryResult = await auth.client.from('custom_categories').upsert({
+            section:section.value,name:categoryName,normalized_name:normalizedName
+          },{onConflict:'section,normalized_name'}).select('id,section,name').single();
+          if (categoryResult.error || !categoryResult.data) {
+            throw new Error(categoryResult.error ? categoryResult.error.message : 'Не удалось сохранить категорию.');
+          }
+          const savedCategory = categoryResult.data;
+          customCategories = [...customCategories.filter(item=>item.id!==savedCategory.id),savedCategory]
+            .sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+          categoryValue = 'custom:' + savedCategory.id;
+        }
         const uploadedPhotos=await Promise.all(selectedPhotos.map(uploadListingPhoto));
         const payload={
           kind:'offer',
           section:section.value,
           listing_mode:mode.value,
-          cat:cat.value==='__custom__'?customCat.value.trim():cat.value,
+          cat:categoryValue,
           subcategory:subcategory.value.trim(),
           title:title.value.trim(),
           description:desc.value.trim()||null,
@@ -1552,15 +1594,29 @@
     }
     const menu=el('div',{className:'usta-drawer-menu'});
     const items=[
-      ['⌂','Главная','home'],['＋','Подать объявление','form'],['▤','Мои объявления','mine'],
-      ['▱','Сообщения','messages'],['◉','Профиль','profile'],['♡','Избранное','favorites'],
-      ['⌕','Нужен мастер','services'],['★','Выйти в топ','top']
+      ['home','Главная','home'],['plus','Подать объявление','form'],['list','Мои объявления','mine'],
+      ['message','Сообщения','messages'],['user','Профиль','profile'],['heart','Избранное','favorites'],
+      ['search','Нужен мастер','services'],['star','Выйти в топ','top']
     ];
-    items.forEach(([glyph,label,key])=>menu.append(el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{
-      closeDrawer();
-      if(key==='favorites'){route='favorites';render();}
-      else {if(key==='services'){selectedSection='services';route='home';}else route=key;render();}
-    }},el('span',{className:'usta-drawer-item-icon',textContent:glyph}),el('span',{textContent:label}))));
+    const drawerIcons={
+      home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
+      plus:'M12 5v14M5 12h14',
+      list:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+      message:'M21 11.5a8 8 0 0 1-8 8H6l-3 2v-7.5a8 8 0 1 1 18-2.5z',
+      user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+      heart:'M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z',
+      search:'M10.8 10.8m-6.8 0a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0-13.6 0M16 16l5 5',
+      star:'m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.7l6.2-.9z'
+    };
+    items.forEach(([icon,label,key])=>{
+      const svg=el('span',{className:'usta-drawer-item-icon'});
+      svg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+drawerIcons[icon]+'"/></svg>';
+      menu.append(el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{
+        closeDrawer();
+        if(key==='favorites'){route='favorites';render();}
+        else {if(key==='services'){selectedSection='services';route='home';}else route=key;render();}
+      }},svg,el('span',{textContent:label})));
+    });
     const settings=el('div',{className:'usta-drawer-settings'});
     settings.append(
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
@@ -1590,6 +1646,12 @@
     if (bottomRouteButton) {
       route = bottomRouteButton.dataset.bottomRoute;
       if (route === 'home') { selectedSection = 'all'; category = 'all'; search = ''; }
+      render();
+      return;
+    }
+    const headerRoute = event.target.closest('[data-header-route]');
+    if (headerRoute) {
+      route = headerRoute.dataset.headerRoute;
       render();
       return;
     }
