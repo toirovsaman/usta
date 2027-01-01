@@ -1155,6 +1155,15 @@
       messageChannel = null;
     }
     await loadListings();
+    if(!sharedListingHandled){
+      sharedListingHandled=true;
+      const sharedId=new URLSearchParams(location.search).get('listing');
+      if(sharedId){
+        const sharedItem=listings.find(item=>String(item.public_id)===sharedId);
+        if(sharedItem){await openListing(sharedItem);updateBottomNav();return;}
+        toast('Объявление с таким ID не найдено.');
+      }
+    }
     if (route === 'materials') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
