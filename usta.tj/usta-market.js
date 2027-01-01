@@ -717,7 +717,7 @@
     if(viewerId&&!own&&db) {
       const seen=await db.from('user_story_views').upsert({story_id:story.id,viewer_id:viewerId},{onConflict:'story_id,viewer_id',ignoreDuplicates:true});
     }
-    const overlay=el('div',{className:'usta-story-viewer',onclick:event=>{if(event.target===overlay)close();}});
+    const overlay=el('div',{className:'usta-story-viewer','data-story-id':story.id,'data-user-id':story.user_id,'data-created-at':story.created_at,onclick:event=>{if(event.target===overlay)close();}});
     const close=()=>{const video=overlay.querySelector('video');if(video)video.pause();overlay.remove();if(onClose)onClose();};
     const progress=el('div',{className:'usta-story-progress'},el('span'));
     const avatar=el('span',{className:'usta-story-viewer-avatar'});
@@ -1976,6 +1976,7 @@
     else if (route === 'services') { selectedSection='services'; category='all'; route='home'; renderHome(); }
     else if (route === 'goods') { selectedSection='catalog'; category='all'; route='home'; renderHome(); }
     else if (route === 'home') renderHome();
+    else if (route === 'search') renderSearch();
     else if (route === 'mine') await renderMine();
     else if (route === 'favorites') renderFavorites();
     else if (route === 'messages') await renderMessages(currentConversationId);
