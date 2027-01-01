@@ -701,6 +701,18 @@
   }
 
   function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
+  let feedVideoObserver = null;
+  function observeFeedVideo(video) {
+    if (!('IntersectionObserver' in window)) { video.muted=true; video.play().catch(()=>{}); return; }
+    if (!feedVideoObserver) feedVideoObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const media=entry.target;
+        if(entry.isIntersecting && entry.intersectionRatio>=0.6) { media.muted=true; media.play().catch(()=>{}); }
+        else media.pause();
+      });
+    },{threshold:[0,0.25,0.6,0.9]});
+    feedVideoObserver.observe(video);
+  }
   function storyWasViewed(id) { try { return (JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]')).includes(id); } catch (_) { return false; } }
   function markStoryViewed(id) { try { const ids=JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]');if(!ids.includes(id)){ids.push(id);localStorage.setItem('usta_viewed_stories',JSON.stringify(ids.slice(-500)));} } catch (_) {} }
 
@@ -783,7 +795,7 @@
   }
 
   function listingCard(item) {
-    const card = el('article', { className: 'usta-card' });
+    const card = el('article', { className: 'usta-card usta-social-post' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     const gallery = el('div', { className:'usta-card-gallery', 'aria-label':'Фотографии объявления' });
     if (cardPhotos.length) {
@@ -792,7 +804,11 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'});
-        frame.append(isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()}):el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
+        if(isVideoMedia(url)){
+          const video=el('video',{src:url,muted:true,defaultMuted:true,loop:true,autoplay:true,playsInline:true,preload:'metadata',className:'usta-feed-video','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()});
+          video.addEventListener('click',()=>{video.muted=!video.muted;});
+          frame.append(video); observeFeedVideo(video);
+        } else frame.append(el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
         track.append(frame);
       });
       dots.append(...dotNodes);
@@ -839,8 +855,11 @@
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
     const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
     if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{if(likeCount.textContent.includes('…'))likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{if(likeCount.textContent.includes('…'))likeCount.textContent='0 лайков';});
-    const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
-    engagement.append(like,likeCount,share);card.append(engagement);
+    const comment=el('button',{type:'button',className:'usta-post-comment',textContent:'◯',title:'Комментарии',onclick:event=>{event.stopPropagation();openListing(item);}});
+    const repost=el('button',{type:'button',className:'usta-post-repost',textContent:'⇄',title:'Поделиться публикацией',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    const share=el('button',{type:'button',className:'usta-post-share',textContent:'➤',title:'Отправить',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    const bookmark=el('button',{type:'button',className:'usta-post-bookmark'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'▣':'▢',title:'Сохранить',onclick:event=>{event.stopPropagation();toggleFavorite(item,bookmark,likeCount);}});
+    engagement.append(like,comment,repost,share,bookmark,likeCount);card.append(engagement);
     const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
     const authorAvatar=el('span',{className:'usta-post-author-avatar'});
     const authorCopy=el('span',{className:'usta-post-author-copy'},el('strong',{textContent:'Автор объявления'}),el('small',{textContent:'@usta'}));
