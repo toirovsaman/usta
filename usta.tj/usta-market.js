@@ -271,6 +271,14 @@
     updateBottomNav();
   }
 
+  async function startDirectConversation(recipientId) {
+    const auth=window.USTA_AUTH;if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
+    if(!auth.client||!recipientId||recipientId===auth.session.user.id)return;
+    const {data,error}=await auth.client.rpc('get_or_create_direct_conversation',{p_recipient_id:recipientId});
+    if(error){toast(error.message||'Не удалось начать переписку.');return;}
+    currentConversationId=data;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
+  }
+
   function openCommunityCreator(kind) {
     const auth=window.USTA_AUTH;
     if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
@@ -561,20 +569,30 @@
         .order('updated_at',{ascending:false});
       if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
       const rows = data || [];
-      const { data: unreadRows } = await client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null);
-      const unreadCounts = (unreadRows || []).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
-      const list = el('section',{className:'usta-conversation-list'});
-      rows.forEach(conversation => {
-        const isBuyer = conversation.buyer_id === userId;
-        const title = conversation.listing_title || 'Объявление';
-        list.append(el('button',{type:'button',className:'usta-conversation-card',onclick:()=>{currentConversationId=conversation.id;renderMessages(conversation.id);}},
-          el('span',{className:'usta-conversation-avatar',textContent:isBuyer?'П':'С'}),
-          el('span',{className:'usta-conversation-copy'},
-            el('strong',{textContent:title}),
-            el('small',{textContent:isBuyer?'Вы интересовались объявлением':'Покупатель написал по вашему объявлению'})),
-          ...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),
-          el('span',{className:'usta-conversation-arrow',textContent:'›'})));
+      const ids=rows.map(row=>row.id);
+      const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+      const [unreadResult,peopleResult,lastResult]=await Promise.all([
+        client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
+        counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
+        ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
+      ]);
+      const unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
+      const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
+      const lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+      const list=el('section',{className:'usta-conversation-list'});
+      const searchBox=el('input',{type:'search',className:'usta-message-search',placeholder:'Поиск сообщений и людей…'});
+      rows.forEach(conversation=>{
+        const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id,person=people.get(otherId)||{},last=lastMessages.get(conversation.id);
+        const title=person.full_name||(person.username?'@'+person.username:(conversation.listing_title||'Сообщение'));
+        const preview=last?(last.sender_id===userId?'Вы: ':'')+last.body:(conversation.listing_title==='Личное сообщение'?'Начните переписку':'Переписка по объявлению');
+        const avatar=el('span',{className:'usta-conversation-avatar'});if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=title.trim().charAt(0).toUpperCase()||'U';
+        const card=el('button',{type:'button',className:'usta-conversation-card',onclick:()=>{currentConversationId=conversation.id;renderMessages(conversation.id);}});
+        card.dataset.search=(title+' '+preview+' '+(conversation.listing_title||'')).toLowerCase();
+        const copy=el('span',{className:'usta-conversation-copy'},el('strong',{textContent:title}),el('small',{textContent:preview}));
+        card.append(avatar,copy,...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),el('time',{className:'usta-conversation-time',textContent:last?new Date(last.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'short'}):''}));
+        list.append(card);
       });
+      searchBox.addEventListener('input',()=>{const q=searchBox.value.trim().toLowerCase();list.querySelectorAll('.usta-conversation-card').forEach(card=>{card.hidden=!!q&&!card.dataset.search.includes(q);});});
       const actions = el('div',{className:'usta-message-actions'},
         el('button',{type:'button',className:'usta-social-create-button',title:'Создать группу','aria-label':'Создать группу',onclick:()=>showSocialCreationOffer('group')},el('span',{className:'usta-social-create-icon',textContent:'👥'}),el('span',{textContent:'Группа'})),
         el('button',{type:'button',className:'usta-social-create-button',title:'Создать канал','aria-label':'Создать канал',onclick:()=>showSocialCreationOffer('channel')},el('span',{className:'usta-social-create-icon',textContent:'📢'}),el('span',{textContent:'Канал'}))
@@ -582,6 +600,7 @@
       const communities=await renderCommunities(client,userId);
       app().replaceChildren(
         el('div',{className:'usta-message-topbar'},el('h1',{textContent:'Сообщения'}),actions),
+        searchBox,
         ...(rows.length?[list]:[emptyState('Пока нет сообщений','Когда вам напишут или вы начнёте переписку, она появится здесь.')]),
         communities
       );
@@ -601,7 +620,7 @@
       .eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
     await refreshUnreadCount();
     updateBottomNav();
-    const back = el('button',{type:'button',className:'usta-secondary-button',textContent:'← Все сообщения',onclick:()=>{currentConversationId=null;renderMessages();}});
+    const back = el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{currentConversationId=null;renderMessages();}});
     const thread = el('div',{className:'usta-message-thread'});
     (messages || []).forEach(message => {
       const mine = message.sender_id === userId;
@@ -610,6 +629,9 @@
           el('p',{textContent:message.body}),
           el('time',{textContent:new Date(message.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}))));
     });
+    const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
+    const {data:otherProfile}=await client.from('public_profiles').select('full_name,username,avatar_url').eq('id',otherId).maybeSingle();
+    const chatName=otherProfile?.full_name||(otherProfile?.username?'@'+otherProfile.username:conversation.listing_title||'Сообщение');
     const composer = el('form',{className:'usta-message-composer'});
     const input = el('textarea',{rows:2,maxLength:4000,placeholder:'Напишите сообщение…',required:true});
     const send = el('button',{type:'submit',className:'usta-primary-button',textContent:'Отправить'});
@@ -618,20 +640,20 @@
       const body = input.value.trim();
       if (!body) return;
       send.disabled = true;
-      const { error: sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body});
+      const { data:sent,error:sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body}).select('id,sender_id,body,created_at').single();
       send.disabled = false;
       if (sendError) { toast(sendError.message || 'Не удалось отправить сообщение.'); return; }
-      await renderMessages(conversationId);
+      input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
     };
     composer.append(input,send);
     app().replaceChildren(
-      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:conversation.listing_title||'Переписка'}),el('p',{className:'usta-muted',textContent:'Сообщения по объявлению'}))),
+      el('div',{className:'usta-message-heading'},back,el('div',{},el('strong',{textContent:chatName}),el('p',{className:'usta-muted',textContent:conversation.listing_title==='Личное сообщение'?'Личная переписка':'Объявление: '+(conversation.listing_title||'Переписка')}))),
       thread,composer
     );
     thread.scrollTop = thread.scrollHeight;
     messageChannel = client.channel('usta-chat-' + conversationId)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},()=>{
-        if(route==='messages' && currentConversationId===conversationId) renderMessages(conversationId);
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+        if(route==='messages' && currentConversationId===conversationId && payload.new && payload.new.sender_id!==userId) renderMessages(conversationId);
       }).subscribe();
   }
 
