@@ -193,7 +193,7 @@ test('navigation route and message thread survive reload; profile is available i
   assert.match(market, /function restoreNavigationState\(\)/);
   assert.match(market, /localStorage\.setItem\('usta_last_route',route\)/);
   assert.match(market, /messages\/.*currentConversationId/);
-  assert.match(market, /\['Профиль','profile'\]/);
+  assert.match(market, /\['◉','Профиль','profile'\]/);
   assert.doesNotMatch(market, /window\.addEventListener\('popstate',[\s\S]*?route = 'home';/);
 });
 
@@ -205,4 +205,43 @@ test('new listing form draft restores selected options and typed values after re
   assert.match(market, /savedDraft\.price/);
   assert.match(market, /Черновик восстановлен/);
   assert.match(market, /localStorage\.removeItem\(draftKey\)/);
+});
+
+
+test('communities are created through an authenticated RPC with a database-enforced admin bypass', async () => {
+  const sql = await readFile(new URL('supabase/migrations/20270101065929_communities_and_admin_creation.sql', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(sql, /alter table public\.communities enable row level security/);
+  assert.match(sql, /alter table public\.community_members enable row level security/);
+  assert.match(sql, /coalesce\(v_profile\.role,''\) <> 'admin'/);
+  assert.match(sql, /public\.create_community/);
+  assert.match(sql, /grant execute on function public\.create_community\(text,text,text,text\) to authenticated/);
+  assert.match(market, /rpc\('create_community'/);
+  assert.match(market, /auth\.isAdmin\|\|hasSubscription/);
+  assert.match(market, /function renderCommunities/);
+  assert.match(market, /rpc\('join_community'/);
+});
+
+test('public listing like count is aggregated without exposing favorite rows', async () => {
+  const sql = await readFile(new URL('supabase/migrations/20270101070340_public_listing_like_counts.sql', root), 'utf8');
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(sql, /security definer/);
+  assert.match(sql, /count\(\*\)::bigint/);
+  assert.match(sql, /grant execute on function public\.get_listing_like_count\(uuid\) to anon, authenticated/);
+  assert.match(market, /rpc\('get_listing_like_count'/);
+});
+
+test('privacy page, cookie consent and branded startup assets are shipped in the app shell', async () => {
+  const page = await readFile(new URL('privacy-policy.html', root), 'utf8');
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const sw = await readFile(new URL('sw.js', root), 'utf8');
+  const manifest = await readFile(new URL('manifest.webmanifest', root), 'utf8');
+  assert.match(page, /id="cookies"/);
+  assert.match(page, /openCookieSettings/);
+  assert.match(auth, /showCookieBanner\(\);/);
+  assert.match(index, /usta-startup-logo/);
+  assert.match(manifest, /#173b72/);
+  assert.match(sw, /usta-shell-v20/);
+  assert.match(sw, /privacy-policy\.html/);
 });

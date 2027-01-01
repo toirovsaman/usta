@@ -1,14 +1,14 @@
 {
   "name": "USTA — маркетплейс Таджикистана",
   "short_name": "USTA",
-  "description": "Стройматериалы, товары, аренда и услуги мастеров",
+  "description": "USTA — маркетплейс Таджикистана",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f5f8fc",
-  "theme_color": "#0b84ff",
+  "background_color": "#f7f9fc",
+  "theme_color": "#173b72",
   "icons": [
     {
       "src": "icon.svg",
