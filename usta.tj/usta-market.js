@@ -376,7 +376,8 @@
     const list=el('div',{className:'usta-community-list'});
     (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
       const own=item.owner_id===userId, isJoined=joined.has(item.id);
-      const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,'data-search':(item.name+' '+(item.username||'')+' '+(item.description||'')).toLowerCase(),onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}},
+      const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}});tile.dataset.search=(item.name+' '+(item.username||'')+' '+(item.description||'')).toLowerCase();
+      tile.append(
         el('span',{className:'usta-community-avatar',textContent:item.kind==='group'?'👥':'📢'}),
         el('div',{className:'usta-community-copy'},
           el('strong',{textContent:item.name}),
