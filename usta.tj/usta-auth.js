@@ -601,6 +601,10 @@
   function mapListing(row) {
     return {
       id: row.id,
+      public_id: row.public_id == null ? '' : String(row.public_id),
+      view_count: Number(row.view_count || 0),
+      created_at: row.created_at || null,
+      updated_at: row.updated_at || row.created_at || null,
       user_id: row.user_id,
       kind: row.kind,
       cat: row.cat,
