@@ -253,32 +253,9 @@
   }
 
   function addPrivacyAndAccountMenu() {
-    const aside = document.querySelector('aside');
-    if (!aside) return;
-    const existing = aside.querySelector('.usta-account-menu');
-    if (existing) existing.remove();
-    const menu = el('div', { className: 'usta-account-menu card g' });
-    const privacy = el('button', { type: 'button', className: 'usta-link usta-full', textContent: 'Политика конфиденциальности' });
-    privacy.onclick = () => showPrivacyPolicy();
-    const cookies = el('button', { type: 'button', className: 'usta-link usta-full', textContent: 'Настройки конфиденциальности' });
-    cookies.onclick = () => showCookieBanner(true);
-    menu.append(privacy, cookies);
-    if (session) {
-      const profileName = el('p', { className: 'usta-muted', textContent: profile ? (profile.full_name || profile.email) : (session.user.email || '') });
-      const logout = el('button', { type: 'button', className: 'usta-logout-button usta-full', textContent: 'Выйти из аккаунта', onclick: async () => { logout.disabled=true; try { await signOut(); const drawer=document.getElementById('ustaDrawer'); if(drawer) drawer.classList.remove('is-open','open'); const shade=document.getElementById('ustaShade'); if(shade) shade.classList.remove('is-open','open'); location.replace(location.origin+location.pathname.replace(/[^/]*$/,'')); } catch(e) { logout.disabled=false; alert(messageFromError(e)); } } });
-      const remove = el('button', { type: 'button', className: 'usta-full', textContent: 'Удалить аккаунт', onclick: deleteAccount });
-      menu.prepend(profileName);
-      menu.append(logout);
-      if (isAdmin()) {
-        const admin = el('button', { type: 'button', className: 'usta-full', textContent: 'Админ-панель', onclick: () => location.assign(location.pathname.replace(/[^/]*$/, 'admin') ) });
-        menu.append(admin);
-      }
-      menu.append(remove);
-    } else {
-      const login = el('button', { type: 'button', className: 'main usta-full', textContent: 'Войти / зарегистрироваться', onclick: () => showAuthModal() });
-      menu.append(login);
-    }
-    aside.append(menu);
+    // The main USTA drawer owns privacy and account actions; remove the legacy duplicate.
+    const aside=document.getElementById('ustaDrawer');
+    if(aside){const old=aside.querySelector('.usta-account-menu');if(old)old.remove();}
   }
 
   function isAdmin() {
@@ -516,36 +493,7 @@
   }
 
   function showPrivacyPolicy() {
-    const backdrop = el('div', { className: 'usta-modal-backdrop' });
-    const card = el('div', { className: 'usta-policy-card g' });
-    card.innerHTML = `
-      <h2>Политика обработки персональных данных USTA</h2>
-      <p>Версия политики: ${POLICY_VERSION}. Дата вступления в силу: 30 декабря 2026 года.</p>
-      <h3>Какие данные собираются</h3>
-      <ul>
-        <li>Email и имя пользователя для идентификации и связи.</li>
-        <li>Аватар и имя профиля, полученные после входа или добавленные пользователем.</li>
-        <li>Данные объявлений: описание, категория, цена, город или село, телефон и фото.</li>
-        <li>Технические данные сессии Supabase и настройки cookies.</li>
-      </ul>
-      <h3>Назначение данных</h3>
-      <p>Email используется для входа, подтверждения аккаунта, восстановления пароля и важных уведомлений. Имя и фотография отображаются в профиле и объявлениях по выбору пользователя.</p>
-      <h3>Хранение и защита</h3>
-      <p>Данные аккаунта и объявления хранятся в Supabase. Доступы защищены RLS и серверными проверками ролей. Пароли хранятся только в Supabase Auth и не сохраняются в cookies или локальном хранилище.</p>
-      <h3>Cookies</h3>
-      <p>Необходимые cookies обеспечивают работу сайта и авторизации. Аналитические и маркетинговые категории загружаются только после отдельного согласия.</p>
-      <h3>Удаление аккаунта</h3>
-      <p>Пользователь может запросить удаление в настройках профиля. При удалении удаляются профиль, объявления и связанные персональные данные, если для обязательного хранения не требуется иное по применимому законодательству.</p>
-      <h3>Связь</h3>
-      <p>По вопросам конфиденциальности обратитесь к администрации USTA по адресу: stoirov407@gmail.com.</p>
-      <button type="button" class="main usta-full" data-close>Закрыть</button>`;
-    card.querySelector('[data-close]').onclick = () => {
-      backdrop.remove();
-      history.replaceState({}, '', '/');
-      location.reload();
-    };
-    backdrop.append(card);
-    document.body.append(backdrop);
+    location.assign(new URL('privacy-policy.html', document.baseURI).href);
   }
 
   function showCookieBanner(forceSettings = false) {
