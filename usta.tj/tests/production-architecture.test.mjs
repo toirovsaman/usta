@@ -508,3 +508,13 @@ test('listing quick actions show internal USTA messaging, share and copy ID in o
   assert.match(styles, /\.usta-listing-tools\{display:block!important;white-space:nowrap!important/);
   assert.match(styles, /\.usta-listing-tools>\*\{display:inline-block!important/);
 });
+
+
+test('active bottom navigation highlights only the icon glyph without a filled tile in light or dark mode', async () => {
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(styles, /v50: active bottom navigation highlights the glyph only/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{color:#f5c400!important\}/);
+  assert.match(styles, /\.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{[\s\S]*?background:transparent!important/);
+  assert.match(styles, /html\.usta-dark \.usta-bottom-nav>\.usta-bottom-item:not\(\.usta-bottom-create\)\.is-active\{background:transparent!important;color:#f5c400!important\}/);
+  assert.match(styles, /data-bottom-route="home"\]\.is-active \.usta-bottom-icon svg path:first-child/);
+});
