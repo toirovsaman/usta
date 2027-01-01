@@ -65,7 +65,6 @@
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
   let notificationChannel = null;
-  let notificationRefreshTimer = null;
   let sharedListingHandled = false;
   const listingAuthorCache = new Map();
 
