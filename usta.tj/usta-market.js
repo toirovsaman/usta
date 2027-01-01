@@ -1196,14 +1196,6 @@
       }
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
-    info.append(
-      listingTools,
-      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'}))]:[]),
-      el('h1', { textContent: item.title }),
-      el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
-      el('p', { textContent: item.desc || 'Описание не указано.' }),
-      el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
-    );
     const metadata=el('div',{className:'usta-listing-metadata'},
       el('span',{textContent:'Опубликовано: '+formatListingDate(item.created_at)}),
       el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
@@ -1217,6 +1209,14 @@
     if(!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id) {
       listingTools.append(el('button',{type:'button',className:'usta-report-button',textContent:'Пожаловаться',onclick:()=>reportListing(item)}));
     }
+    info.append(
+      listingTools,
+      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-message-button usta-detail-message-standalone',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())},el('span',{className:'usta-contact-icon'},contactIcon('message')),el('span',{textContent:'Написать в USTA'}))]:[]),
+      el('h1', { textContent: item.title }),
+      el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
+      el('p', { textContent: item.desc || 'Описание не указано.' }),
+      el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
+    );
     const likeRow=el('div',{className:'usta-detail-like-row'});
     const likeButton=el('button',{type:'button',className:'usta-detail-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк',onclick:()=>toggleFavorite(item,likeButton,likeCount)});
     const likeCount=el('strong',{textContent:'…','aria-label':'Количество лайков'});
