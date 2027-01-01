@@ -93,6 +93,6 @@
     observer.observe(root, { childList: true, subtree: true });
     if (root.querySelector('.usta-profile-page')) renderSocialPanel();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observeProfile);
-  else observeProfile();
+  // Profile counters and follow actions are rendered in the main Instagram-style profile header.
+  // The former separate “Сообщество” panel is intentionally not mounted.
 })();
