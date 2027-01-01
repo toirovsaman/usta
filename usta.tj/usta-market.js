@@ -46,6 +46,9 @@
   let currentListing = null;
   let listings = [];
   let listingsLoadedAt = 0;
+  let listingsRefreshInFlight = null;
+  let messageListCache = null;
+  let communityListCache = null;
   let messageTab = 'chats';
   let currentLanguage = 'ru';
   let customCategories = [];
@@ -77,9 +80,37 @@
       'Главная':'Асосӣ','Подать объявление':'Эълон гузоштан','Мои объявления':'Эълонҳои ман','Сообщения':'Паёмҳо','Профиль':'Профил','Добавить историю':'Ҳикоя илова кардан','Ваша история':'Ҳикояи шумо','Избранное':'Дӯстдоштаҳо','Поиск':'Ҷустуҷӯ','Нужен мастер':'Усто лозим','Выйти в топ':'Ба боло баровардан','Админ-панель':'Панели админ','Светлая тема':'Мавзӯи равшан','Тёмная тема':'Мавзӯи торик','Политика конфиденциальности':'Сиёсати махфият','Настройки cookies':'Танзимоти cookies','Войти или зарегистрироваться':'Ворид шудан ё сабти ном','Выйти из аккаунта':'Баромадан','Удалить аккаунт':'Ҳисобро нест кардан','Создать':'Эҷод кардан','Создать сообщество':'Гурӯҳ ё канал эҷод кардан','Поиск сообщений и людей…':'Ҷустуҷӯи паёмҳо ва одамон…','Напишите сообщение…':'Паём нависед…','Отправить':'Фиристодан','Личные переписки':'Чатҳои шахсӣ','Чаты':'Чатҳо','Группы':'Гурӯҳҳо','Каналы':'Каналҳо','Пока нет сообщений':'Ҳоло паём нест','Публикации':'Нашрияҳо','Подписчики':'Обунакунандагон','Подписки':'Обунаҳо','Редактировать профиль':'Таҳрири профил','Сообщение':'Паём','Подписаться':'Обуна шудан','Вы подписаны':'Шумо обуна ҳастед'
     }
   };
+  Object.assign(translations.en,{'Материалы и товары':'Materials & goods','Мастера и услуги':'Professionals & services','Рекомендуемые категории':'Recommended categories','Популярное':'Popular','Все':'All','Название':'Name','Описание':'Description','Доступ':'Access','Открытое — видно всем':'Public — visible to everyone','Закрытое — только участникам':'Private — members only','Новое сообщество':'New group or channel','Группа':'Group','Канал':'Channel','Создать':'Create','Опубликовать':'Publish','Напишите публикацию…':'Write a post…','Добавить фото или видео':'Add photos or video','Можно добавить до 10 фото или видео.':'Add up to 10 photos or videos.','Это имя уже используется.':'This name is already taken.','Использованы запрещённые символы.':'Some characters are not allowed.','Название должно содержать от 3 до 60 символов.':'Name must be 3–60 characters.','Чаты':'Chats','Поиск':'Search','Войти':'Sign in','Избранное':'Saved','Удалить':'Delete','Вступить':'Join','Владелец':'Owner','Пока нет публикаций':'No posts yet','Общение':'Discussion','Лента публикаций':'Post feed','Пространство для общения':'Group chat','Написать комментарий…':'Write a comment…','Отправить':'Send','Поделиться':'Share','Язык':'Language'});
+  Object.assign(translations.uz,{'Материалы и товары':'Materiallar va mahsulotlar','Мастера и услуги':'Ustalar va xizmatlar','Рекомендуемые категории':'Tavsiya etilgan kategoriyalar','Популярное':'Mashhur','Все':'Barchasi','Название':'Nomi','Описание':'Tavsif','Доступ':'Kirish','Открытое — видно всем':'Ochiq — hammaga ko‘rinadi','Закрытое — только участникам':'Yopiq — faqat a’zolar uchun','Новое сообщество':'Yangi guruh yoki kanal','Группа':'Guruh','Канал':'Kanal','Создать':'Yaratish','Опубликовать':'Joylash','Напишите публикацию…':'Post yozing…','Добавить фото или видео':'Rasm yoki video qo‘shish','Можно добавить до 10 фото или видео.':'10 tagacha rasm yoki video qo‘shish mumkin.','Это имя уже используется.':'Bu nom band.','Использованы запрещённые символы.':'Taqiqlangan belgilar ishlatilgan.','Название должно содержать от 3 до 60 символов.':'Nom 3–60 belgidan iborat bo‘lishi kerak.','Чаты':'Chatlar','Поиск':'Qidirish','Войти':'Kirish','Избранное':'Saqlanganlar','Удалить':'O‘chirish','Вступить':'Qo‘shilish','Владелец':'Egasi','Пока нет публикаций':'Hozircha postlar yo‘q','Общение':'Muloqot','Лента публикаций':'Postlar lentasi','Пространство для общения':'Guruh suhbati','Написать комментарий…':'Izoh yozing…','Отправить':'Yuborish','Поделиться':'Ulashish','Язык':'Til'});
+  Object.assign(translations.tg,{'Материалы и товары':'Мавод ва молҳо','Мастера и услуги':'Устоҳо ва хизматрасонӣ','Рекомендуемые категории':'Категорияҳои тавсияшуда','Популярное':'Машҳур','Все':'Ҳама','Название':'Ном','Описание':'Тавсиф','Доступ':'Дастрасӣ','Открытое — видно всем':'Кушода — барои ҳама','Закрытое — только участникам':'Пӯшида — танҳо барои аъзоён','Новое сообщество':'Гурӯҳ ё канали нав','Группа':'Гурӯҳ','Канал':'Канал','Создать':'Эҷод кардан','Опубликовать':'Нашр кардан','Напишите публикацию…':'Матн нависед…','Добавить фото или видео':'Иловаи акс ё видео','Можно добавить до 10 фото или видео.':'То 10 акс ё видео илова кардан мумкин аст.','Это имя уже используется.':'Ин ном аллакай истифода мешавад.','Использованы запрещённые символы.':'Аломатҳои манъшуда истифода шудаанд.','Название должно содержать от 3 до 60 символов.':'Ном бояд аз 3 то 60 аломат бошад.','Чаты':'Чатҳо','Поиск':'Ҷустуҷӯ','Войти':'Ворид шудан','Избранное':'Маҳбубҳо','Удалить':'Нест кардан','Вступить':'Ҳамроҳ шудан','Владелец':'Соҳиб','Пока нет публикаций':'Ҳоло нашрия нест','Общение':'Муошират','Лента публикаций':'Навори нашрияҳо','Пространство для общения':'Чати гурӯҳӣ','Написать комментарий…':'Шарҳ нависед…','Отправить':'Фиристодан','Поделиться':'Мубодила','Язык':'Забон'});
+  Object.assign(translations.en,{
+    'Войдите, чтобы сохранять интересные объявления.':'Sign in to save listings.','Войдите, чтобы переписываться с продавцами и покупателями.':'Sign in to message buyers and sellers.','Не удалось загрузить сообщества.':'Could not load groups and channels.','Создание сообщества':'Create a group or channel','Посмотреть подписку':'View subscription','Позже':'Later','Пока нет групп':'No groups yet','Пока нет каналов':'No channels yet','Присоединитесь, чтобы публиковать и комментировать.':'Join to post and comment.','Публиковать здесь может владелец сообщества.':'Only the channel owner can publish here.','Напишите сообщение…':'Write a message…','Ответить на историю…':'Reply to story…','Комментарии временно недоступны.':'Comments are temporarily unavailable.','Пока нет ответов.':'No replies yet.','Ответы':'Replies','Копировать':'Copy','Автор объявления':'Listing author','Город или район':'City or district','Цена от':'Minimum price','Цена до':'Maximum price','Фильтры':'Filters','Введите свою категорию':'Enter your category','Что предлагаете?':'What are you offering?','Опишите состояние, характеристики и условия (необязательно)':'Describe condition, features and terms (optional)','Цена в сомони':'Price in somoni','Как к вам обращаться':'Your name','Добавьте до 10 фото или видео из галереи телефона. Фото до 8 МБ, видео до 50 МБ.':'Add up to 10 photos or videos from your phone. Photos up to 8 MB, videos up to 50 MB.','Предоставляю услугу':'I provide a service','Опубликовать объявление':'Publish listing','Выберите файлы прямо из галереи телефона. Можно добавить до 10 файлов.':'Choose files from your phone gallery. Up to 10 files.','Создать публикацию':'Create post','Опубликовано: ':'Published: ','Обновлено: ':'Updated: ','Просмотры: ':'Views: ','Скопировать ID':'Copy ID','Пожаловаться':'Report','Написать в USTA':'Message on USTA','Позвонить':'Call','Продлить / открыть публикацию':'Renew / open post','Удалить объявление':'Delete listing','Комментарии':'Comments','Напишите комментарий…':'Write a comment…','Продолжить к оплате':'Continue to payment','Способ оплаты':'Payment method','Отмена':'Cancel','Фото не добавлено':'No photo added','Ставка':'Bid','Продвинуть объявление':'Promote listing','Приём ставок завершён. Текущий рейтинг сохранён.':'Bidding has ended. Current ranking is saved.','Войти и продвинуть объявление':'Sign in to promote this listing','Сначала опубликуйте объявление и дождитесь его активации.':'Publish the listing and wait for activation first.','Сумма в сомони, от 1':'Amount in somoni, min. 1','Поднять в топ':'Move to top','Моё объявление':'My listing','Сумма ставки, сомони':'Bid amount, somoni','Мои объявления':'My listings','Войдите, чтобы управлять своими публикациями.':'Sign in to manage your posts.','Добавьте подпись…':'Add a caption…','Добавить фото профиля':'Add profile photo','Имя':'Name','Сохранить':'Save','Профиль':'Profile','публикации':'posts','подписчики':'followers','подписки':'following','Редактировать профиль':'Edit profile','Ваша история':'Your story','Общая статистика платформы':'Platform overview','Обновить':'Refresh','Посещения за 7 дней':'Visits in 7 days','Популярные разделы':'Popular sections','Последняя активность':'Recent activity','Политика конфиденциальности':'Privacy policy','Настройки cookies':'Cookie settings','Удалить аккаунт':'Delete account','Выйти из аккаунта':'Sign out','Войти или зарегистрироваться':'Sign in or register'
+  });
+  Object.assign(translations.uz,{
+    'Войдите, чтобы сохранять интересные объявления.':'E’lonlarni saqlash uchun tizimga kiring.','Войдите, чтобы переписываться с продавцами и покупателями.':'Xaridorlar va sotuvchilar bilan yozishish uchun kiring.','Не удалось загрузить сообщества.':'Guruh va kanallarni yuklab bo‘lmadi.','Создание сообщества':'Guruh yoki kanal yaratish','Посмотреть подписку':'Obunani ko‘rish','Позже':'Keyinroq','Пока нет групп':'Hozircha guruhlar yo‘q','Пока нет каналов':'Hozircha kanallar yo‘q','Присоединитесь, чтобы публиковать и комментировать.':'Post va izoh yozish uchun qo‘shiling.','Публиковать здесь может владелец сообщества.':'Bu yerda faqat kanal egasi post joylay oladi.','Напишите сообщение…':'Xabar yozing…','Ответить на историю…':'Hikoyaga javob yozing…','Комментарии временно недоступны.':'Izohlar vaqtincha ishlamayapti.','Пока нет ответов.':'Hozircha javoblar yo‘q.','Ответы':'Javoblar','Копировать':'Nusxalash','Автор объявления':'E’lon muallifi','Город или район':'Shahar yoki tuman','Цена от':'Eng kam narx','Цена до':'Eng yuqori narx','Фильтры':'Filtrlar','Введите свою категорию':'Kategoriyani kiriting','Что предлагаете?':'Nima taklif qilasiz?','Опишите состояние, характеристики и условия (необязательно)':'Holati va xususiyatlarini yozing (ixtiyoriy)','Цена в сомони':'Somonida narx','Как к вам обращаться':'Ismingiz','Предоставляю услугу':'Xizmat ko‘rsataman','Опубликовать объявление':'E’lonni joylash','Создать публикацию':'Post yaratish','Скопировать ID':'ID nusxalash','Пожаловаться':'Shikoyat qilish','Позвонить':'Qo‘ng‘iroq qilish','Удалить объявление':'E’lonni o‘chirish','Комментарии':'Izohlar','Продолжить к оплате':'To‘lovga o‘tish','Способ оплаты':'To‘lov usuli','Отмена':'Bekor qilish','Фото не добавлено':'Rasm qo‘shilmagan','Ставка':'Taklif','Продвинуть объявление':'E’lonni ilgari surish','Поднять в топ':'TOP ga ko‘tarish','Моё объявление':'Mening e’lonim','Мои объявления':'E’lonlarim','Добавить фото профиля':'Profil rasmini qo‘shish','Имя':'Ism','Сохранить':'Saqlash','Профиль':'Profil','публикации':'postlar','подписчики':'obunachilar','подписки':'obunalar','Редактировать профиль':'Profilni tahrirlash','Ваша история':'Hikoyangiz','Обновить':'Yangilash','Популярные разделы':'Mashhur bo‘limlar','Последняя активность':'So‘nggi faollik','Политика конфиденциальности':'Maxfiylik siyosati','Настройки cookies':'Cookie sozlamalari','Удалить аккаунт':'Hisobni o‘chirish','Выйти из аккаунта':'Hisobdan chiqish','Войти или зарегистрироваться':'Kirish yoki ro‘yxatdan o‘tish'
+  });
+  Object.assign(translations.tg,{
+    'Войдите, чтобы сохранять интересные объявления.':'Барои нигоҳ доштани эълонҳо ворид шавед.','Войдите, чтобы переписываться с продавцами и покупателями.':'Барои муошират бо харидорон ва фурӯшандагон ворид шавед.','Не удалось загрузить сообщества.':'Гурӯҳҳо ва каналҳо бор нашуданд.','Создание сообщества':'Эҷоди гурӯҳ ё канал','Посмотреть подписку':'Дидани обуна','Позже':'Баъдтар','Пока нет групп':'Ҳоло гурӯҳ нест','Пока нет каналов':'Ҳоло канал нест','Присоединитесь, чтобы публиковать и комментировать.':'Барои нашр ва шарҳ додан ҳамроҳ шавед.','Публиковать здесь может владелец сообщества.':'Танҳо соҳиби канал метавонад нашр кунад.','Напишите сообщение…':'Паём нависед…','Ответить на историю…':'Ба ҳикоя ҷавоб диҳед…','Комментарии временно недоступны.':'Шарҳҳо муваққатан дастрас нестанд.','Пока нет ответов.':'Ҳоло ҷавоб нест.','Ответы':'Ҷавобҳо','Копировать':'Нусхабардорӣ','Автор объявления':'Муаллифи эълон','Город или район':'Шаҳр ё ноҳия','Цена от':'Нархи аз','Цена до':'Нархи то','Фильтры':'Филтрҳо','Введите свою категорию':'Категорияро ворид кунед','Что предлагаете?':'Чӣ пешниҳод мекунед?','Опишите состояние, характеристики и условия (необязательно)':'Ҳолат ва хусусиятҳоро нависед (ихтиёрӣ)','Цена в сомони':'Нарх бо сомонӣ','Как к вам обращаться':'Номи шумо','Предоставляю услугу':'Хизмат пешниҳод мекунам','Опубликовать объявление':'Эълонро нашр кардан','Создать публикацию':'Эҷоди нашрия','Скопировать ID':'Нусхаи ID','Пожаловаться':'Шикоят кардан','Позвонить':'Занг задан','Удалить объявление':'Нест кардани эълон','Комментарии':'Шарҳҳо','Продолжить к оплате':'Гузаштан ба пардохт','Способ оплаты':'Усули пардохт','Отмена':'Бекор кардан','Фото не добавлено':'Акс илова нашудааст','Ставка':'Пешниҳод','Продвинуть объявление':'Пешбурди эълон','Поднять в топ':'Ба боло баровардан','Моё объявление':'Эълони ман','Мои объявления':'Эълонҳои ман','Добавить фото профиля':'Иловаи акси профил','Имя':'Ном','Сохранить':'Нигоҳ доштан','Профиль':'Профил','публикации':'нашрияҳо','подписчики':'обунакунандагон','подписки':'обунаҳо','Редактировать профиль':'Таҳрири профил','Ваша история':'Ҳикояи шумо','Обновить':'Навсозӣ','Популярные разделы':'Қисмҳои машҳур','Последняя активность':'Фаъолияти охирин','Политика конфиденциальности':'Сиёсати махфият','Настройки cookies':'Танзимоти cookies','Удалить аккаунт':'Ҳисобро нест кардан','Выйти из аккаунта':'Баромадан','Войти или зарегистрироваться':'Ворид шудан ё сабти ном'
+  });
+  Object.assign(translations.en,{
+    'Сантехник':'Plumber','Электрик':'Electrician','Сварщик':'Welder','Техника':'Appliances','Строитель':'Builder','Плотник':'Carpenter','Маляр':'Painter','Плиточник':'Tiler','Кровельщик':'Roofer','Мебельщик':'Furniture maker','Автомастер':'Auto mechanic','Кондиционер':'Air conditioning','Телефоны':'Phones','Уборка':'Cleaning','Грузчик':'Mover','Садовник':'Gardener','Швея':'Tailor','Повар':'Cook','Парикмахер':'Hairdresser','Репетитор':'Tutor','Водитель':'Driver','Цемент и смеси':'Cement and mixes','Кирпич и блоки':'Bricks and blocks','Песок и щебень':'Sand and gravel','Металл и арматура':'Metal and rebar','Пиломатериалы':'Lumber','Кровельные материалы':'Roofing materials','Утеплители':'Insulation','Краски и покрытия':'Paints and coatings','Инструменты':'Tools','Оборудование':'Equipment','Электроника':'Electronics','Товары для дома':'Home goods','Одежда':'Clothing','Стройматериалы':'Building materials','Товары и аренда':'Goods and rentals','Продажа':'For sale','Аренда':'Rent','Услуга':'Service','Другое':'Other','Город или район':'City or district','Договорная цена':'Negotiable price'
+  });
+  Object.assign(translations.uz,{
+    'Сантехник':'Santexnik','Электрик':'Elektrik','Сварщик':'Payvandchi','Техника':'Maishiy texnika','Строитель':'Quruvchi','Плотник':'Duradgor','Маляр':'Bo‘yoqchi','Плиточник':'Plitkachi','Кровельщик':'Tom ustasi','Мебельщик':'Mebel ustasi','Автомастер':'Avto usta','Кондиционер':'Konditsioner','Телефоны':'Telefonlar','Уборка':'Tozalash','Грузчик':'Yuk tashuvchi','Садовник':'Bog‘bon','Швея':'Tikuvchi','Повар':'Oshpaz','Парикмахер':'Sartarosh','Репетитор':'Repetitor','Водитель':'Haydovchi','Цемент и смеси':'Sement va qorishmalar','Кирпич и блоки':'G‘isht va bloklar','Песок и щебень':'Qum va shag‘al','Металл и арматура':'Metall va armatura','Пиломатериалы':'Yog‘och materiallar','Кровельные материалы':'Tom yopish materiallari','Утеплители':'Issiqlik izolyatsiyasi','Краски и покрытия':'Bo‘yoqlar va qoplamalar','Инструменты':'Asboblar','Оборудование':'Uskunalar','Электроника':'Elektronika','Товары для дома':'Uy jihozlari','Одежда':'Kiyim','Стройматериалы':'Qurilish materiallari','Товары и аренда':'Mahsulotlar va ijara','Продажа':'Sotuv','Аренда':'Ijara','Услуга':'Xizmat','Другое':'Boshqa','Город или район':'Shahar yoki tuman','Договорная цена':'Kelishiladi'
+  });
+  Object.assign(translations.tg,{
+    'Сантехник':'Сантехник','Электрик':'Барқчӣ','Сварщик':'Кафшергар','Техника':'Техника','Строитель':'Сохтмончӣ','Плотник':'Дуредгар','Маляр':'Рангмол','Плиточник':'Плиткачӣ','Кровельщик':'Бомпӯш','Мебельщик':'Устои мебел','Автомастер':'Устои мошин','Кондиционер':'Кондиционер','Телефоны':'Телефонҳо','Уборка':'Тозакунӣ','Грузчик':'Боркаш','Садовник':'Боғбон','Швея':'Дӯзанда','Повар':'Ошпаз','Парикмахер':'Ороишгар','Репетитор':'Репетитор','Водитель':'Ронанда','Цемент и смеси':'Семент ва омехтаҳо','Кирпич и блоки':'Хишт ва блокҳо','Песок и щебень':'Рег ва шағал','Металл и арматура':'Металл ва арматура','Пиломатериалы':'Маводи чӯб','Кровельные материалы':'Маводи бомпӯшӣ','Утеплители':'Маводи гармнигоҳдор','Краски и покрытия':'Ранг ва рӯйпӯшҳо','Инструменты':'Асбобҳо','Оборудование':'Таҷҳизот','Электроника':'Электроника','Товары для дома':'Молҳои хона','Одежда':'Либос','Стройматериалы':'Маводи сохтмон','Товары и аренда':'Молҳо ва иҷора','Продажа':'Фурӯш','Аренда':'Иҷора','Услуга':'Хизмат','Другое':'Дигар','Город или район':'Шаҳр ё ноҳия','Договорная цена':'Нарх мувофиқа мешавад'
+  });
   function translateValue(value){
     if(typeof value!=='string'||currentLanguage==='ru')return value;
     return (translations[currentLanguage]||{})[value]||value;
+  }
+  window.USTA_TRANSLATE=translateValue;
+  function setTheme(dark){
+    document.documentElement.classList.toggle('usta-dark',!!dark);
+    if(document.body)document.body.classList.toggle('usta-dark',!!dark);
+    document.documentElement.dataset.theme=dark?'dark':'light';
+    try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}
   }
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -115,36 +146,35 @@
 
   async function loadListings(force = false) {
     if(!force && listingsLoadedAt && Date.now()-listingsLoadedAt<15000){updateHeaderStats();return;}
-    databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
-    listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
-    const categoryAuth = window.USTA_AUTH;
-    customCategories = [];
-    if (categoryAuth && categoryAuth.client) {
-      const categoryResult = await categoryAuth.client.from('custom_categories')
-        .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
-      if (!categoryResult.error) customCategories = categoryResult.data || [];
-      if (!customCategoryChannel) {
-        customCategoryChannel = categoryAuth.client.channel('usta-shared-custom-categories')
-          .on('postgres_changes',{event:'*',schema:'public',table:'custom_categories'},async()=>{
-            const refreshed=await categoryAuth.client.from('custom_categories')
-              .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
-            if (!refreshed.error) {
-              customCategories=refreshed.data||[];
-              if (route==='home') renderHome();
-            }
-          }).subscribe();
+    if(listingsRefreshInFlight)return listingsRefreshInFlight;
+    listingsRefreshInFlight=(async()=>{
+      databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
+      listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
+      const categoryAuth = window.USTA_AUTH;
+      customCategories = [];
+      if (categoryAuth && categoryAuth.client) {
+        const categoryResult = await categoryAuth.client.from('custom_categories')
+          .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
+        if (!categoryResult.error) customCategories = categoryResult.data || [];
+        if (!customCategoryChannel) {
+          customCategoryChannel = categoryAuth.client.channel('usta-shared-custom-categories')
+            .on('postgres_changes',{event:'*',schema:'public',table:'custom_categories'},async()=>{
+              const refreshed=await categoryAuth.client.from('custom_categories')
+                .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
+              if (!refreshed.error) {customCategories=refreshed.data||[];if(route==='home')renderHome();}
+            }).subscribe();
+        }
       }
-    }
-    updateHeaderStats();
-    await refreshTopRanks();
-    favoriteIds = new Set();
-    const auth = window.USTA_AUTH;
-    if (auth && auth.session && auth.client) {
-      const { data, error } = await auth.client.from('favorites').select('listing_id').eq('user_id', auth.session.user.id);
-      if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
-      await refreshUnreadCount();
-    }
-    listingsLoadedAt=Date.now();
+      updateHeaderStats();await refreshTopRanks();favoriteIds=new Set();
+      const auth=window.USTA_AUTH;
+      if(auth&&auth.session&&auth.client){
+        const {data,error}=await auth.client.from('favorites').select('listing_id').eq('user_id',auth.session.user.id);
+        if(!error)favoriteIds=new Set((data||[]).map(row=>row.listing_id));
+        await refreshUnreadCount();
+      }
+      listingsLoadedAt=Date.now();
+    })();
+    try{return await listingsRefreshInFlight;}finally{listingsRefreshInFlight=null;}
   }
 
 
@@ -261,8 +291,8 @@
       : await auth.client.from('favorites').insert({ listing_id: item.id, user_id: auth.session.user.id });
     if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
     if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
-    if(button){button.classList.toggle('is-liked',!exists);button.textContent=!exists?'♥ Лайк':'♡ Лайк';button.disabled=false;}
-    if(countNode){const raw=String(countNode.textContent||'');if(raw.includes('…')){const count=await auth.client.rpc('get_listing_like_count',{p_listing_id:item.id});countNode.textContent=Number(count.error?0:(count.data||0))+' лайков';}else{const current=parseInt(raw.replace(/[^0-9]/g,''),10)||0;countNode.textContent=Math.max(0,current+(exists?-1:1))+' лайков';}}
+    if(button){button.classList.toggle('is-liked',!exists);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';button.disabled=false;}
+    if(countNode){const current=parseInt(String(countNode.textContent||'').replace(/[^0-9]/g,''),10)||0;countNode.textContent=String(Math.max(0,current+(exists?-1:1)));}
   }
 
   function renderFavorites() {
@@ -299,12 +329,15 @@
     if(!auth.client||!recipientId||recipientId===auth.session.user.id)return;
     const {data,error}=await auth.client.rpc('get_or_create_direct_conversation',{p_recipient_id:recipientId});
     if(error){toast(error.message||'Не удалось начать переписку.');return;}
-    currentConversationId=data;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
+    currentConversationId=data;messageListCache=null;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
   }
 
   function showCommunityCreationMenu(){
-    const {card,overlay}=profileModal('Создать сообщество');
-    card.append(el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Пространство для общения',onclick:()=>{overlay.remove();showSocialCreationOffer('group');}}),el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Лента публикаций',onclick:()=>{overlay.remove();showSocialCreationOffer('channel');}}));
+    const {card,overlay}=profileModal('Создать');
+    card.append(
+      el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Группа',onclick:()=>{overlay.remove();showSocialCreationOffer('group');}}),
+      el('button',{type:'button',className:'usta-profile-menu-action',textContent:'Канал',onclick:()=>{overlay.remove();showSocialCreationOffer('channel');}})
+    );
   }
 
   function openCommunityCreator(kind) {
@@ -312,35 +345,61 @@
     if(!auth||!auth.session){auth&&auth.showAuthModal();return;}
     const overlay=el('div',{className:'usta-modal-backdrop'});
     const card=el('form',{className:'usta-community-modal'});
-    const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:'Например: Мастера Худжанда или Новости USTA'});
-    const description=el('textarea',{rows:3,maxLength:500,placeholder:'Кратко расскажите о сообществе'});
+    const name=el('input',{type:'text',maxLength:60,minLength:3,required:true,placeholder:'Название',autocomplete:'off'});
+    const description=el('textarea',{rows:2,maxLength:500,placeholder:'Описание (необязательно)'});
+    const handle=el('input',{type:'text',maxLength:32,placeholder:'@username',autocomplete:'off',spellcheck:false});
     const visibility=el('select');
     visibility.append(el('option',{value:'public',textContent:'Открытое — видно всем'}),el('option',{value:'private',textContent:'Закрытое — только участникам'}));
     const error=el('p',{className:'usta-error','aria-live':'polite'});
     const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Создать'});
+    let nameCheckTimer=null,checkToken=0,nameAvailable=false;
+    const validName=value=>/^[\p{L}\p{N}][\p{L}\p{N} .-]{1,58}[\p{L}\p{N}]$/u.test(value);
+    const checkName=async()=>{
+      const value=name.value.trim(),token=++checkToken;
+      if(value.length<3){nameAvailable=false;error.textContent='Название должно содержать от 3 до 60 символов.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      if(!validName(value)){nameAvailable=false;error.textContent='Использованы запрещённые символы.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      const {data,error:queryError}=await auth.client.from('communities').select('id').ilike('name',value).limit(1);
+      if(token!==checkToken)return false;
+      if(queryError){nameAvailable=false;error.textContent='Не удалось проверить название. Повторите попытку.';error.classList.add('is-invalid');submit.disabled=true;return false;}
+      nameAvailable=!(data&&data.length);
+      error.textContent=nameAvailable?'':'Это имя уже используется.';
+      error.classList.toggle('is-invalid',!nameAvailable);submit.disabled=!nameAvailable;
+      return nameAvailable;
+    };
+    name.addEventListener('input',()=>{
+      clearTimeout(nameCheckTimer);
+      const value=name.value.trim();
+      if(value.length>=3&&!validName(value)){nameAvailable=false;error.textContent='Использованы запрещённые символы.';error.classList.add('is-invalid');submit.disabled=true;return;}
+      nameAvailable=false;submit.disabled=true;error.textContent='';error.classList.remove('is-invalid');
+      nameCheckTimer=setTimeout(checkName,300);
+    });
+    handle.addEventListener('input',()=>{handle.value=handle.value.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,32);});
     card.append(
       el('button',{type:'button',className:'usta-offer-close',textContent:'×','aria-label':'Закрыть',onclick:()=>overlay.remove()}),
       el('div',{className:'usta-community-symbol',textContent:kind==='group'?'👥':'📢'}),
-      el('h2',{textContent:'Новое сообщество'}),
-      el('p',{className:'usta-muted',textContent:auth.isAdmin?'Для администратора USTA создание доступно без подписки.':'Создайте пространство для общения и публикаций.'}),
+      el('h2',{textContent:kind==='group'?'Новая группа':'Новый канал'}),
       el('label',{textContent:'Название'}),name,
       el('label',{textContent:'Описание'}),description,
+      el('label',{textContent:'Имя пользователя'}),handle,
       el('label',{textContent:'Доступ'}),visibility,
       error,submit
     );
+    submit.disabled=true;
     card.onsubmit=async event=>{
       event.preventDefault();submit.disabled=true;error.textContent='';
-      const handle=el('input',{type:'text',maxLength:32,placeholder:'@username (необязательно)'});
-      card.insertBefore(handle,error);
-      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim().replace(/^@/, '')||null});
+      if(!await checkName())return;
+      const username=handle.value.trim();
+      if(username&&!/^[a-z0-9_]{3,32}$/.test(username)){error.textContent='@username: только латинские буквы, цифры и _. Минимум 3 символа.';error.classList.add('is-invalid');submit.disabled=false;return;}
+      const result=await auth.client.rpc('create_community',{p_name:name.value.trim(),p_description:description.value.trim(),p_kind:kind,p_visibility:visibility.value,p_username:handle.value.trim()||null});
       submit.disabled=false;
       if(result.error){
-        error.textContent=result.error.message||'Не удалось создать сообщество.';
-        if(/подписк/i.test(error.textContent)&&!auth.isAdmin) showSocialCreationOffer(kind);
+        const message=result.error.message||'Не удалось создать.';
+        error.textContent=/duplicate|unique|уже занят|имя уже/i.test(message)?'Это имя уже используется.':/символ|invalid.*name/i.test(message)?'Использованы запрещённые символы.':message;
+        error.classList.add('is-invalid');
+        if(/подписк/i.test(message)&&!auth.isAdmin)showSocialCreationOffer(kind);
         return;
       }
-      overlay.remove();toast('Сообщество создано.');
-      openCommunity(result.data);
+      overlay.remove();communityListCache=null;toast(kind==='group'?'Группа создана.':'Канал создан.');openCommunity(result.data);
     };
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
     document.body.append(overlay);name.focus();
@@ -358,7 +417,7 @@
       el('button',{type:'button',className:'usta-offer-close',textContent:'×',onclick:()=>overlay.remove(),'aria-label':'Закрыть'}),
       el('div',{className:'usta-offer-icon',textContent:kind==='group'?'👥':'📢'}),
       el('h2',{textContent:'Создание сообщества'}),
-      el('p',{textContent:'Создание пространств доступно с активной подпиской USTA. Администратор может создавать их без подписки.'}),
+      el('p',{textContent:'Создание пространств доступно с активной подпиской USTA.'}),
       el('strong',{textContent:'100 сомони · 3 месяца'}),
       el('button',{type:'button',className:'usta-primary-button',textContent:'Посмотреть подписку',onclick:()=>{overlay.remove();openPayment('subscription');}}),
       el('button',{type:'button',className:'usta-link',textContent:'Позже',onclick:()=>overlay.remove()})
@@ -368,10 +427,18 @@
 
   async function renderCommunities(client,userId,kind=null) {
     const section=el('section',{className:'usta-community-section usta-telegram-list'});
-    const {data:communities,error}=await client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60);
-
-    if(error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
-    const {data:members}=await client.from('community_members').select('community_id').eq('user_id',userId);
+    let communities,members;
+    if(communityListCache&&communityListCache.userId===userId&&Date.now()-communityListCache.at<15000){
+      communities=communityListCache.communities;members=communityListCache.members;
+    }else{
+      const [communityResult,memberResult]=await Promise.all([
+        client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60),
+        client.from('community_members').select('community_id').eq('user_id',userId)
+      ]);
+      if(communityResult.error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
+      communities=communityResult.data||[];members=memberResult.data||[];
+      communityListCache={userId,communities,members,at:Date.now()};
+    }
     const joined=new Set((members||[]).map(row=>row.community_id));
     const list=el('div',{className:'usta-community-list'});
     (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
@@ -393,7 +460,7 @@
           event.stopPropagation();const button=event.currentTarget;button.disabled=true;
           const result=await client.rpc('join_community',{p_community_id:item.id});
           if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
-          toast('Вы вступили в сообщество.');await renderMessages();
+          communityListCache=null;toast('Вы вступили в сообщество.');await renderMessages();
         }}));
       }
       tile.append(controls);
@@ -464,30 +531,34 @@
     const reacted=new Set((ownReactions.data||[]).map(row=>row.post_id));
     const countMap=new Map((statsResult.data||[]).map(stat=>[stat.post_id,Number(stat.reaction_count||0)]));
     const back=el('button',{type:'button',className:'usta-secondary-button',textContent:'← Сообщения',onclick:()=>{route='messages';currentCommunityId=null;render();}});
-    const heading=el('div',{className:'usta-community-feed-heading'},
+    const heading=el('header',{className:'usta-community-feed-heading usta-telegram-community-header'},
       el('div',{className:'usta-community-avatar',textContent:community.kind==='group'?'👥':'📢'}),
-      el('div',{className:'usta-community-copy'},
-        el('h1',{textContent:community.name}),
-        el('p',{textContent:'@'+(community.username||'usta')+' · Сообщество USTA'}),
-        ...(community.description?[el('small',{textContent:community.description})]:[])),
+      el('div',{className:'usta-community-copy'},el('h1',{textContent:community.name}),el('p',{textContent:'@'+(community.username||'usta')})),
       ...(isOwner?[el('span',{className:'usta-community-owner',textContent:'Владелец'})]:[])
     );
     const feed=el('section',{className:'usta-community-feed'});
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
-      const composer=el('form',{className:'usta-post-composer'});
-      const input=el('textarea',{rows:3,maxLength:5000,required:true,placeholder:'Напишите публикацию…'});
-      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,className:'usta-community-photo-picker'});
-      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 5 фотографий.'});
-      photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 5 фото выбрано';};
+      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'});
+      const input=el('textarea',{rows:2,maxLength:5000,placeholder:'Напишите публикацию…'});
+      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',multiple:true,className:'usta-community-photo-picker'});
+      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 10 фото или видео.'});
+      photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 10 выбрано';};
+      const addMedia=el('button',{type:'button',className:'usta-add-media-button',textContent:'＋',title:'Добавить фото или видео','aria-label':'Добавить фото или видео',onclick:()=>photoPicker.click()});
       const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:'Опубликовать'});
-      composer.append(el('label',{textContent:'Новая публикация'}),input,el('label',{textContent:'Фото'}),photoPicker,photoHint,submit);
+      composer.append(input,el('div',{className:'usta-composer-actions'},addMedia,photoHint,submit),photoPicker);
       composer.onsubmit=async event=>{
-        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body)return;
-        if(files.length>5){toast('Можно добавить не больше 5 фотографий.');return;}
-        if(files.some(file=>!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8*1024*1024)){toast('Фото должны быть JPG, PNG или WebP до 8 МБ.');return;}
+        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body&&!files.length)return;
+        if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
+        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:12)*1024*1024)){toast('Фото до 12 МБ, видео до 100 МБ. Поддерживаются JPG, PNG, WebP, MP4, WebM и MOV.');return;}
         submit.disabled=true;const paths=[];
-        for(const file of files){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить фото.');return;}paths.push(path);}
-        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body,media_paths:paths});
+        for(const file of files){
+          const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
+          const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
+          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
+          paths.push(path);
+        }
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths});
         submit.disabled=false;
         if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
         toast('Публикация добавлена.');await renderCommunity(communityId);
@@ -518,7 +589,23 @@
       }
       const body=el('p',{className:'usta-post-body',textContent:post.body});
       const media=el('div',{className:'usta-community-post-media'});
-      (post.media_paths||[]).forEach(path=>{const url=mediaUrlMap.get(path);if(url)media.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy'}));});
+      const mediaTrack=el('div',{className:'usta-community-post-track'});
+      (post.media_paths||[]).forEach((path,index)=>{
+        const url=mediaUrlMap.get(path);if(!url)return;
+        const frame=el('div',{className:'usta-community-media-frame'+(isVideoMedia(path)?' is-video':'')});
+        if(isVideoMedia(path)){
+          const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
+          video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
+          observeInstagramVideo(video);frame.append(video);
+        }else frame.append(el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'}));
+        mediaTrack.append(frame);
+      });
+      const mediaDots=el('div',{className:'usta-community-media-dots'});
+      if(mediaTrack.children.length>1){
+        for(let n=0;n<mediaTrack.children.length;n++)mediaDots.append(el('span',{className:n===0?'active':''}));
+        mediaTrack.addEventListener('scroll',()=>{const active=Math.round(mediaTrack.scrollLeft/Math.max(1,mediaTrack.clientWidth));[...mediaDots.children].forEach((dot,n)=>dot.classList.toggle('active',n===active));},{passive:true});
+      }
+      media.append(mediaTrack,...(mediaDots.childNodes.length?[mediaDots]:[]));
       const actions=el('div',{className:'usta-post-actions'});
       const like=el('button',{type:'button',className:'usta-post-like'+(reacted.has(post.id)?' is-liked':''),textContent:(reacted.has(post.id)?'♥ ':'♡ ')+(countMap.get(post.id)||0),disabled:!userId, title:userId?'Лайк':'Войдите, чтобы поставить реакцию',onclick:async()=>{
         like.disabled=true;
@@ -530,7 +617,7 @@
         like.textContent='♥ '+(countMap.get(post.id)||0);like.disabled=false;
       }});
       actions.append(like,el('span',{className:'usta-post-comment-count',textContent:community.allow_comments?'💬 '+Number((statsMap.get(post.id)||{}).comment_count||0):''}));
-      postCard.append(meta,body,...(media.childNodes.length?[media]:[]),actions);
+      postCard.append(meta,...(post.body?[body]:[]),...(mediaTrack.children.length?[media]:[]),actions);
       if(community.allow_comments){
         const postComments=comments.filter(comment=>comment.post_id===post.id);
         const commentList=el('div',{className:'usta-post-comments'});
@@ -592,22 +679,28 @@
     if (!conversationId) {
       if (messageChannel) { client.removeChannel(messageChannel); messageChannel = null; }
       app().replaceChildren(renderLoadingSkeleton('messages',7));
-      const { data, error } = await client.from('conversations')
-        .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
-        .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId)
-        .order('updated_at',{ascending:false});
-      if (error) { app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message)); return; }
-      const rows = data || [];
-      const ids=rows.map(row=>row.id);
-      const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
-      const [unreadResult,peopleResult,lastResult]=await Promise.all([
-        client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
-        counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
-        ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
-      ]);
-      const unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
-      const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
-      const lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+      let rows,unreadCounts,people,lastMessages;
+      if(messageListCache&&messageListCache.userId===userId&&Date.now()-messageListCache.at<15000){
+        rows=messageListCache.rows;unreadCounts={...messageListCache.unreadCounts};
+        people=new Map(messageListCache.people);lastMessages=new Map(messageListCache.lastMessages);
+      }else{
+        const {data,error}=await client.from('conversations')
+          .select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
+          .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false});
+        if(error){app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message));return;}
+        rows=data||[];
+        const ids=rows.map(row=>row.id);
+        const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+        const [unreadResult,peopleResult,lastResult]=await Promise.all([
+          client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
+          counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
+          ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
+        ]);
+        unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
+        people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
+        lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+        messageListCache={userId,rows,unreadCounts:{...unreadCounts},people:[...people.entries()],lastMessages:[...lastMessages.entries()],at:Date.now()};
+      }
       const list=el('section',{className:'usta-conversation-list'});
       const searchBox=el('input',{type:'search',className:'usta-message-search',placeholder:'Поиск сообщений и людей…'});
       rows.forEach(conversation=>{
@@ -678,7 +771,7 @@
       const { data:sent,error:sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body}).select('id,sender_id,body,created_at').single();
       send.disabled = false;
       if (sendError) { toast(sendError.message || 'Не удалось отправить сообщение.'); return; }
-      input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
+      messageListCache=null;input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
     };
     composer.append(input,send);
     const chatHeader=el('header',{className:'usta-message-heading'},
@@ -690,6 +783,7 @@
     thread.scrollTop = thread.scrollHeight;
     messageChannel = client.channel('usta-chat-' + conversationId)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+        messageListCache=null;
         if(route==='messages' && currentConversationId===conversationId && payload.new && payload.new.sender_id!==userId) renderMessages(conversationId);
       }).subscribe();
   }
@@ -733,6 +827,17 @@
   }
 
   function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
+  function observeInstagramVideo(video){
+    video.muted=true;video.loop=true;video.playsInline=true;
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.45)video.play().catch(()=>{});
+        else video.pause();
+      }),{threshold:[0,0.45,0.75]});
+      observer.observe(video);
+      video.addEventListener('emptied',()=>observer.disconnect(),{once:true});
+    }else video.play().catch(()=>{});
+  }
   function storyWasViewed(id) { try { return (JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]')).includes(id); } catch (_) { return false; } }
   function markStoryViewed(id) { try { const ids=JSON.parse(localStorage.getItem('usta_viewed_stories')||'[]');if(!ids.includes(id)){ids.push(id);localStorage.setItem('usta_viewed_stories',JSON.stringify(ids.slice(-500)));} } catch (_) {} }
 
@@ -850,10 +955,11 @@
       const dots = el('div', { className:'usta-card-gallery-dots', 'aria-hidden':'true' });
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
-        const frame=el('div',{className:'usta-card-gallery-frame'});
+        const frame=el('div',{className:'usta-card-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
         const mediaPlaceholder=el('span',{className:'usta-media-placeholder','aria-hidden':'true'});
         if(isVideoMedia(url)){
-          const video=el('video',{src:url,controls:true,autoplay:true,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()});
+          const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
+          observeInstagramVideo(video);
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
           frame.append(mediaPlaceholder,video);
@@ -905,11 +1011,13 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
-    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),textContent:favoriteIds.has(item.id)?'♥ Лайк':'♡ Лайк','aria-label':'Лайк'});
+    const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Лайк',title:'Лайк'});
+    like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
-    const likeCount=el('span',{className:'usta-post-like-count',textContent:'…'});
-    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{if(likeCount.textContent.includes('…'))likeCount.textContent=Number(result.error?0:(result.data||0))+' лайков';}).catch(()=>{if(likeCount.textContent.includes('…'))likeCount.textContent='0 лайков';});
-    const share=el('button',{type:'button',className:'usta-post-share',textContent:'↗ Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    const likeCount=el('span',{className:'usta-post-like-count',textContent:'0'});
+    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=String(Number(result.error?0:(result.data||0)));}).catch(()=>{likeCount.textContent='0';});
+    const share=el('button',{type:'button',className:'usta-post-share','aria-label':'Поделиться','title':'Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
+    share.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 9.2 14.8M22 2l-8.1 20-4.7-7.2L2 10.1 22 2z"/></svg>';
     engagement.append(like,likeCount,share);card.append(engagement);
     const authorLine=el('button',{type:'button',className:'usta-post-author',onclick:()=>openUserProfile(item.user_id),'aria-label':'Открыть профиль автора'});
     const authorAvatar=el('span',{className:'usta-post-author-avatar'});
@@ -1080,7 +1188,7 @@
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск',value:search,autocomplete:'off','aria-label':'Поиск публикаций',style:'color:#171717!important;caret-color:#171717!important;'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
     const paint=()=>{
       search=input.value.trim();
@@ -2036,7 +2144,14 @@
     if(route!=='community'&&communityFeedChannel&&window.USTA_AUTH&&window.USTA_AUTH.client){
       window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
-    await loadListings();
+    const routeAtRender=route;
+    if(!listingsLoadedAt)await loadListings();
+    else if(Date.now()-listingsLoadedAt>=15000){
+      loadListings().then(()=>{
+        if(route!==routeAtRender)return;
+        if(route==='home')renderHome();else if(route==='search')renderSearch();else if(route==='mine')renderMine();else if(route==='favorites')renderFavorites();
+      }).catch(()=>{});
+    }
     if(!sharedListingHandled){
       sharedListingHandled=true;
       const sharedId=new URLSearchParams(location.search).get('listing');
@@ -2156,14 +2271,10 @@
       return;
     }
     const themeChoice=event.target.closest('[data-theme-choice]');
-    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
-    if (event.target.closest('[data-toggle-theme]')) {
-      const dark = document.documentElement.classList.toggle('usta-dark');document.documentElement.dataset.theme=dark?'dark':'light';
-      try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
-      return;
-    }
+    if(themeChoice){setTheme(themeChoice.dataset.themeChoice==='dark');return;}
+    if (event.target.closest('[data-toggle-theme]')) {setTheme(!document.documentElement.classList.contains('usta-dark'));return;}
     const languageChoice=event.target.closest('[data-language-choice]');
-    if(languageChoice){currentLanguage=languageChoice.dataset.languageChoice;try{localStorage.setItem('usta-language',currentLanguage);}catch(_){}closeDrawer();openDrawer();render();return;}
+    if(languageChoice){currentLanguage=languageChoice.dataset.languageChoice;document.documentElement.lang=currentLanguage==='tg'?'tg':currentLanguage;try{localStorage.setItem('usta-language',currentLanguage);}catch(_){}closeDrawer();openDrawer();render();return;}
     const routeButton = event.target.closest('[data-route]');
     if (routeButton) {
       route = routeButton.dataset.route;
@@ -2184,8 +2295,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     restoreNavigationState();
     try {
-      if (localStorage.getItem('usta-theme') === 'dark') {document.documentElement.classList.add('usta-dark');document.documentElement.dataset.theme='dark';}
-      currentLanguage=localStorage.getItem('usta-language')||'ru';
+      setTheme(localStorage.getItem('usta-theme') === 'dark');
+      currentLanguage=localStorage.getItem('usta-language')||'ru';document.documentElement.lang=currentLanguage==='tg'?'tg':currentLanguage;
     } catch (_) {}
     render();
   });

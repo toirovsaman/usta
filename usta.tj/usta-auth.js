@@ -10,7 +10,9 @@
 
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
-    Object.assign(node, props);
+    const translated={...props};
+    ['textContent','placeholder','title','aria-label'].forEach(key=>{if(key in translated&&window.USTA_TRANSLATE)translated[key]=window.USTA_TRANSLATE(translated[key]);});
+    Object.assign(node, translated);
     for (const child of children) {
       if (child !== undefined && child !== null) node.append(child);
     }
