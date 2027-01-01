@@ -1004,3 +1004,7 @@ html.usta-dark .usta-profile-stats strong,html.usta-dark .usta-profile-name stro
 html.usta-dark .usta-profile-handle,html.usta-dark .usta-profile-bio,html.usta-dark .usta-profile-stats span{color:#aab8c8}
 html.usta-dark .usta-admin-metric{background:#1d3048}
 html.usta-dark .usta-profile-tabs,html.usta-dark .usta-profile-subscription{border-color:#304258;color:#d7e1ed}
+
+.usta-post-author-link{padding:0;border:0;background:transparent;color:#233e5d;font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer}
+.usta-follow-button{min-height:34px;padding:0 18px;font-size:12px}
+html.usta-dark .usta-post-author-link{color:#e5edf7}
