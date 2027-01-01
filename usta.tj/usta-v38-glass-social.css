@@ -1129,3 +1129,18 @@ html.usta-dark .usta-bottom-nav>.usta-bottom-create svg{stroke:#fff!important}
   .usta-profile-avatar{transform:translateX(-6px)!important}
   .usta-profile-edit-button{width:80%!important;margin-left:10%!important;margin-bottom:5px!important}
 }
+
+
+/* v55 — compact listing actions and clear expiry metadata */
+.usta-detail-inline-actions{display:inline-block!important;vertical-align:middle!important;white-space:nowrap!important}
+.usta-detail-inline-actions>*{display:inline-flex!important;vertical-align:middle!important;margin:0 6px 0 0!important}
+.usta-icon-only-action{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:12px!important}
+.usta-icon-only-action>span:not(.usta-contact-icon){display:none!important}
+.usta-icon-only-action svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.usta-owner-action.is-resume,.usta-listing-status-toggle.is-resume{color:#b28a00!important;border-color:rgba(220,180,35,.42)!important;background:rgba(245,212,75,.18)!important}
+html.usta-dark .usta-owner-action.is-resume,html.usta-dark .usta-listing-status-toggle.is-resume{color:#ffdf55!important;border-color:rgba(245,212,75,.42)!important;background:rgba(245,212,75,.14)!important}
+.usta-listing-metadata{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:0!important;border-top:1px solid rgba(125,135,150,.20)!important;border-bottom:1px solid rgba(125,135,150,.20)!important;padding:9px 0!important;margin:10px 0 14px!important}
+.usta-listing-metadata>span{display:inline-block!important;padding:4px 10px!important;border-right:1px solid rgba(125,135,150,.22)!important}
+.usta-listing-metadata>span:last-child{border-right:0!important}
+.usta-listing-metadata .usta-listing-expiry{font-weight:700!important;color:#a98500!important}
+html.usta-dark .usta-listing-metadata .usta-listing-expiry{color:#ffdf55!important}
