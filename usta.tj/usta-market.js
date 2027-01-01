@@ -45,6 +45,9 @@
   let maxPriceFilter = '';
   let currentListing = null;
   let listings = [];
+  let listingsLoadedAt = 0;
+  let messageTab = 'chats';
+  let currentLanguage = 'ru';
   let customCategories = [];
   let databaseReady = false;
   let subscriptions = null;
@@ -62,9 +65,27 @@
   const listingAuthorCache = new Map();
 
   const app = () => document.getElementById('app');
+  const languageLabels = {ru:'Русский',en:'English',uz:'O‘zbekcha',tg:'Тоҷикӣ'};
+  const translations = {
+    en:{
+      'Главная':'Home','Подать объявление':'Post an ad','Мои объявления':'My listings','Сообщения':'Messages','Профиль':'Profile','Добавить историю':'Add story','Ваша история':'Your story','Избранное':'Favorites','Поиск':'Search','Нужен мастер':'Find a professional','Выйти в топ':'Promote listing','Админ-панель':'Admin dashboard','Светлая тема':'Light theme','Тёмная тема':'Dark theme','Политика конфиденциальности':'Privacy policy','Настройки cookies':'Cookie settings','Войти или зарегистрироваться':'Sign in or register','Выйти из аккаунта':'Sign out','Удалить аккаунт':'Delete account','Создать':'Create','Создать сообщество':'Create space','Поиск сообщений и людей…':'Search messages and people…','Напишите сообщение…':'Write a message…','Отправить':'Send','Личные переписки':'Private chats','Чаты':'Chats','Группы':'Groups','Каналы':'Channels','Пока нет сообщений':'No messages yet','Когда вам напишут или вы начнёте переписку, она появится здесь.':'New conversations will appear here.','Публикации':'Posts','Подписчики':'Followers','Подписки':'Following','Редактировать профиль':'Edit profile','Сообщение':'Message','Подписаться':'Follow','Вы подписаны':'Following'
+    },
+    uz:{
+      'Главная':'Bosh sahifa','Подать объявление':'E’lon joylash','Мои объявления':'E’lonlarim','Сообщения':'Xabarlar','Профиль':'Profil','Добавить историю':'Hikoya qo‘shish','Ваша история':'Hikoyangiz','Избранное':'Sevimlilar','Поиск':'Qidirish','Нужен мастер':'Usta kerak','Выйти в топ':'TOP ga chiqarish','Админ-панель':'Admin panel','Светлая тема':'Yorug‘ mavzu','Тёмная тема':'Qorong‘i mavzu','Политика конфиденциальности':'Maxfiylik siyosati','Настройки cookies':'Cookie sozlamalari','Войти или зарегистрироваться':'Kirish yoki ro‘yxatdan o‘tish','Выйти из аккаунта':'Hisobdan chiqish','Удалить аккаунт':'Hisobni o‘chirish','Создать':'Yaratish','Создать сообщество':'Guruh yoki kanal yaratish','Поиск сообщений и людей…':'Xabarlar va odamlarni qidirish…','Напишите сообщение…':'Xabar yozing…','Отправить':'Yuborish','Личные переписки':'Shaxsiy chatlar','Чаты':'Chatlar','Группы':'Guruhlar','Каналы':'Kanallar','Пока нет сообщений':'Hozircha xabarlar yo‘q','Публикации':'E’lonlar','Подписчики':'Obunachilar','Подписки':'Obunalar','Редактировать профиль':'Profilni tahrirlash','Сообщение':'Xabar','Подписаться':'Obuna bo‘lish','Вы подписаны':'Obuna bo‘lgansiz'
+    },
+    tg:{
+      'Главная':'Асосӣ','Подать объявление':'Эълон гузоштан','Мои объявления':'Эълонҳои ман','Сообщения':'Паёмҳо','Профиль':'Профил','Добавить историю':'Ҳикоя илова кардан','Ваша история':'Ҳикояи шумо','Избранное':'Дӯстдоштаҳо','Поиск':'Ҷустуҷӯ','Нужен мастер':'Усто лозим','Выйти в топ':'Ба боло баровардан','Админ-панель':'Панели админ','Светлая тема':'Мавзӯи равшан','Тёмная тема':'Мавзӯи торик','Политика конфиденциальности':'Сиёсати махфият','Настройки cookies':'Танзимоти cookies','Войти или зарегистрироваться':'Ворид шудан ё сабти ном','Выйти из аккаунта':'Баромадан','Удалить аккаунт':'Ҳисобро нест кардан','Создать':'Эҷод кардан','Создать сообщество':'Гурӯҳ ё канал эҷод кардан','Поиск сообщений и людей…':'Ҷустуҷӯи паёмҳо ва одамон…','Напишите сообщение…':'Паём нависед…','Отправить':'Фиристодан','Личные переписки':'Чатҳои шахсӣ','Чаты':'Чатҳо','Группы':'Гурӯҳҳо','Каналы':'Каналҳо','Пока нет сообщений':'Ҳоло паём нест','Публикации':'Нашрияҳо','Подписчики':'Обунакунандагон','Подписки':'Обунаҳо','Редактировать профиль':'Таҳрири профил','Сообщение':'Паём','Подписаться':'Обуна шудан','Вы подписаны':'Шумо обуна ҳастед'
+    }
+  };
+  function translateValue(value){
+    if(typeof value!=='string'||currentLanguage==='ru')return value;
+    return (translations[currentLanguage]||{})[value]||value;
+  }
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
-    Object.assign(node, props);
+    const translated={...props};
+    ['textContent','placeholder','title','aria-label'].forEach(key=>{if(key in translated)translated[key]=translateValue(translated[key]);});
+    Object.assign(node, translated);
     for (const child of children) {
       if (child !== undefined && child !== null) node.append(child);
     }
@@ -92,7 +113,8 @@
     toast.timer = setTimeout(() => node.classList.remove('show'), 3200);
   }
 
-  async function loadListings() {
+  async function loadListings(force = false) {
+    if(!force && listingsLoadedAt && Date.now()-listingsLoadedAt<15000){updateHeaderStats();return;}
     databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
     listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
     const categoryAuth = window.USTA_AUTH;
@@ -122,6 +144,7 @@
       if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
       await refreshUnreadCount();
     }
+    listingsLoadedAt=Date.now();
   }
 
 
@@ -343,17 +366,18 @@
     overlay.append(card);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});document.body.append(overlay);
   }
 
-  async function renderCommunities(client,userId) {
-    const section=el('section',{className:'usta-community-section'});
-    section.append(el('div',{className:'usta-community-heading'},el('h2',{textContent:'Сообщества'}),el('span',{textContent:'Пространства для общения и публикаций'})));
-    const {data:communities,error}=await client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(30);
+  async function renderCommunities(client,userId,kind=null) {
+    const section=el('section',{className:'usta-community-section usta-telegram-list'});
+    const {data:communities,error}=await client.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(60);
+
     if(error){section.append(el('p',{className:'usta-muted',textContent:'Не удалось загрузить сообщества.'}));return section;}
     const {data:members}=await client.from('community_members').select('community_id').eq('user_id',userId);
     const joined=new Set((members||[]).map(row=>row.community_id));
     const list=el('div',{className:'usta-community-list'});
-    (communities||[]).forEach(item=>{
+    (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
       const own=item.owner_id===userId, isJoined=joined.has(item.id);
-      const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}},
+      const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}});tile.dataset.search=(item.name+' '+(item.username||'')+' '+(item.description||'')).toLowerCase();
+      tile.append(
         el('span',{className:'usta-community-avatar',textContent:item.kind==='group'?'👥':'📢'}),
         el('div',{className:'usta-community-copy'},
           el('strong',{textContent:item.name}),
@@ -375,7 +399,7 @@
       tile.append(controls);
       list.append(tile);
     });
-    if(!(communities||[]).length) list.append(emptyState('Пока нет сообществ','Создайте первое пространство для общения.'));
+    if(!(communities||[]).some(item=>!kind||item.kind===kind)) list.append(emptyState(kind==='group'?'Пока нет групп':kind==='channel'?'Пока нет каналов':'Пока нет сообществ','Создайте первое пространство для общения.'));
     section.append(list);return section;
   }
 
@@ -597,18 +621,21 @@
         card.append(avatar,copy,...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),el('time',{className:'usta-conversation-time',textContent:last?new Date(last.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'short'}):''}));
         list.append(card);
       });
-      searchBox.addEventListener('input',()=>{const q=searchBox.value.trim().toLowerCase();list.querySelectorAll('.usta-conversation-card').forEach(card=>{card.hidden=!!q&&!card.dataset.search.includes(q);});});
+      const fuzzyMatch=(query,target)=>{if(!query)return true;const q=query.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');const t=target.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');if(!q)return true;if(t.includes(q))return true;let qi=0;for(const ch of t){if(ch===q[qi])qi++;if(qi===q.length)return true;}if(q.length<4)return false;let best=0;for(let i=0;i<=t.length-q.length+1;i++){let d=0;for(let k=0;k<q.length&&i+k<t.length;k++)if(q[k]===t[i+k])d++;best=Math.max(best,d);}return best/Math.max(1,q.length)>=0.72;};
+      searchBox.addEventListener('input',()=>{const q=searchBox.value.trim();messenger.querySelectorAll('.usta-conversation-card,.usta-community-card').forEach(card=>{card.hidden=!!q&&!fuzzyMatch(q,card.dataset.search||card.textContent||'');});});
       const actions = el('div',{className:'usta-message-actions'},
         el('button',{type:'button',className:'usta-social-create-button',title:'Создать сообщество','aria-label':'Создать сообщество',onclick:showCommunityCreationMenu},el('span',{className:'usta-social-create-icon',textContent:'＋'}),el('span',{textContent:'Создать'}))
       );
-      const communities=await renderCommunities(client,userId);
+      const activeKind=messageTab==='groups'?'group':messageTab==='channels'?'channel':null;
+      const communities=messageTab==='chats'?null:await renderCommunities(client,userId,activeKind);
+      const tabs=el('nav',{className:'usta-message-tabs','aria-label':'Тип переписки'},...['chats','groups','channels'].map(tab=>el('button',{type:'button',className:'usta-message-tab'+(messageTab===tab?' active':''),textContent:tab==='chats'?'Чаты':tab==='groups'?'Группы':'Каналы',onclick:()=>{messageTab=tab;renderMessages(null);}})));
       const messenger=el('section',{className:'usta-messenger-shell'},
         el('header',{className:'usta-message-topbar'},
-          el('div',{className:'usta-messenger-title'},el('h1',{textContent:'Сообщения'}),el('small',{textContent:rows.length?rows.length+' чатов':'Личные переписки'})),
+          el('div',{className:'usta-messenger-title'},el('h1',{textContent:'Сообщения'}),el('small',{textContent:messageTab==='chats'?(rows.length?rows.length+' чатов':'Личные переписки'):messageTab==='groups'?'Группы USTA':'Каналы USTA'})),
           actions),
+        tabs,
         el('div',{className:'usta-message-search-wrap'},el('span',{className:'usta-message-search-icon','aria-hidden':'true'},'⌕'),searchBox),
-        ...(rows.length?[list]:[emptyState('Пока нет сообщений','Когда вам напишут или вы начнёте переписку, она появится здесь.')]),
-        communities
+        ...(messageTab==='chats'?(rows.length?[list]:[emptyState('Пока нет сообщений','Когда вам напишут или вы начнёте переписку, она появится здесь.')]):[communities])
       );
       app().replaceChildren(messenger);
       return;
@@ -2082,7 +2109,8 @@
     const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема'});
     moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
     appearance.append(sun,moon);
-    settings.append(appearance,
+    const languagePicker=el('div',{className:'usta-language-picker','aria-label':'Язык интерфейса'},el('strong',{textContent:'Язык'}),...Object.entries(languageLabels).map(([code,label])=>el('button',{type:'button',className:'usta-language-option'+(currentLanguage===code?' active':''),'data-language-choice':code,textContent:label})));
+    settings.append(appearance,languagePicker,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
     );
@@ -2128,16 +2156,14 @@
       return;
     }
     const themeChoice=event.target.closest('[data-theme-choice]');
-    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
+    if(themeChoice){const dark=themeChoice.dataset.themeChoice==='dark';document.documentElement.classList.toggle('usta-dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}return;}
     if (event.target.closest('[data-toggle-theme]')) {
-      const dark = document.documentElement.classList.toggle('usta-dark');
+      const dark = document.documentElement.classList.toggle('usta-dark');document.documentElement.dataset.theme=dark?'dark':'light';
       try { localStorage.setItem('usta-theme', dark ? 'dark' : 'light'); } catch (_) {}
       return;
     }
-    if (event.target.closest('[data-open-language]')) {
-      toast('Переключение языка появится после подключения полного перевода.');
-      return;
-    }
+    const languageChoice=event.target.closest('[data-language-choice]');
+    if(languageChoice){currentLanguage=languageChoice.dataset.languageChoice;try{localStorage.setItem('usta-language',currentLanguage);}catch(_){}closeDrawer();openDrawer();render();return;}
     const routeButton = event.target.closest('[data-route]');
     if (routeButton) {
       route = routeButton.dataset.route;
@@ -2158,7 +2184,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     restoreNavigationState();
     try {
-      if (localStorage.getItem('usta-theme') === 'dark') document.documentElement.classList.add('usta-dark');
+      if (localStorage.getItem('usta-theme') === 'dark') {document.documentElement.classList.add('usta-dark');document.documentElement.dataset.theme='dark';}
+      currentLanguage=localStorage.getItem('usta-language')||'ru';
     } catch (_) {}
     render();
   });
