@@ -2182,6 +2182,27 @@
     app().replaceChildren(panel);
   }
 
+  async function installUstaApp(){
+    if(deferredInstallPrompt){
+      const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+      try{await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice&&choice.outcome==='accepted'?'USTA устанавливается.':'Установка отменена.');}
+      catch(_){toast('Не удалось открыть установку. Откройте меню браузера и выберите «Установить приложение».');}
+      return;
+    }
+    if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches){toast('USTA уже установлено на этом устройстве.');return;}
+    toast('Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».');
+  }
+  async function updateUstaApp(){
+    if(!('serviceWorker' in navigator)){toast('Обновление приложения недоступно в этом браузере.');return;}
+    try{
+      const registration=await navigator.serviceWorker.getRegistration();
+      if(!registration){toast('Перезагрузите страницу, чтобы получить последнюю версию USTA.');location.reload();return;}
+      await registration.update();
+      if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});toast('Обновление найдено. Перезапускаем USTA…');return;}
+      if(registration.installing){toast('Обновление загружается. Подождите несколько секунд и повторите.');return;}
+      toast('Проверка завершена. Если обновление уже установлено, перезагрузите USTA.');
+    }catch(_){toast('Не удалось проверить обновление. Проверьте интернет и повторите.');}
+  }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     deferredInstallPrompt = event;
@@ -2376,6 +2397,10 @@
     content.append(menu,settings);
     if(auth&&auth.session){
       const footer=el('div',{className:'usta-drawer-footer'},
+        el('button',{type:'button',className:'usta-drawer-item usta-drawer-install',onclick:installUstaApp},
+          el('span',{className:'usta-app-action-mark',textContent:'U'}),el('span',{textContent:'Скачать приложение'})),
+        el('button',{type:'button',className:'usta-drawer-item usta-drawer-update',onclick:updateUstaApp},
+          el('span',{className:'usta-app-action-mark',textContent:'U'}),el('span',{textContent:'Обновить приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-delete',onclick:()=>auth.deleteAccount()},el('span',{className:'usta-drawer-item-icon',textContent:'⌫'}),el('span',{textContent:'Удалить аккаунт'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
       );
