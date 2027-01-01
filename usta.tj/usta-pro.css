@@ -99,3 +99,13 @@ html.usta-dark .usta-pro-categories .usta-category{background:rgba(255,255,255,.
 .usta-admin-unlimited{display:inline-flex;padding:6px 10px;border-radius:12px;background:#e7f7ed;color:#167344;font-size:12px;font-weight:700}
 @media(min-width:760px){.usta-bottom-nav{width:420px!important}}
 @media(prefers-reduced-motion:reduce){.usta-bottom-nav,.usta-bottom-item{transition:none!important}}
+
+
+/* Refined outline icon system */
+.usta-drawer-item-icon{width:38px!important;height:38px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--pro-ink,#25364d)!important;flex:0 0 38px!important}
+.usta-drawer-item-icon svg{width:21px!important;height:21px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.usta-drawer-item{gap:12px!important;min-height:48px!important}
+.usta-pro-categories{scrollbar-width:thin;scrollbar-color:#b8c6d7 transparent}
+.usta-pro-categories .usta-category{flex:0 0 auto!important}
+.usta-pro-categories .usta-category[data-custom-category="true"]{border-style:dashed!important;border-color:#9ab8df!important;background:#f2f7ff!important;color:#175eaa!important}
+html.usta-dark .usta-pro-categories .usta-category[data-custom-category="true"]{background:#142b45!important;color:#a8d0ff!important;border-color:#315b83!important}
