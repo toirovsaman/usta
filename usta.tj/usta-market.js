@@ -832,7 +832,7 @@
         const preview=last?(last.sender_id===userId?'Вы: ':'')+(last.media_type==='audio'?'Голосовое сообщение':last.media_type==='image'?'Фото':last.media_type==='video'?'Видео':last.latitude!=null?'Местоположение':last.body||'Вложение'):(conversation.listing_title==='Личное сообщение'?'Начните переписку':'Переписка по объявлению');
         const avatar=el('span',{className:'usta-conversation-avatar'});if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=title.trim().charAt(0).toUpperCase()||'U';
         const card=el('button',{type:'button',className:'usta-conversation-card',onclick:event=>{
-          event.preventDefault();event.stopPropagation();route='messages';currentConversationId=conversation.id;messageListCache=null;persistNavigationState();renderMessages(conversation.id);
+          event.preventDefault();event.stopPropagation();route='messages';currentConversationId=conversation.id;messageListCache=null;persistNavigationState();updateBottomNav();app().replaceChildren(renderLoadingSkeleton('messages',6));try{await renderMessages(conversation.id);}catch(error){app().replaceChildren(emptyState('Не удалось открыть чат',error.message||'Попробуйте открыть переписку ещё раз.'));}
         }});
         card.dataset.conversationId=conversation.id;card.dataset.search=(title+' '+preview+' '+(conversation.listing_title||'')).toLowerCase();
         card.append(avatar,el('span',{className:'usta-conversation-copy'},el('strong',{textContent:title}),el('small',{textContent:preview})),
@@ -1039,41 +1039,28 @@
     const content=el('div',{className:'usta-story-engagement'});
     const views=el('div',{className:'usta-story-view-count',textContent:''});
     const insights=el('div',{className:'usta-story-insights','aria-label':'Статистика истории'});
-    const commentCount=el('strong',{className:'usta-story-like-count'});
-    const comments=el('div',{className:'usta-story-comments'});
     const likes=el('div',{className:'usta-story-like-count'});
     const likeButton=el('button',{type:'button',className:'usta-story-action usta-story-like-button','aria-label':'Нравится',textContent:'♡'});
-    const shareButton=el('button',{type:'button',className:'usta-story-action usta-story-share-button','aria-label':'Поделиться историей',textContent:'➤',onclick:()=>share.click()});
+    const shareButton=el('button',{type:'button',className:'usta-story-share-button','aria-label':'Поделиться историей',textContent:'➤',onclick:()=>share.click()});
     const storyActions=el('div',{className:'usta-story-actions'},likeButton,shareButton);
-    const commentHeading=el('strong',{className:'usta-story-comment-heading',textContent:'Комментарии'});
-    const commentList=el('div',{className:'usta-story-comment-list'});
-    const commentInput=el('input',{type:'text',maxLength:1000,placeholder:'Ответить на историю…',className:'usta-story-comment-input'});
-    const send=el('button',{type:'submit',className:'usta-story-comment-send',textContent:'➤','aria-label':'Отправить сообщение'});
-    const form=el('form',{className:'usta-story-comment-form',onsubmit:event=>{event.preventDefault();submitStoryComment();}},commentInput,send);
-    const submitStoryComment=async()=>{
+    const replyInput=el('input',{type:'text',maxLength:1000,placeholder:'Ответить в чат…',className:'usta-story-comment-input'});
+    const replySend=el('button',{type:'submit',className:'usta-story-comment-send',textContent:'➤','aria-label':'Отправить в чат'});
+    const replyForm=el('form',{className:'usta-story-chat-reply-form',onsubmit:async event=>{
+      event.preventDefault();
       if(!viewerId){auth&&auth.showAuthModal();return;}
-      const body=commentInput.value.trim();if(!body)return;
-      send.disabled=true;
-      const result=await db.from('user_story_comments').insert({story_id:story.id,user_id:viewerId,body});
-      send.disabled=false;
-      if(result.error){toast(result.error.message||'Не удалось отправить сообщение.');return;}
-      commentInput.value='';await loadComments();
-    };
-    commentInput.addEventListener('input',()=>form.classList.toggle('has-text',!!commentInput.value.trim()));
-    const loadComments=async()=>{
-      if(!db)return;
-      const result=await db.from('user_story_comments').select('id,user_id,body,created_at').eq('story_id',story.id).order('created_at',{ascending:true}).limit(100);
-      commentList.replaceChildren();
-      if(result.error){commentList.append(el('small',{textContent:'Комментарии временно недоступны.'}));return;}
-      const rows=result.data||[];
-      commentHeading.textContent='Комментарии · '+rows.length;
-      const ids=[...new Set(rows.map(row=>row.user_id))];
-      const people=ids.length?await db.from('public_profiles').select('id,username,full_name').in('id',ids):{data:[]};
-      const names=new Map((people.data||[]).map(p=>[p.id,p.username?'@'+p.username:(p.full_name||'Пользователь')]));
-      rows.forEach(row=>commentList.append(el('p',{className:'usta-story-comment'},el('strong',{textContent:names.get(row.user_id)||'Пользователь'}),document.createTextNode(' '+row.body))));
-      if(!rows.length)commentList.append(el('small',{textContent:'Пока нет комментариев.'}));
-    };
-    send.removeAttribute('onclick');
+      const body=replyInput.value.trim();if(!body||own)return;
+      replySend.disabled=true;
+      try{
+        await startDirectConversation(story.user_id);
+        if(!currentConversationId)throw new Error('Не удалось открыть личный чат.');
+        const result=await db.from('conversation_messages').insert({conversation_id:currentConversationId,sender_id:viewerId,body});
+        if(result.error)throw result.error;
+        replyInput.value='';
+        toast('Ответ отправлен в личный чат.');
+      }catch(error){toast(error.message||'Не удалось отправить ответ в чат.');}
+      finally{replySend.disabled=false;}
+    }},replyInput,replySend);
+    replyForm.hidden=own;
     let storyLikeRows=[];
     if(db){
       const [likeRows,myLike]=await Promise.all([
@@ -1497,7 +1484,7 @@
       ]));
       categoryGrid.hidden=!!search;categoryHeading.hidden=!!search;historyWrap.hidden=!!search;
     };
-    input.addEventListener('input',()=>{paint();renderHistory();});
+    input.addEventListener('input',()=>{search=input.value;paint();renderHistory();});
     input.addEventListener('keydown',event=>{if(event.key==='Enter'){saveSearchHistory(input.value);renderHistory();}});
     input.addEventListener('change',()=>{saveSearchHistory(input.value);renderHistory();});
     historyWrap.append(historyHeading,historyList);
@@ -2002,7 +1989,7 @@
     commentsPanel.append(commentsTitle,commentsList,el('div',{className:'usta-listing-comment-form'},commentInput,commentSend));
     if(window.USTA_AUTH?.client)await loadListingComments();
     info.append(commentsPanel);
-    detail.append(photo, info);
+    detail.append(info, photo);
     app().replaceChildren(detail);
   }
 
@@ -2490,9 +2477,9 @@
       if(image){const media=isVideoMedia(image)?el('video',{src:image,muted:true,playsInline:true,preload:'metadata'}):el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'});media.draggable=false;post.append(media);}
       else post.append(el('span',{className:'usta-profile-post-empty',textContent:'USTA'}));
       const postLikes=el('span',{className:'usta-profile-post-meta is-likes',textContent:'♡ …'});
-      const postViews=el('span',{className:'usta-profile-post-meta is-views',textContent:'◉ '+Number(item.view_count||0)});
+
       if(auth.client)auth.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{postLikes.textContent='♡ '+(result.error?0:(result.data||0));}).catch(()=>{postLikes.textContent='♡ 0';});
-      post.append(el('span',{className:'usta-profile-post-stats'},postLikes,postViews));
+      post.append(el('span',{className:'usta-profile-post-stats'},postLikes));
       if(item.expires_at&&item.opening_type!=='admin'){const daysLeft=Math.max(0,Math.ceil((new Date(item.expires_at).getTime()-Date.now())/86400000));post.append(el('span',{className:'usta-profile-post-expiry',textContent:daysLeft>0?'Осталось '+daysLeft+' дн.':'Истекло'}));}
       grid.append(post);
     });
@@ -2816,7 +2803,7 @@
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-update',onclick:updateUstaApp},
           refreshMark,el('span',{textContent:'Обновить приложение'})),
         el('button',{type:'button',className:'usta-drawer-item usta-drawer-delete',onclick:()=>auth.deleteAccount()},el('span',{className:'usta-drawer-item-icon',textContent:'⌫'}),el('span',{textContent:'Удалить аккаунт'})),
-        el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
+        el('button',{type:'button',className:'usta-drawer-item usta-drawer-logout',onclick:async()=>{if(!window.confirm('Выйти из аккаунта?'))return;await auth.signOut();closeDrawer();location.reload();}},el('span',{className:'usta-drawer-item-icon',textContent:'↪'}),el('span',{textContent:'Выйти из аккаунта'}))
       );
       content.append(footer);
       checkUstaAppUpdate(footer.querySelector('.usta-drawer-update'));
