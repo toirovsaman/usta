@@ -690,6 +690,7 @@
     content.append(
       el('div', { className:'usta-price', textContent:priceLabel }),
       el('h3', { textContent:item.title }),
+      ...(item.desc?[el('p',{className:'usta-card-description',textContent:item.desc})]:[]),
       el('div', { className:'usta-card-meta' },
         el('span', { textContent:item.village || categoryLabel(item.cat) }),
         el('span', { textContent:modeLabel }))
