@@ -761,8 +761,8 @@
       commentInput.value='';await loadComments();
     };
     if(own&&db){
-      const count=await db.rpc('get_user_story_view_count',{p_story_id:story.id});
-      views.textContent='👁 '+Number(count.error?0:(count.data||0))+' просмотров';
+      const count=await db.from('user_story_views').select('id',{count:'exact',head:true}).eq('story_id',story.id);
+      views.textContent='👁 '+Number(count.error?0:(count.count||0))+' просмотров';
       const viewerRows=await db.from('user_story_views').select('viewer_id,created_at').eq('story_id',story.id).order('created_at',{ascending:false}).limit(100);
       if(!viewerRows.error&&viewerRows.data&&viewerRows.data.length){
         const ids=[...new Set(viewerRows.data.map(row=>row.viewer_id))];
