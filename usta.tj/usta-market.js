@@ -1516,7 +1516,7 @@
       const post=el('button',{type:'button',className:'usta-profile-post',title:item.title||'Объявление',onclick:()=>openListing(item)});
       if(image)post.append(el('img',{src:image,alt:item.title||'Фото объявления',loading:'lazy'}));
       else post.append(el('span',{className:'usta-profile-post-empty',textContent:'USTA'}));
-      post.append(el('span',{className:'usta-profile-post-meta',textContent:'♡ '+Number(item.like_count||0)}));
+      post.append(el('span',{className:'usta-profile-post-meta',textContent:'♡ '+Number(item.like_count||0)}));\n      if(item.expires_at&&item.opening_type!=='admin'){const daysLeft=Math.max(0,Math.ceil((new Date(item.expires_at).getTime()-Date.now())/86400000));post.append(el('span',{className:'usta-profile-post-expiry',textContent:daysLeft>0?'Осталось '+daysLeft+' дн.':'Истекло'}));}
       grid.append(post);
     });
     if(!mine.length)grid.append(emptyState('Пока нет публикаций','Ваши объявления появятся здесь в виде постов.'));
