@@ -46,6 +46,7 @@
   let currentListing = null;
   let listings = [];
   let listingsLoadedAt = 0;
+  let listingsRefreshInFlight = null;
   let messageTab = 'chats';
   let currentLanguage = 'ru';
   let customCategories = [];
@@ -77,9 +78,19 @@
       'Главная':'Асосӣ','Подать объявление':'Эълон гузоштан','Мои объявления':'Эълонҳои ман','Сообщения':'Паёмҳо','Профиль':'Профил','Добавить историю':'Ҳикоя илова кардан','Ваша история':'Ҳикояи шумо','Избранное':'Дӯстдоштаҳо','Поиск':'Ҷустуҷӯ','Нужен мастер':'Усто лозим','Выйти в топ':'Ба боло баровардан','Админ-панель':'Панели админ','Светлая тема':'Мавзӯи равшан','Тёмная тема':'Мавзӯи торик','Политика конфиденциальности':'Сиёсати махфият','Настройки cookies':'Танзимоти cookies','Войти или зарегистрироваться':'Ворид шудан ё сабти ном','Выйти из аккаунта':'Баромадан','Удалить аккаунт':'Ҳисобро нест кардан','Создать':'Эҷод кардан','Создать сообщество':'Гурӯҳ ё канал эҷод кардан','Поиск сообщений и людей…':'Ҷустуҷӯи паёмҳо ва одамон…','Напишите сообщение…':'Паём нависед…','Отправить':'Фиристодан','Личные переписки':'Чатҳои шахсӣ','Чаты':'Чатҳо','Группы':'Гурӯҳҳо','Каналы':'Каналҳо','Пока нет сообщений':'Ҳоло паём нест','Публикации':'Нашрияҳо','Подписчики':'Обунакунандагон','Подписки':'Обунаҳо','Редактировать профиль':'Таҳрири профил','Сообщение':'Паём','Подписаться':'Обуна шудан','Вы подписаны':'Шумо обуна ҳастед'
     }
   };
+  Object.assign(translations.en,{'Материалы и товары':'Materials & goods','Мастера и услуги':'Professionals & services','Рекомендуемые категории':'Recommended categories','Популярное':'Popular','Все':'All','Название':'Name','Описание':'Description','Доступ':'Access','Открытое — видно всем':'Public — visible to everyone','Закрытое — только участникам':'Private — members only','Новое сообщество':'New group or channel','Группа':'Group','Канал':'Channel','Создать':'Create','Опубликовать':'Publish','Напишите публикацию…':'Write a post…','Добавить фото или видео':'Add photos or video','Можно добавить до 10 фото или видео.':'Add up to 10 photos or videos.','Это имя уже используется.':'This name is already taken.','Использованы запрещённые символы.':'Some characters are not allowed.','Название должно содержать от 3 до 60 символов.':'Name must be 3–60 characters.','Чаты':'Chats','Поиск':'Search','Войти':'Sign in','Избранное':'Saved','Удалить':'Delete','Вступить':'Join','Владелец':'Owner','Пока нет публикаций':'No posts yet','Общение':'Discussion','Лента публикаций':'Post feed','Пространство для общения':'Group chat','Написать комментарий…':'Write a comment…','Отправить':'Send','Поделиться':'Share','Язык':'Language'});
+  Object.assign(translations.uz,{'Материалы и товары':'Materiallar va mahsulotlar','Мастера и услуги':'Ustalar va xizmatlar','Рекомендуемые категории':'Tavsiya etilgan kategoriyalar','Популярное':'Mashhur','Все':'Barchasi','Название':'Nomi','Описание':'Tavsif','Доступ':'Kirish','Открытое — видно всем':'Ochiq — hammaga ko‘rinadi','Закрытое — только участникам':'Yopiq — faqat a’zolar uchun','Новое сообщество':'Yangi guruh yoki kanal','Группа':'Guruh','Канал':'Kanal','Создать':'Yaratish','Опубликовать':'Joylash','Напишите публикацию…':'Post yozing…','Добавить фото или видео':'Rasm yoki video qo‘shish','Можно добавить до 10 фото или видео.':'10 tagacha rasm yoki video qo‘shish mumkin.','Это имя уже используется.':'Bu nom band.','Использованы запрещённые символы.':'Taqiqlangan belgilar ishlatilgan.','Название должно содержать от 3 до 60 символов.':'Nom 3–60 belgidan iborat bo‘lishi kerak.','Чаты':'Chatlar','Поиск':'Qidirish','Войти':'Kirish','Избранное':'Saqlanganlar','Удалить':'O‘chirish','Вступить':'Qo‘shilish','Владелец':'Egasi','Пока нет публикаций':'Hozircha postlar yo‘q','Общение':'Muloqot','Лента публикаций':'Postlar lentasi','Пространство для общения':'Guruh suhbati','Написать комментарий…':'Izoh yozing…','Отправить':'Yuborish','Поделиться':'Ulashish','Язык':'Til'});
+  Object.assign(translations.tg,{'Материалы и товары':'Мавод ва молҳо','Мастера и услуги':'Устоҳо ва хизматрасонӣ','Рекомендуемые категории':'Категорияҳои тавсияшуда','Популярное':'Машҳур','Все':'Ҳама','Название':'Ном','Описание':'Тавсиф','Доступ':'Дастрасӣ','Открытое — видно всем':'Кушода — барои ҳама','Закрытое — только участникам':'Пӯшида — танҳо барои аъзоён','Новое сообщество':'Гурӯҳ ё канали нав','Группа':'Гурӯҳ','Канал':'Канал','Создать':'Эҷод кардан','Опубликовать':'Нашр кардан','Напишите публикацию…':'Матн нависед…','Добавить фото или видео':'Иловаи акс ё видео','Можно добавить до 10 фото или видео.':'То 10 акс ё видео илова кардан мумкин аст.','Это имя уже используется.':'Ин ном аллакай истифода мешавад.','Использованы запрещённые символы.':'Аломатҳои манъшуда истифода шудаанд.','Название должно содержать от 3 до 60 символов.':'Ном бояд аз 3 то 60 аломат бошад.','Чаты':'Чатҳо','Поиск':'Ҷустуҷӯ','Войти':'Ворид шудан','Избранное':'Маҳбубҳо','Удалить':'Нест кардан','Вступить':'Ҳамроҳ шудан','Владелец':'Соҳиб','Пока нет публикаций':'Ҳоло нашрия нест','Общение':'Муошират','Лента публикаций':'Навори нашрияҳо','Пространство для общения':'Чати гурӯҳӣ','Написать комментарий…':'Шарҳ нависед…','Отправить':'Фиристодан','Поделиться':'Мубодила','Язык':'Забон'});
   function translateValue(value){
     if(typeof value!=='string'||currentLanguage==='ru')return value;
     return (translations[currentLanguage]||{})[value]||value;
+  }
+  window.USTA_TRANSLATE=translateValue;
+  function setTheme(dark){
+    document.documentElement.classList.toggle('usta-dark',!!dark);
+    if(document.body)document.body.classList.toggle('usta-dark',!!dark);
+    document.documentElement.dataset.theme=dark?'dark':'light';
+    try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}
   }
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -115,36 +126,35 @@
 
   async function loadListings(force = false) {
     if(!force && listingsLoadedAt && Date.now()-listingsLoadedAt<15000){updateHeaderStats();return;}
-    databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
-    listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
-    const categoryAuth = window.USTA_AUTH;
-    customCategories = [];
-    if (categoryAuth && categoryAuth.client) {
-      const categoryResult = await categoryAuth.client.from('custom_categories')
-        .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
-      if (!categoryResult.error) customCategories = categoryResult.data || [];
-      if (!customCategoryChannel) {
-        customCategoryChannel = categoryAuth.client.channel('usta-shared-custom-categories')
-          .on('postgres_changes',{event:'*',schema:'public',table:'custom_categories'},async()=>{
-            const refreshed=await categoryAuth.client.from('custom_categories')
-              .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
-            if (!refreshed.error) {
-              customCategories=refreshed.data||[];
-              if (route==='home') renderHome();
-            }
-          }).subscribe();
+    if(listingsRefreshInFlight)return listingsRefreshInFlight;
+    listingsRefreshInFlight=(async()=>{
+      databaseReady = !!(window.USTA_AUTH && window.USTA_AUTH.client);
+      listings = window.USTA_AUTH ? await window.USTA_AUTH.allListings() : [];
+      const categoryAuth = window.USTA_AUTH;
+      customCategories = [];
+      if (categoryAuth && categoryAuth.client) {
+        const categoryResult = await categoryAuth.client.from('custom_categories')
+          .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
+        if (!categoryResult.error) customCategories = categoryResult.data || [];
+        if (!customCategoryChannel) {
+          customCategoryChannel = categoryAuth.client.channel('usta-shared-custom-categories')
+            .on('postgres_changes',{event:'*',schema:'public',table:'custom_categories'},async()=>{
+              const refreshed=await categoryAuth.client.from('custom_categories')
+                .select('id,section,name,normalized_name').order('name',{ascending:true}).limit(1000);
+              if (!refreshed.error) {customCategories=refreshed.data||[];if(route==='home')renderHome();}
+            }).subscribe();
+        }
       }
-    }
-    updateHeaderStats();
-    await refreshTopRanks();
-    favoriteIds = new Set();
-    const auth = window.USTA_AUTH;
-    if (auth && auth.session && auth.client) {
-      const { data, error } = await auth.client.from('favorites').select('listing_id').eq('user_id', auth.session.user.id);
-      if (!error) favoriteIds = new Set((data || []).map(row => row.listing_id));
-      await refreshUnreadCount();
-    }
-    listingsLoadedAt=Date.now();
+      updateHeaderStats();await refreshTopRanks();favoriteIds=new Set();
+      const auth=window.USTA_AUTH;
+      if(auth&&auth.session&&auth.client){
+        const {data,error}=await auth.client.from('favorites').select('listing_id').eq('user_id',auth.session.user.id);
+        if(!error)favoriteIds=new Set((data||[]).map(row=>row.listing_id));
+        await refreshUnreadCount();
+      }
+      listingsLoadedAt=Date.now();
+    })();
+    try{return await listingsRefreshInFlight;}finally{listingsRefreshInFlight=null;}
   }
 
 
@@ -2036,7 +2046,14 @@
     if(route!=='community'&&communityFeedChannel&&window.USTA_AUTH&&window.USTA_AUTH.client){
       window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
-    await loadListings();
+    const routeAtRender=route;
+    if(!listingsLoadedAt)await loadListings();
+    else if(Date.now()-listingsLoadedAt>=15000){
+      loadListings().then(()=>{
+        if(route!==routeAtRender)return;
+        if(route==='home')renderHome();else if(route==='search')renderSearch();else if(route==='mine')renderMine();else if(route==='favorites')renderFavorites();
+      }).catch(()=>{});
+    }
     if(!sharedListingHandled){
       sharedListingHandled=true;
       const sharedId=new URLSearchParams(location.search).get('listing');
