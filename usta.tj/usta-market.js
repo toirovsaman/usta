@@ -1693,7 +1693,7 @@
       menu.append(el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{
         closeDrawer();
         if(key==='favorites'){route='favorites';render();}
-        else {if(key==='services'){selectedSection='services';route='home';}else route=key;render();}
+        else {if(key==='services'){selectedSection='services';route='home';}else {route=key;if(key==='profile')currentProfileId=null;}render();}
       }},svg,el('span',{textContent:label})));
     });
     const settings=el('div',{className:'usta-drawer-settings'});
@@ -1724,6 +1724,7 @@
     const bottomRouteButton = event.target.closest('[data-bottom-route]');
     if (bottomRouteButton) {
       route = bottomRouteButton.dataset.bottomRoute;
+      if(route==='profile')currentProfileId=null;
       if (route === 'home') { selectedSection = 'all'; category = 'all'; search = ''; }
       render();
       return;
@@ -1731,10 +1732,12 @@
     const headerRoute = event.target.closest('[data-header-route]');
     if (headerRoute) {
       route = headerRoute.dataset.headerRoute;
+      if(route==='profile')currentProfileId=null;
       render();
       return;
     }
     if (event.target.closest('[data-bottom-profile]')) {
+      currentProfileId = null;
       route = 'profile';
       render();
       return;
