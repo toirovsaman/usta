@@ -1421,35 +1421,6 @@ html.usta-dark .usta-community-write-button{background:#f5d34b!important;color:#
 .usta-drawer-footer .usta-drawer-update:active{background:rgba(246,213,74,.2)!important;box-shadow:none!important}
 
 
-/* USTA v57 — liquid fill clipped to the exact shape of each active navigation glyph. */
-@property --usta-liquid-rise{syntax:"<length>";inherits:false;initial-value:0px}
-@property --usta-wave-phase{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes usta-liquid-rise{from{--usta-liquid-rise:0px}to{--usta-liquid-rise:-10px}}
-@keyframes usta-liquid-wave{to{--usta-wave-phase:360deg}}
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg{overflow:visible!important}
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg .usta-nav-liquid{
-  fill:#d8dde5!important;stroke:none!important;opacity:0!important;
-  transform:translateY(0)!important;transform-box:fill-box;transform-origin:center;
-}
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active .usta-bottom-icon svg .usta-nav-liquid{
-  opacity:1!important;
-  animation:usta-liquid-rise .72s cubic-bezier(.2,.75,.25,1) forwards,
-            usta-liquid-wave 1.8s linear .72s infinite!important;
-  transform:translateY(calc(var(--usta-liquid-rise,0px) + sin(var(--usta-wave-phase,0deg))*1px))!important;
-}
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg>path:not(.usta-nav-liquid),
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg>circle{
-  fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;
-}
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active .usta-bottom-icon svg>path:not(.usta-nav-liquid),
-.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active .usta-bottom-icon svg>circle{stroke-width:2!important}
-html:not(.usta-dark) .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active{color:#252b35!important}
-html:not(.usta-dark) .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg .usta-nav-liquid{fill:#d8dde5!important}
-html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active{color:#f3f5f8!important}
-html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg .usta-nav-liquid{fill:#e4e9f0!important}
-@media(prefers-reduced-motion:reduce){.usta-bottom-nav .usta-nav-liquid{animation:none!important;transform:none!important}}
-
-
 /* USTA v58 — touch-friendly media carousels, full uncropped media, profile stats and compact communities. */
 .usta-card-gallery{height:auto!important;aspect-ratio:auto!important;overflow:hidden!important;background:#000!important}
 .usta-card-gallery-track{display:flex!important;flex-direction:row!important;align-items:stretch!important;width:100%!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-y!important;scrollbar-width:none!important;gap:0!important}
@@ -1546,7 +1517,6 @@ html.usta-dark .usta-notification-avatar{background:#303b4b!important}
 @keyframes usta-story-insights-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* USTA v60 — solid active glyphs with theme-aware contrast; no clip-path wave animation. */
-.usta-bottom-nav .usta-nav-liquid{display:none!important;animation:none!important;transform:none!important}
 .usta-bottom-nav .usta-bottom-icon svg{overflow:visible!important}
 .usta-bottom-nav .usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg path,
 .usta-bottom-nav .usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg circle{
