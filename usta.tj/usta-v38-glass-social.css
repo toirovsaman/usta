@@ -577,3 +577,27 @@ html.usta-dark .usta-message-heading,html.usta-dark .usta-message-composer{backg
 html.usta-dark .usta-message-bubble{background:#273342!important}
 html.usta-dark .usta-message-row.mine .usta-message-bubble{background:#51451d!important}
 @media(max-width:520px){.usta-chat-shell{height:calc(100dvh - 132px);min-height:400px;border-radius:16px}.usta-message-thread{padding:14px 9px!important}.usta-message-heading{padding:8px 10px!important}.usta-conversation-card{min-height:72px!important}}
+
+/* USTA v45 — profile stories, messenger tabs, camera recording and updates */
+.usta-profile-avatar{position:relative!important;isolation:isolate!important;touch-action:pan-y!important;cursor:pointer!important}
+.usta-profile-avatar.has-story:before{content:"";position:absolute;inset:-5px;border-radius:50%;padding:3px;background:conic-gradient(#f5c400,#e8a800,#f5c400);z-index:-1}
+.usta-profile-avatar.has-story:after{content:"";position:absolute;inset:-2px;border:3px solid #fff;border-radius:50%;pointer-events:none}
+.usta-profile-stories{position:absolute!important;right:-4px!important;bottom:-4px!important;min-width:23px!important;height:23px!important;display:grid!important;place-items:center!important;border:2px solid #fff!important;border-radius:50%!important;background:#f3c400!important;color:#263142!important;font-size:10px!important;font-weight:700!important}
+.usta-profile-post-grid.usta-instagram-profile-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;margin-top:8px!important}
+.usta-profile-post-grid.usta-instagram-profile-grid .usta-profile-post{aspect-ratio:1!important;border-radius:3px!important;overflow:hidden!important}
+.usta-messenger-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:4px!important;margin:0 12px 8px!important;border-radius:15px!important;background:#f0f2f5!important}
+.usta-messenger-tab{min-height:40px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#7b8492!important;font-size:13px!important;font-weight:650!important}
+.usta-messenger-tab.is-active{background:#fff!important;color:#202b3a!important;box-shadow:0 1px 4px rgba(29,41,57,.08)!important}
+.usta-conversation-list .usta-conversation-card[hidden]{display:none!important}
+.usta-community-chat-avatar{font-size:21px!important;background:#eceff3!important}
+.usta-drawer-app-actions{display:flex!important;flex-direction:column!important;gap:7px!important;padding:10px 12px!important;border-top:1px solid rgba(120,130,145,.12)!important}
+.usta-update-app-button{position:relative!important}
+.usta-update-dot{display:block!important;width:9px!important;height:9px!important;flex:0 0 9px!important;margin-left:auto!important;border-radius:50%!important;background:#f2c400!important;box-shadow:0 0 0 3px rgba(242,196,0,.17)!important}
+.usta-camera-shutter{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
+.usta-camera-shutter.is-recording{background:#e33b3b!important;box-shadow:0 0 0 8px rgba(227,59,59,.18)!important;transform:scale(.94)!important}
+.usta-camera-status{min-height:20px!important}
+html.usta-dark .usta-messenger-tabs{background:#252d39!important}
+html.usta-dark .usta-messenger-tab{color:#aab4c3!important}
+html.usta-dark .usta-messenger-tab.is-active{background:#364152!important;color:#f4f6f9!important}
+html.usta-dark .usta-profile-avatar.has-story:after{border-color:#171e28!important}
+html.usta-dark .usta-profile-stories{border-color:#171e28!important}
