@@ -145,14 +145,45 @@ test('permanent top promotion accepts bids without a closing timestamp', async (
   assert.match(market, /event\.ends_at==='infinity'/);
 });
 
-test('profile is compact, uses the saved avatar and shows favorite listings', async () => {
+test('Instagram-style profile includes posts, follower counts and subscription stories', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
-  assert.match(market, /profile\.avatar_url/);
-  assert.match(market, /usta-profile-favorites/);
-  assert.match(market, /Пока нет отзывов/);
-  assert.doesNotMatch(market.slice(market.indexOf('function renderProfile()'), market.indexOf("window.addEventListener('beforeinstallprompt'")), /Политика конфиденциальности|Настройки cookies|Удалить аккаунт/);
-  assert.match(styles, /\.usta-profile-favorite-list/);
+  const migration = await readFile(new URL('supabase/migrations/20270101130000_instagram_stories_admin_analytics.sql', root), 'utf8');
+  assert.match(market, /async function renderProfile\(\)/);
+  assert.match(market, /user_follows/);
+  assert.match(market, /usta-profile-post-grid/);
+  assert.match(market, /user_stories/);
+  assert.match(market, /usta-stories/);
+  assert.match(migration, /user_stories_insert_subscribed/);
+  assert.match(migration, /subscription_expires_at>now\(\)/);
+  assert.match(styles, /\.usta-profile-post-grid/);
+  assert.match(styles, /\.usta-story-viewer/);
+});
+
+test('admin dashboard uses an admin-only RPC and page-view analytics', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101130000_instagram_stories_admin_analytics.sql', root), 'utf8');
+  assert.match(market, /get_usta_admin_dashboard/);
+  assert.match(market, /trackPageView/);
+  assert.match(migration, /page_view_events/);
+  assert.match(migration, /if coalesce\(v_role,''\) <> 'admin' then raise exception 'Недостаточно прав'/);
+  assert.match(migration, /get_usta_admin_dashboard/);
+});
+
+test('new channels open immediately after creation and receive Telegram-style handles', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270101130000_instagram_stories_admin_analytics.sql', root), 'utf8');
+  assert.match(market, /p_username:handle\.value/);
+  assert.match(market, /openCommunity\(result\.data\)/);
+  assert.match(market, /community\.username/);
+  assert.match(migration, /alter table public\.communities add column if not exists username/);
+});
+
+test('category tiles use photographic assets and compact icon-only navigation', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-reference-redesign.css', root), 'utf8');
+  assert.match(market, /images\.unsplash\.com/);
+  assert.match(styles, /usta-bottom-item>span:not\(\.usta-bottom-icon\)\{display:none!important\}/);
 });
 
 test('pause and resume refresh server data and preserve permanent admin listings', async () => {
