@@ -799,7 +799,16 @@
       const { data:sent,error:sendError } = await client.from('conversation_messages').insert({conversation_id:conversationId,sender_id:userId,body}).select('id,sender_id,body,created_at').single();
       send.disabled = false;
       if (sendError) { toast(sendError.message || 'Не удалось отправить сообщение.'); return; }
-      messageListCache=null;input.value='';thread.append(el('div',{className:'usta-message-row mine'},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:new Date(sent.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));thread.scrollTop=thread.scrollHeight;
+      messageListCache=null;input.value='';
+      const sentDate=new Date(sent.created_at),sentDay=sentDate.toLocaleDateString('ru-RU');
+      const lastMessageDay=thread.querySelector('.usta-message-row:last-of-type')?.dataset.dayKey;
+      if(lastMessageDay!==sentDay){
+        const today=new Date().toLocaleDateString('ru-RU');
+        const label=sentDay===today?'Сегодня':sentDate.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+        thread.append(el('div',{className:'usta-chat-day-divider'},el('span',{textContent:label})));
+      }
+      thread.append(el('div',{className:'usta-message-row mine',dataset:{dayKey:sentDay}},el('div',{className:'usta-message-bubble'},el('p',{textContent:sent.body}),el('time',{textContent:sentDate.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}))));
+      thread.scrollTop=thread.scrollHeight;
     };
     composer.append(input,send);
     const chatHeader=el('header',{className:'usta-message-heading'},
@@ -2359,6 +2368,7 @@
     const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема',onclick:()=>setTheme(true)});
     moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
     appearance.append(sun,moon);
+    setTheme(document.documentElement.classList.contains('usta-dark'));
     settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
