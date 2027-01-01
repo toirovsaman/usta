@@ -796,7 +796,7 @@ html.usta-dark .usta-cookie-card h3{color:#ffdc55!important}
 .usta-mine-details .usta-listing-status-toggle,.usta-mine-details .usta-listing-pay-button{width:100%!important;min-width:0!important;min-height:36px!important;padding:0 8px!important;font-size:11px!important}
 .usta-card-gallery{cursor:pointer}
 .usta-listing-tools{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
-.usta-listing-tools .usta-secondary-button:last-child{margin-left:auto!important}
+.usta-listing-tools .usta-secondary-button:last-child{order:1;margin-left:0!important}.usta-listing-tools .usta-secondary-button:first-of-type{order:2;margin-left:auto!important}
 .usta-primary-button,.main,.usta-bottom-item.is-active .usta-bottom-icon{background:#f2c62e!important;color:#173b72!important;border-color:#f2c62e!important}
 .usta-bottom-item.is-active{color:#173b72!important}
 .usta-bottom-item.is-active .usta-bottom-icon{background:#fff0a8!important}
