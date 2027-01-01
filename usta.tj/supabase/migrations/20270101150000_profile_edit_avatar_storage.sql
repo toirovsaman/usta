@@ -8,10 +8,6 @@ values('usta-avatars','usta-avatars',true,5242880,array['image/jpeg','image/png'
 on conflict(id) do update
 set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 
-drop policy if exists usta_avatars_storage_read on storage.objects;
-create policy usta_avatars_storage_read on storage.objects
-for select to anon,authenticated using(bucket_id='usta-avatars');
-
 drop policy if exists usta_avatars_storage_insert on storage.objects;
 create policy usta_avatars_storage_insert on storage.objects
 for insert to authenticated
@@ -20,13 +16,3 @@ with check (
   and (storage.foldername(name))[1]=(select auth.uid())::text
 );
 
-drop policy if exists usta_avatars_storage_update on storage.objects;
-create policy usta_avatars_storage_update on storage.objects
-for update to authenticated
-using(bucket_id='usta-avatars' and (storage.foldername(name))[1]=(select auth.uid())::text)
-with check(bucket_id='usta-avatars' and (storage.foldername(name))[1]=(select auth.uid())::text);
-
-drop policy if exists usta_avatars_storage_delete on storage.objects;
-create policy usta_avatars_storage_delete on storage.objects
-for delete to authenticated
-using(bucket_id='usta-avatars' and (storage.foldername(name))[1]=(select auth.uid())::text);
