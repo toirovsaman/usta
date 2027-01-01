@@ -257,6 +257,8 @@
   }
 
   async function renderMessages(conversationId) {
+    currentConversationId=conversationId||null;
+    persistNavigationState();
     const auth = window.USTA_AUTH;
     if (!auth || !auth.session) {
       app().replaceChildren(el('section',{className:'usta-panel usta-feature-page'},
@@ -565,7 +567,40 @@
     section.onchange=refreshOptions;
     mode.onchange=()=>{rentalPeriod.hidden=mode.value!=='rent';rentalPeriodField.hidden=mode.value!=='rent';};
     cat.onchange=()=>{customCat.hidden=cat.value!=='__custom__';customCatField.hidden=cat.value!=='__custom__';};
+    const draftKey='usta_listing_draft_v1';
+    let savedDraft={};
+    try { savedDraft=JSON.parse(localStorage.getItem(draftKey)||'{}')||{}; } catch (_) {}
+    if(savedDraft.section) section.value=savedDraft.section;
     refreshOptions();
+    if(savedDraft.mode && Array.from(mode.options).some(option=>option.value===savedDraft.mode)) mode.value=savedDraft.mode;
+    if(savedDraft.cat && Array.from(cat.options).some(option=>option.value===savedDraft.cat)) cat.value=savedDraft.cat;
+    customCat.value=savedDraft.customCat||'';
+    subcategory.value=savedDraft.subcategory||'';
+    title.value=savedDraft.title||'';
+    desc.value=savedDraft.desc||'';
+    price.value=savedDraft.price||'';
+    if(savedDraft.rentalPeriod) rentalPeriod.value=savedDraft.rentalPeriod;
+    village.value=savedDraft.village||'';
+    name.value=savedDraft.name||'';
+    phone.value=savedDraft.phone||'';
+    customCat.hidden=cat.value!=='__custom__';
+    customCatField.hidden=cat.value!=='__custom__';
+    rentalPeriod.hidden=mode.value!=='rent';
+    rentalPeriodField.hidden=mode.value!=='rent';
+    const saveDraft=()=>{
+      try {
+        localStorage.setItem(draftKey,JSON.stringify({
+          section:section.value,mode:mode.value,cat:cat.value,customCat:customCat.value,
+          subcategory:subcategory.value,title:title.value,desc:desc.value,price:price.value,
+          rentalPeriod:rentalPeriod.value,village:village.value,name:name.value,phone:phone.value
+        }));
+      } catch (_) {}
+    };
+    [section,mode,cat,customCat,subcategory,title,desc,price,rentalPeriod,village,name,phone]
+      .forEach(control=>{control.addEventListener('input',saveDraft);control.addEventListener('change',saveDraft);});
+    if(Object.values(savedDraft).some(value=>String(value||'').trim())) {
+      photoHint.textContent='Черновик восстановлен. Выбранные фотографии нужно добавить заново.';
+    }
     photoFile.onchange=()=>{
       const files=Array.from(photoFile.files||[]);
       photoPreview.replaceChildren(...files.slice(0,10).map(file=>{
@@ -610,6 +645,7 @@
           rental_period:mode.value==='rent'?rentalPeriod.value:null
         };
         await auth.saveListing({...payload,desc:payload.description,photo:uploadedPhotos[0],photos:uploadedPhotos});
+        try { localStorage.removeItem(draftKey); } catch (_) {}
         route='mine';
         await render();
         updateBottomNav();
@@ -664,6 +700,7 @@
     currentListing = item;
     await trackListingView(item);
     route = 'listing';
+    persistNavigationState();
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
@@ -1149,6 +1186,45 @@
     }
   }
 
+  function persistNavigationState() {
+    const allowed=['home','messages','profile','form','mine','favorites','top','listing'];
+    if(!allowed.includes(route)) return;
+    try {
+      localStorage.setItem('usta_last_route',route);
+      if(route==='messages' && currentConversationId) localStorage.setItem('usta_last_conversation',currentConversationId);
+      else if(route!=='messages') localStorage.removeItem('usta_last_conversation');
+    } catch (_) {}
+    try {
+      const url=new URL(location.href);
+      if(route!=='listing') url.searchParams.delete('listing');
+      url.hash=route==='messages' && currentConversationId
+        ? 'messages/'+encodeURIComponent(currentConversationId)
+        : route;
+      history.replaceState({...history.state,ustaRoute:route,ustaConversationId:currentConversationId||null},'',url);
+    } catch (_) {}
+  }
+
+  function restoreNavigationState() {
+    const allowed=['home','messages','profile','form','mine','favorites','top','listing'];
+    let hash='';
+    try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
+    if(hash.startsWith('messages/')) {
+      route='messages';
+      currentConversationId=hash.slice('messages/'.length)||null;
+      return;
+    }
+    if(allowed.includes(hash)) {
+      route=hash;
+      currentConversationId=null;
+      return;
+    }
+    try {
+      const saved=localStorage.getItem('usta_last_route');
+      if(allowed.includes(saved)) route=saved;
+      currentConversationId=route==='messages'?localStorage.getItem('usta_last_conversation'):null;
+    } catch (_) { route='home'; currentConversationId=null; }
+  }
+
   async function render() {
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
@@ -1175,6 +1251,7 @@
     else if (route === 'form') listingForm();
     else if (route === 'top') await renderTop();
     else if (route === 'listing' && currentListing) openListing(currentListing);
+    persistNavigationState();
     updateBottomNav();
   }
 
@@ -1191,7 +1268,7 @@
     }
     const menu = el('div', { className: 'usta-drawer-menu' });
     [
-      ['Главная','home'],['Подать объявление','form'],['Нужен мастер','services'],['Выйти в топ','top'],['Язык','language'],['Тема','theme']
+      ['Главная','home'],['Подать объявление','form'],['Мои объявления','mine'],['Сообщения','messages'],['Профиль','profile'],['Избранное','favorites'],['Нужен мастер','services'],['Выйти в топ','top'],['Язык','language'],['Тема','theme']
     ].forEach(([label,key]) => {
       menu.append(el('button', {
         type: 'button',
@@ -1262,13 +1339,13 @@
 
   window.addEventListener('popstate', () => {
     if (messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) { window.USTA_AUTH.client.removeChannel(messageChannel); messageChannel = null; }
-    currentConversationId = null;
-    route = 'home';
+    restoreNavigationState();
     render();
   });
 
   window.USTA_MARKET = { openPayment, render, toast };
   document.addEventListener('DOMContentLoaded', () => {
+    restoreNavigationState();
     try {
       if (localStorage.getItem('usta-theme') === 'dark') document.documentElement.classList.add('usta-dark');
     } catch (_) {}

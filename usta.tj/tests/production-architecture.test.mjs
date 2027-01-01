@@ -185,3 +185,24 @@ test('listing public IDs are stable, unique and searchable with views and report
   assert.match(market, /Просмотры · /);
   assert.match(market, /searchParams\.set\('listing'/);
 });
+
+
+test('navigation route and message thread survive reload; profile is available in drawer', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /function persistNavigationState\(\)/);
+  assert.match(market, /function restoreNavigationState\(\)/);
+  assert.match(market, /localStorage\.setItem\('usta_last_route',route\)/);
+  assert.match(market, /messages\/.*currentConversationId/);
+  assert.match(market, /\['Профиль','profile'\]/);
+  assert.doesNotMatch(market, /window\.addEventListener\('popstate',[\s\S]*?route = 'home';/);
+});
+
+test('new listing form draft restores selected options and typed values after reload', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /usta_listing_draft_v1/);
+  assert.match(market, /savedDraft\.section/);
+  assert.match(market, /savedDraft\.cat/);
+  assert.match(market, /savedDraft\.price/);
+  assert.match(market, /Черновик восстановлен/);
+  assert.match(market, /localStorage\.removeItem\(draftKey\)/);
+});
