@@ -437,6 +437,6 @@ test('stories use colored unseen rings and gray viewed rings; admins bypass subs
   assert.match(market, /markStoryViewed/);
   assert.match(market, /profile\.role==='admin'\|\|/);
   assert.match(migration, /p\.role='admin' or p\.subscription_expires_at>now\(\)/);
-  assert.match(styles, /conic-gradient/);
+  assert.match(styles, /background:#f5c400/);
   assert.match(styles, /background:#b8c0ca/);
 });
