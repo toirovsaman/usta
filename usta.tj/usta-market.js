@@ -1463,7 +1463,8 @@
     if(!subscriptionActive)addStory.onclick=()=>openPayment('subscription');
     else addStory.onclick=()=>{
       const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
-      picker.onchange=async()=>{\n        picker.remove();
+      picker.onchange=async()=>{
+        picker.remove();
         const file=picker.files&&picker.files[0];if(!file)return;
         if(file.size>5*1024*1024){toast('Фото истории должно быть не больше 5 МБ.');return;}
         toast('Загружаем историю…');
