@@ -53,6 +53,7 @@
   let messageChannel = null;
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
+  let sharedListingHandled = false;
 
   const app = () => document.getElementById('app');
   const el = (tag, props = {}, ...children) => {
@@ -99,6 +100,77 @@
   }
 
 
+  function formatListingDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+
+  async function copyText(value, successMessage) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+      else {
+        const field=el('textarea',{value,style:'position:fixed;opacity:0;pointer-events:none'});
+        document.body.append(field);field.select();
+        const copied=document.execCommand('copy');field.remove();
+        if(!copied) throw new Error('copy_failed');
+      }
+      toast(successMessage || 'Скопировано.');
+    } catch (_) { toast('Не удалось скопировать.'); }
+  }
+
+  function listingShareUrl(item) {
+    const url=new URL(location.href);
+    url.search='';
+    url.hash='';
+    url.searchParams.set('listing',String(item.public_id));
+    return url.toString();
+  }
+
+  async function shareListing(item) {
+    const url=listingShareUrl(item);
+    const title=item.title||'Объявление USTA';
+    if(navigator.share) {
+      try { await navigator.share({title:title,text:'Объявление USTA №'+item.public_id,url:url}); return; }
+      catch(error) { if(error && error.name==='AbortError') return; }
+    }
+    await copyText(url,'Ссылка на объявление скопирована.');
+  }
+
+  async function trackListingView(item) {
+    const auth=window.USTA_AUTH;
+    if(!auth || !auth.client || !item || !item.id) return;
+    if(auth.session && auth.session.user.id===item.user_id) return;
+    let visitorKey='';
+    try {
+      visitorKey=localStorage.getItem('usta_visitor_key')||'';
+      if(!visitorKey){visitorKey=crypto.randomUUID();localStorage.setItem('usta_visitor_key',visitorKey);}
+    } catch (_) { visitorKey=crypto.randomUUID(); }
+    const result=await auth.client.from('listing_views').upsert({listing_id:item.id,visitor_key:visitorKey},{onConflict:'listing_id,visitor_key',ignoreDuplicates:true});
+    if(result.error) return;
+    const response=await auth.client.from('listings').select('view_count').eq('id',item.id).maybeSingle();
+    if(response.data) item.view_count=Number(response.data.view_count||0);
+  }
+
+  async function reportListing(item) {
+    const auth=window.USTA_AUTH;
+    if(!auth || !auth.session){auth&&auth.showAuthModal();return;}
+    const reason=window.prompt('Причина жалобы:\\n1 — Спам\\n2 — Мошенничество\\n3 — Неверная информация\\n4 — Запрещённый контент\\n5 — Другое','1');
+    if(reason===null)return;
+    const reasons={'1':'spam','2':'fraud','3':'wrong_info','4':'prohibited','5':'other'};
+    if(!reasons[reason.trim()]){toast('Выберите причину от 1 до 5.');return;}
+    const details=window.prompt('Дополнительные сведения (необязательно):','')||null;
+    const result=await auth.client.from('listing_reports').insert({listing_id:item.id,reporter_id:auth.session.user.id,reason:reasons[reason.trim()],details:details});
+    if(result.error){toast(result.error.code==='23505'?'Вы уже отправляли жалобу на это объявление.':(result.error.message||'Не удалось отправить жалобу.'));return;}
+    toast('Жалоба отправлена на проверку.');
+  }
+
+  function listingStatus(item) {
+    if(item.status==='pending_payment') return 'Ожидает оплаты';
+    if(item.is_paused) return 'На паузе';
+    if(item.status!=='active' || (item.expires_at && new Date(item.expires_at).getTime()<=Date.now())) return 'Истекло';
+    return 'Активно';
+  }
   async function refreshTopRanks(eventId = null) {
     const supabase = window.USTA_AUTH && window.USTA_AUTH.client;
     topRanks = new Map();
