@@ -493,3 +493,18 @@ test('all dynamically created input text stays visible in light and dark themes'
   assert.match(styles, /#app input:not\(\[type=file\]\)/);
   assert.match(styles, /-webkit-text-fill-color:#f4f7fb!important/);
 });
+
+
+test('listing quick actions show internal USTA messaging, share and copy ID in one inline row; Russian is the only language', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const tools = market.slice(market.indexOf('const listingTools='), market.indexOf("info.append(", market.indexOf('const listingTools=')));
+  assert.match(tools, /Написать в USTA/);
+  assert.match(tools, /startConversation\(item\)/);
+  assert.match(tools, /Поделиться/);
+  assert.match(tools, /Скопировать ID/);
+  assert.match(market, /currentLanguage='ru'/);
+  assert.doesNotMatch(market, /const languagePicker=/);
+  assert.match(styles, /\.usta-listing-tools\{display:block!important;white-space:nowrap!important/);
+  assert.match(styles, /\.usta-listing-tools>\*\{display:inline-block!important/);
+});
