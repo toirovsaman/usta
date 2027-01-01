@@ -702,7 +702,7 @@
 
   function categoryOptions(sectionKey) {
     const base = categorySets[sectionKey] || goodsCategories;
-    const extra = customCategories.filter(item => item.section === sectionKey)
+    const extra = customCategories.filter(item => sectionKey === 'catalog' ? ['materials','goods'].includes(item.section) : item.section === sectionKey)
       .map(item => ['custom:'+item.id,item.name]);
     return [...base,...extra];
   }
@@ -775,7 +775,7 @@
     )));
     recommended.append(recommendedGrid);
     const filters = el('div', { className:'usta-category-row usta-pro-categories'+(categoriesExpanded?' is-expanded':'') });
-    const visibleCategories = selectedSection === 'all' ? [...serviceCategories,...customCategories.filter(item=>item.section==='services').map(item=>['custom:'+item.id,item.name])] : categoryOptions(selectedSection);
+    const visibleCategories = selectedSection === 'all' ? [...serviceCategories,...customCategories.map(item=>['custom:'+item.id,item.name])] : categoryOptions(selectedSection);
     [['all','Все'],...visibleCategories].forEach(([key,label]) => {
       const b = el('button',{type:'button',className:`usta-category${key===category?' active':''}`,textContent:label});
       b.onclick=()=>{category=key;render();};
@@ -922,11 +922,15 @@
       try{
         let categoryValue = cat.value;
         if (cat.value === '__custom__') {
-          const categoryName = customCat.value.trim().replace(/\\s+/g,' ');
+          const categoryName = customCat.value.trim().replace(/\s+/g,' ');
           const normalizedName = categoryName.toLocaleLowerCase('ru-RU');
-          const categoryResult = await auth.client.from('custom_categories').upsert({
+          let categoryResult = await auth.client.from('custom_categories').insert({
             section:section.value,name:categoryName,normalized_name:normalizedName
-          },{onConflict:'section,normalized_name'}).select('id,section,name').single();
+          }).select('id,section,name').single();
+          if (categoryResult.error && categoryResult.error.code === '23505') {
+            categoryResult = await auth.client.from('custom_categories')
+              .select('id,section,name').eq('section',section.value).eq('normalized_name',normalizedName).single();
+          }
           if (categoryResult.error || !categoryResult.data) {
             throw new Error(categoryResult.error ? categoryResult.error.message : 'Не удалось сохранить категорию.');
           }
