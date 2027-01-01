@@ -54,42 +54,6 @@
       node('div', {}, followingValue, node('span', { textContent: 'Подписки' }))
     );
     section.append(stats);
-    const searchForm = node('form', { className: 'usta-social-search' });
-    const searchInput = node('input', { type: 'search', placeholder: 'Найти пользователя по имени или @username', maxlength: 60, autocomplete: 'off' });
-    const searchButton = node('button', { type: 'submit', className: 'usta-primary-button', textContent: 'Найти' });
-    const results = node('div', { className: 'usta-social-results', 'aria-live': 'polite' });
-    searchForm.append(searchInput, searchButton);
-    searchForm.onsubmit = async event => {
-      event.preventDefault();
-      const term = searchInput.value.trim().replace(/[%,()]/g, ' ');
-      if (term.length < 2) { notify('Введите минимум 2 символа'); return; }
-      searchButton.disabled = true;
-      results.replaceChildren(node('p', { className: 'usta-muted', textContent: 'Поиск…' }));
-      const safe = term.replace(/^@/, '');
-      const { data, error } = await db.from('public_profiles')
-        .select('id,username,full_name,avatar_url')
-        .or('username.ilike.%' + safe + '%,full_name.ilike.%' + safe + '%')
-        .neq('id', id).limit(12);
-      searchButton.disabled = false;
-      results.replaceChildren();
-      if (error) { results.append(node('p', { className: 'usta-muted', textContent: 'Поиск временно недоступен: ' + error.message })); return; }
-      if (!data || !data.length) { results.append(node('p', { className: 'usta-muted', textContent: 'Пользователи не найдены.' })); return; }
-      for (const profile of data) {
-        const { data: relation } = await db.from('user_follows').select('follower_id').eq('follower_id', id).eq('followed_id', profile.id).maybeSingle();
-        const avatar = profile.avatar_url
-          ? node('img', { src: profile.avatar_url, alt: '', loading: 'lazy' })
-          : node('span', { className: 'usta-social-avatar-fallback', textContent: (profile.full_name || profile.username || 'U').charAt(0).toUpperCase() });
-        const row = node('article', { className: 'usta-social-user' },
-          node('div', { className: 'usta-social-avatar' }, avatar),
-          node('div', { className: 'usta-social-user-copy' },
-            node('strong', { textContent: profile.full_name || profile.username || 'Пользователь USTA' }),
-            node('span', { textContent: profile.username ? '@' + profile.username : 'Профиль USTA' })),
-          await followButton(profile, !!relation)
-        );
-        results.append(row);
-      }
-    };
-    section.append(searchForm, results);
     const followedTitle = node('h3', { textContent: 'Вы подписаны на' });
     const followedList = node('div', { className: 'usta-social-following' });
     section.append(followedTitle, followedList);

@@ -273,7 +273,7 @@ test('privacy page, cookie consent and branded startup assets are shipped in the
   assert.match(auth, /showCookieBanner\(\);/);
   assert.match(index, /usta-startup-logo/);
   assert.match(manifest, /#173b72/);
-  assert.match(sw, /usta-shell-v27/);
+  assert.match(sw, /usta-shell-v28/);
   assert.match(sw, /privacy-policy\.html/);
 });
 
@@ -327,4 +327,19 @@ test('admin dashboard exposes daily traffic, popular routes and recent activity'
   assert.match(migration, /visits_by_day/);
   assert.match(migration, /Недостаточно прав/);
   assert.match(styles, /\.usta-admin-chart/);
+});
+
+
+test('Instagram post actions, video uploads and random public IDs are wired', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701010002_random_public_listing_ids.sql', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(market, /usta-post-actions/);
+  assert.match(market, /get_listing_like_count/);
+  assert.match(market, /shareListing\(item\)/);
+  assert.match(market, /video\/mp4,video\/webm/);
+  assert.match(market, /isVideoMedia/);
+  assert.match(migration, /generate_listing_public_id/);
+  assert.match(migration, /random\(\)/);
+  assert.doesNotMatch(html, /data-header-route="favorites"/);
 });
