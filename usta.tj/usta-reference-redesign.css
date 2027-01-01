@@ -669,3 +669,43 @@ html.usta-dark .usta-auction-bid-line span{color:#a7b6ca}
 }
 html.usta-dark .usta-profile-summary,html.usta-dark .usta-profile-favorite-list .usta-card,html.usta-dark .usta-profile-subscription{background:#21334c!important}
 html.usta-dark .usta-profile-favorites>.usta-muted{background:#1b2b42!important;color:#b6c6dc}
+
+
+/* USTA usability refinement */
+:root{--usta-radius:18px}
+.usta-card,.usta-panel,.usta-detail-photo,.usta-drawer,.usta-modal-card,.usta-subscription-offer-card,
+.usta-conversation-card,.usta-category,.usta-primary-button,.usta-secondary-button,
+.usta-contact-button,.usta-icon-button,.usta-bottom-icon{border-radius:16px!important}
+.usta-primary-button,.usta-bottom-item.is-active .usta-bottom-icon{background:#f2c400;color:#102a56}
+.usta-bottom-item.is-active{color:#123a75}
+.usta-secondary-button,.usta-icon-button{border-color:#d7e2f1}
+.usta-detail-photo{touch-action:pan-y;overflow:hidden;position:relative}
+.usta-detail-photo>img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.usta-photo-thumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.usta-photo-thumb{border-radius:12px!important;overflow:hidden}
+.usta-card-gallery{position:relative;overflow:hidden}
+.usta-card-gallery-track{scroll-snap-type:x mandatory;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}
+.usta-card-gallery-frame{scroll-snap-align:start}
+.usta-card-gallery-dots{display:flex!important;justify-content:center;gap:6px;position:absolute;bottom:9px;left:0;right:0;z-index:3;pointer-events:none}
+.usta-card-gallery-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.62);box-shadow:0 1px 4px #0008}
+.usta-card-gallery-dot.active{width:17px;border-radius:8px;background:#f2c400}
+.usta-detail-like-row{display:flex;align-items:center;gap:10px;margin:14px 0}
+.usta-detail-like{border:0;border-radius:14px;background:#fff3c4;color:#183d78;padding:11px 16px;font-weight:800}
+.usta-detail-like.is-liked{background:#f2c400;color:#17386e}
+.usta-detail-like-row strong{font-variant-numeric:tabular-nums;color:#17386e}
+.usta-detail-message-standalone{width:100%;margin:10px 0}
+.usta-mine-listing{display:grid;grid-template-columns:minmax(120px,38%) minmax(0,1fr);align-items:start;gap:12px;padding:12px}
+.usta-mine-listing>.usta-card{min-width:0;margin:0;align-self:start}
+.usta-mine-listing>.usta-card .usta-card-gallery{aspect-ratio:1/1}
+.usta-mine-listing>.usta-card .usta-card-content{padding:9px}
+.usta-mine-listing>.usta-card .usta-card-content h3{font-size:14px}
+.usta-mine-listing>.usta-card-public-id,.usta-mine-listing>.usta-listing-duration,
+.usta-mine-listing>.usta-seller-stats,.usta-mine-listing>.usta-listing-dates,
+.usta-mine-listing>.usta-listing-time-track,.usta-mine-listing>.usta-listing-status-toggle,
+.usta-mine-listing>.usta-listing-pay-button{grid-column:2;min-width:0}
+.usta-mine-listing>.usta-listing-duration{margin:0}
+.usta-mine-listing .usta-seller-stats,.usta-mine-listing .usta-listing-dates{display:grid;gap:5px;font-size:12px}
+.usta-drawer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
+.usta-drawer-menu button{border-radius:15px!important;border:0!important;background:#f3f6fb!important}
+.usta-search input{border-radius:16px!important}
+@media(max-width:620px){.usta-mine-listing{grid-template-columns:112px minmax(0,1fr);gap:9px;padding:10px}.usta-mine-listing>.usta-card .usta-card-content{padding:7px}.usta-mine-listing>.usta-listing-dates{font-size:10px}}
