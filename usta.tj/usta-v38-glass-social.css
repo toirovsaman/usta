@@ -961,3 +961,12 @@ html.usta-dark .usta-pro-section.active{
   background:#f2f2f2!important;color:#111!important;border-color:#f2f2f2!important;
 }
 html.usta-dark .usta-upload-preview.is-long-press-dragging{outline-color:#f2f2f2!important}
+
+.usta-whatsapp-button,.usta-whatsapp-button:hover,.usta-whatsapp-button:focus-visible{
+  background:#171717!important;color:#fff!important;border-color:#171717!important;box-shadow:none!important;
+}
+.usta-whatsapp-button .usta-contact-icon,.usta-whatsapp-button svg{color:#fff!important;fill:none!important;stroke:currentColor!important}
+html.usta-dark .usta-whatsapp-button,html.usta-dark .usta-whatsapp-button:hover{
+  background:#f2f2f2!important;color:#111!important;border-color:#f2f2f2!important;
+}
+html.usta-dark .usta-whatsapp-button .usta-contact-icon,html.usta-dark .usta-whatsapp-button svg{color:#111!important;stroke:currentColor!important}
