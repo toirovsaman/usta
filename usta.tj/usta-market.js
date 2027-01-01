@@ -798,7 +798,17 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'});
-        frame.append(isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()}):el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
+        const mediaPlaceholder=el('span',{className:'usta-media-placeholder','aria-hidden':'true'});
+        if(isVideoMedia(url)){
+          const video=el('video',{src:url,controls:true,playsInline:true,preload:'none','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()});
+          video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
+          frame.append(mediaPlaceholder,video);
+        }else{
+          const photo=el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',decoding:'async',fetchPriority:'low',draggable:false});
+          photo.addEventListener('load',()=>mediaPlaceholder.remove(),{once:true});
+          photo.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
+          frame.append(mediaPlaceholder,photo);
+        }
         track.append(frame);
       });
       dots.append(...dotNodes);
