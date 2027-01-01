@@ -658,3 +658,18 @@ test('v56 fixes active icon fills, horizontal media swipes, sun glow, profile co
   assert.match(profile, /item\.photoPositions&&item\.photoPositions\[0\]/);
   assert.match(market, /searchParams\.set\('v','56'\)/);
 });
+
+
+test('v57 navigation icons use shape-clipped animated liquid fill with light neutral colors in both themes', async () => {
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(index, /usta-nav-home-clip/);
+  assert.match(index, /usta-nav-messages-clip/);
+  assert.match(index, /usta-nav-search-clip/);
+  assert.match(index, /usta-nav-profile-clip/);
+  assert.match(index, /class="usta-nav-liquid"/);
+  assert.match(styles, /@property --usta-wave-phase/);
+  assert.match(styles, /sin\(var\(--usta-wave-phase/);
+  assert.match(styles, /html:not\(\.usta-dark\).*?usta-nav-liquid/s);
+  assert.match(styles, /html\.usta-dark.*?usta-nav-liquid/s);
+});
