@@ -354,7 +354,8 @@ test('profile editing, avatar uploads and Instagram post author actions are wire
   assert.match(market, /Добавить историю/);
   assert.match(market, /\['camera','Добавить историю','add-story'\]/);
   assert.match(market, /usta-post-author/);
-  assert.match(market, /♥ Лайк/);
+  assert.match(market, /usta-detail-like/);
+  assert.match(market, /innerHTML:'♡'/);
   assert.doesNotMatch(market, /♥ Нравится|♡ Нравится/);
   assert.match(auth, /refreshProfile: loadProfile/);
   assert.match(migration, /profiles_username_lower_uidx/);
