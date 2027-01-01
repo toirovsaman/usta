@@ -377,9 +377,9 @@
       (idSearch || category === 'all' || item.cat === category) &&
       !item.is_paused &&
       (!query || (idSearch ? String(item.public_id||'')===query : [item.title, item.desc, item.village, item.name, item.subcategory].join(' ').toLowerCase().includes(query))) &&
-      (!cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
-      (!minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
-      (!maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
+      (idSearch || !cityFilter || String(item.village || '').toLowerCase().includes(cityFilter.toLowerCase())) &&
+      (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
+      (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
   }
 
