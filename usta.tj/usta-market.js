@@ -1436,7 +1436,7 @@
     const userId=auth.session.user.id;
     const name=profile.full_name||profile.name||(profile.email?profile.email.split('@')[0]:'Пользователь USTA');
     const username=profile.username||('user_'+userId.slice(0,8));
-    const mine=listings.filter(item=>item.user_id===userId&&item.status==='active'&&!item.is_paused&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now()));
+    const mine=listings.filter(item=>item.user_id===userId);
     const [followers,following,storiesResult]=await Promise.all([
       auth.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',userId),
       auth.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',userId),
@@ -1463,7 +1463,7 @@
     if(!subscriptionActive)addStory.onclick=()=>openPayment('subscription');
     else addStory.onclick=()=>{
       const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',hidden:true});
-      picker.onchange=async()=>{
+      picker.onchange=async()=>{\n        picker.remove();
         const file=picker.files&&picker.files[0];if(!file)return;
         if(file.size>5*1024*1024){toast('Фото истории должно быть не больше 5 МБ.');return;}
         toast('Загружаем историю…');
@@ -1477,7 +1477,7 @@
         if(saved.error){toast(saved.error.message||'Не удалось опубликовать историю.');return;}
         toast('История опубликована на 24 часа.');await renderProfile();
       };
-      picker.click();
+      document.body.append(picker);picker.click();
     };
     storyBar.append(addStory);
     const stories=storiesResult.data||[];
@@ -1570,7 +1570,7 @@
   }
 
   function restoreNavigationState() {
-    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing'];
+    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
     if(hash.startsWith('messages/')) {
