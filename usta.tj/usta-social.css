@@ -46,3 +46,21 @@ html.usta-dark .usta-profile-modal{background:#111e31!important;color:#edf4ff!im
 html.usta-dark .usta-profile-modal input{background:#0c192a!important;border-color:#263852!important;color:#edf4ff!important}
 html.usta-dark .usta-profile-menu-action{background:#1b2b41!important;color:#edf4ff!important}
 @media(max-width:520px){.usta-profile-avatar{flex-basis:86px!important;width:86px!important;height:86px!important}.usta-profile-top{gap:12px!important}}
+
+
+/* Feed cards use a full Instagram-style post layout */
+.usta-pro-feed.usta-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+.usta-pro-feed .usta-card{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;border:0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 5px 22px rgba(20,40,70,.07)!important}
+.usta-pro-feed .usta-card-gallery{width:100%!important;aspect-ratio:1/1!important;border-radius:0!important}
+.usta-pro-feed .usta-card-content-button{display:block!important;width:100%!important}
+.usta-pro-feed .usta-card-content{padding:12px 14px 7px!important}
+.usta-pro-feed .usta-card-content .usta-price{font-size:17px!important;margin-bottom:5px!important}
+.usta-pro-feed .usta-card-content h3{font-size:16px!important;margin:0 0 5px!important}
+.usta-card-description{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;margin:0 0 8px!important;color:#586b82!important;font-size:13px!important;line-height:1.45!important}
+.usta-pro-feed .usta-card-public-id{padding:0 14px 5px!important}
+.usta-pro-feed .usta-post-actions{order:5!important;border-top:0!important;padding:8px 13px 3px!important}
+.usta-pro-feed .usta-post-author{order:6!important;border-top:1px solid #f0f2f5!important}
+.usta-pro-feed .usta-top-badge{align-self:flex-start!important;margin:3px 12px!important}
+html.usta-dark .usta-pro-feed .usta-card{background:#111e31!important}
+html.usta-dark .usta-card-description{color:#a8b8cc!important}
+@media(min-width:760px){.usta-pro-feed.usta-grid{max-width:680px!important;margin-inline:auto!important}.usta-pro-feed .usta-card-gallery{max-height:680px!important}}
