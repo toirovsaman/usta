@@ -193,7 +193,7 @@ test('navigation route and message thread survive reload; profile is available i
   assert.match(market, /function restoreNavigationState\(\)/);
   assert.match(market, /localStorage\.setItem\('usta_last_route',route\)/);
   assert.match(market, /messages\/.*currentConversationId/);
-  assert.match(market, /\['◉','Профиль','profile'\]/);
+  assert.match(market, /\['user','Профиль','profile'\]/);
   assert.doesNotMatch(market, /window\.addEventListener\('popstate',[\s\S]*?route = 'home';/);
 });
 
