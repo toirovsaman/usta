@@ -817,3 +817,11 @@ html.usta-dark .usta-loading-skeleton{background:rgba(25,31,42,.72)!important}
 .usta-create-form .usta-form-title{margin-bottom:14px!important}
 html.usta-dark .usta-youtube-upload{background:#1c2633!important;border-color:#354153!important}
 @media(max-width:520px){.usta-profile-page .usta-profile-avatar{width:104px!important;height:104px!important;min-width:104px!important;flex-basis:104px!important}.usta-profile-page .usta-profile-top{gap:14px!important}.usta-owner-action{flex:1 1 100%!important}.usta-listing-tools{width:100%!important}}
+
+/* Ensure all active navigation variants mark the glyph, not its container */
+.usta-pro-sections .usta-pro-section.active,.usta-category.active{background:transparent!important;color:#111!important;border-color:transparent!important;box-shadow:none!important}
+.usta-pro-sections .usta-pro-section.active svg,.usta-category.active svg{fill:currentColor!important;stroke:currentColor!important}
+html.usta-dark .usta-pro-sections .usta-pro-section.active,html.usta-dark .usta-category.active{background:transparent!important;color:#fff!important}
+html.usta-dark .usta-pro-sections .usta-pro-section.active svg,html.usta-dark .usta-category.active svg{fill:currentColor!important;stroke:currentColor!important}
+.usta-listing-tools .usta-listing-copy-button{font-size:13px!important}
+.usta-listing-tools .usta-listing-share-button{font-size:13px!important}
