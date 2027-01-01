@@ -667,7 +667,7 @@
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'});
-        frame.append(isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1)}):el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
+        frame.append(isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>event.stopPropagation()}):el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',draggable:false}));
         track.append(frame);
       });
       dots.append(...dotNodes);
@@ -944,9 +944,9 @@
     photoFile.onchange=()=>{
       const files=Array.from(photoFile.files||[]);
       photoPreview.replaceChildren(...files.slice(0,10).map(file=>{
-        const img=el('img',{alt:file.name});
-        img.src=URL.createObjectURL(file);
-        return el('div',{className:'usta-upload-preview'},img);
+        const preview=file.type.startsWith('video/')?el('video',{muted:true,playsInline:true,preload:'metadata'}):el('img',{alt:file.name});
+        preview.src=URL.createObjectURL(file);
+        return el('div',{className:'usta-upload-preview'},preview);
       }));
       photoHint.textContent=files.length>10
         ? 'Выбрано '+files.length+' фото. Будут загружены первые 10.'
