@@ -210,13 +210,89 @@
   }
 
   async function shareListing(item) {
-    const url=listingShareUrl(item);
-    const title=item.title||'Объявление USTA';
-    if(navigator.share) {
-      try { await navigator.share({title:title,text:'Объявление USTA №'+item.public_id,url:url}); return; }
-      catch(error) { if(error && error.name==='AbortError') return; }
+    if(!window.USTA_AUTH?.session){await copyText(listingShareUrl(item),'Ссылка на объявление скопирована.');return;}
+    await openListingShareSheet(item);
+  }
+
+  async function openListingShareSheet(item) {
+    const auth=window.USTA_AUTH,db=auth&&auth.client,userId=auth&&auth.session&&auth.session.user.id;
+    if(!db||!userId){await copyText(listingShareUrl(item),'Ссылка на объявление скопирована.');return;}
+    const url=listingShareUrl(item),title=item.title||'Объявление USTA';
+    const message='Посмотри объявление «'+title+'» в USTA: '+url;
+    const overlay=el('div',{className:'usta-share-overlay',role:'dialog','aria-modal':'true','aria-label':'Поделиться объявлением'});
+    const sheet=el('section',{className:'usta-share-sheet'});
+    const search=el('input',{type:'search',className:'usta-share-search',placeholder:'Поиск людей, групп и каналов…',autocomplete:'off'});
+    const tabs=el('nav',{className:'usta-share-tabs'},...['people','groups','channels'].map((tab,index)=>el('button',{type:'button',className:'usta-share-tab'+(!index?' active':''),textContent:['Люди','Группы','Каналы'][index],onclick:()=>activate(tab)})));
+    const results=el('div',{className:'usta-share-results'});
+    const external=el('div',{className:'usta-share-external'},
+      el('button',{type:'button',className:'usta-share-external-action',onclick:()=>copyText(url,'Ссылка скопирована.')},el('span',{className:'usta-share-brand-icon',textContent:'⧉'}),el('span',{textContent:'Копировать'})),
+      el('button',{type:'button',className:'usta-share-external-action',onclick:()=>window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')},el('span',{className:'usta-share-brand-icon',textContent:'◉'}),el('span',{textContent:'WhatsApp'})),
+      el('button',{type:'button',className:'usta-share-external-action',onclick:()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('Объявление USTA: '+title),'_blank','noopener,noreferrer')},el('span',{className:'usta-share-brand-icon',textContent:'➤'}),el('span',{textContent:'Telegram'})),
+      el('button',{type:'button',className:'usta-share-external-action',onclick:async()=>{if(navigator.share){try{await navigator.share({title,text:message,url});return;}catch(error){if(error&&error.name==='AbortError')return;}}await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение.');window.open('https://www.instagram.com/direct/inbox/','_blank','noopener,noreferrer');}},el('span',{className:'usta-share-brand-icon',textContent:'◎'}),el('span',{textContent:'Instagram'}))
+    );
+    const close=()=>overlay.remove();
+    const header=el('header',{className:'usta-share-header'},el('strong',{textContent:'Поделиться'}),el('button',{type:'button',className:'usta-share-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
+    sheet.append(el('div',{className:'usta-share-handle'}),header,tabs,el('div',{className:'usta-share-search-wrap'},search),results,el('div',{className:'usta-share-divider'}),external);
+    overlay.append(sheet);overlay.addEventListener('click',event=>{if(event.target===overlay)close();});document.body.append(overlay);
+    let active='people',all={people:[],groups:[],channels:[]};
+    const empty=()=>results.replaceChildren(el('p',{className:'usta-share-empty',textContent:'Ничего не найдено.'}));
+    const personLabel=p=>p.full_name||(p.username?'@'+p.username:'Пользователь USTA');
+    async function sendToConversation(conversation,person,button){
+      button.disabled=true;
+      const inserted=await db.from('conversation_messages').insert({conversation_id:conversation.id,sender_id:userId,body:message});
+      button.disabled=false;
+      if(inserted.error){toast(inserted.error.message||'Не удалось отправить сообщение.');return;}
+      messageListCache=null;toast('Объявление отправлено пользователю '+personLabel(person)+'.');close();
     }
-    await copyText(url,'Ссылка на объявление скопирована.');
+    async function sendToCommunity(community,button){
+      button.disabled=true;
+      const membership=await db.from('community_members').select('community_id').eq('community_id',community.id).eq('user_id',userId).maybeSingle();
+      const canPost=community.owner_id===userId||(community.kind==='group'&&!!membership.data);
+      if(!canPost){button.disabled=false;toast(community.kind==='channel'?'Отправлять публикации в канал может только владелец.':'Сначала вступите в группу.');return;}
+      const inserted=await db.from('community_posts').insert({community_id:community.id,author_id:userId,body:message,media_paths:[]});
+      button.disabled=false;
+      if(inserted.error){toast(inserted.error.message||'Не удалось отправить в сообщество.');return;}
+      communityListCache=null;toast('Объявление опубликовано в «'+community.name+'».');close();
+    }
+    function renderRows(){
+      const q=search.value.trim().toLocaleLowerCase('ru');
+      const rows=all[active].filter(row=>{
+        const text=active==='people'?personLabel(row.person)+' '+(row.listing_title||''):row.name+' '+(row.username||'')+' '+(row.description||'');
+        return !q||text.toLocaleLowerCase('ru').includes(q);
+      });
+      results.replaceChildren();
+      if(!rows.length){empty();return;}
+      rows.forEach(row=>{
+        const isPerson=active==='people',person=isPerson?row.person:null;
+        const label=isPerson?personLabel(person):row.name;
+        const avatar=el('span',{className:'usta-share-avatar'});
+        if(isPerson&&person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));
+        else avatar.textContent=isPerson?(label.trim().charAt(0).toUpperCase()||'U'):(active==='groups'?'👥':'📢');
+        const detail=isPerson?(row.listing_title||'Личная переписка'):(row.username?'@'+row.username:(active==='groups'?'Группа':'Канал'));
+        const button=el('button',{type:'button',className:'usta-share-recipient',onclick:()=>isPerson?sendToConversation(row,person,button):sendToCommunity(row,button)},avatar,el('span',{className:'usta-share-recipient-copy'},el('strong',{textContent:label}),el('small',{textContent:detail})),el('span',{className:'usta-share-send-icon',textContent:'➤'}));
+        results.append(button);
+      });
+    }
+    function activate(tab){active=tab;tabs.querySelectorAll('button').forEach(button=>button.classList.toggle('active',button.textContent===(tab==='people'?'Люди':tab==='groups'?'Группы':'Каналы')));renderRows();}
+    search.addEventListener('input',renderRows);
+    try{
+      const {data:conversations,error:conversationError}=await db.from('conversations').select('id,buyer_id,seller_id,listing_title,updated_at').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false}).limit(100);
+      if(conversationError)throw conversationError;
+      const counterpartIds=[...new Set((conversations||[]).map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+      const [profileResult,communityResult,memberResult]=await Promise.all([
+        counterpartIds.length?db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
+        db.from('communities').select('id,owner_id,kind,name,username,description,visibility,created_at').order('created_at',{ascending:false}).limit(100),
+        db.from('community_members').select('community_id').eq('user_id',userId)
+      ]);
+      if(communityResult.error)throw communityResult.error;
+      const profiles=new Map((profileResult.data||[]).map(person=>[person.id,person]));
+      all.people=(conversations||[]).map(row=>({ ...row,person:profiles.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{} }));
+      const joined=new Set((memberResult.data||[]).map(row=>row.community_id));
+      all.groups=(communityResult.data||[]).filter(c=>c.kind==='group'&&(c.owner_id===userId||joined.has(c.id)||c.visibility==='public'));
+      all.channels=(communityResult.data||[]).filter(c=>c.kind==='channel'&&(c.owner_id===userId||joined.has(c.id)));
+      renderRows();
+    }catch(error){results.replaceChildren(el('p',{className:'usta-share-empty',textContent:'Не удалось загрузить получателей. '+(error.message||'Повторите попытку.')}));}
+    search.focus();
   }
 
   async function trackListingView(item) {
