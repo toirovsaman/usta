@@ -414,7 +414,7 @@ test('Instagram-style direct messages, profile actions, and instant likes', asyn
   assert.match(market, /startDirectConversation\(targetId\)/);
   assert.match(market, /usta-message-search/);
   assert.match(market, /usta-conversation-avatar/);
-  assert.match(market, /async function appendMessage/);
+  assert.match(market, /const appendMessage=async/);
   assert.match(market, /like\.textContent='♥ '/);
   assert.doesNotMatch(market, /if \(route === 'favorites'\) renderFavorites\(\);[\s\S]*?else renderHome\(\);/);
   assert.match(market, /textContent:'Сообщение'/);
