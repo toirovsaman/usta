@@ -1021,3 +1021,54 @@ html.usta-dark .usta-chat-day-divider span{background:rgba(255,255,255,.08)!impo
 .usta-bottom-nav>.usta-bottom-create svg{
   width:25px!important;height:25px!important;stroke:#171717!important;stroke-width:2.4!important;
 }
+
+
+/* USTA: perfectly round, softly yellow create button in the bottom navigation. */
+.usta-bottom-nav>.usta-bottom-create,
+.usta-bottom-nav>.usta-bottom-create:hover,
+.usta-bottom-nav>.usta-bottom-create:focus-visible,
+.usta-bottom-nav>.usta-bottom-create:active{
+  flex:0 0 48px!important;
+  width:48px!important;
+  min-width:48px!important;
+  max-width:48px!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:0!important;
+  margin:0 4px!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:#f6d54a!important;
+  color:#202020!important;
+  box-shadow:0 3px 10px rgba(190,145,0,.18)!important;
+  transform:none!important;
+}
+.usta-bottom-nav>.usta-bottom-create .usta-bottom-icon{
+  width:100%!important;
+  height:100%!important;
+  display:grid!important;
+  place-items:center!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  color:#202020!important;
+  box-shadow:none!important;
+}
+.usta-bottom-nav>.usta-bottom-create svg{
+  width:25px!important;
+  height:25px!important;
+  stroke:#202020!important;
+}
+html.usta-dark .usta-bottom-nav>.usta-bottom-create,
+html.usta-dark .usta-bottom-nav>.usta-bottom-create:hover,
+html.usta-dark .usta-bottom-nav>.usta-bottom-create:focus-visible,
+html.usta-dark .usta-bottom-nav>.usta-bottom-create:active{
+  background:#f6d54a!important;
+  color:#202020!important;
+  border-color:transparent!important;
+}
+html.usta-dark .usta-bottom-nav>.usta-bottom-create .usta-bottom-icon{color:#202020!important}
+html.usta-dark .usta-bottom-nav>.usta-bottom-create svg{stroke:#202020!important}
