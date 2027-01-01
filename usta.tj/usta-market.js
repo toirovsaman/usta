@@ -1335,7 +1335,7 @@
             toast('Перетащите файл в нужное место');
           },360);
         });
-        tile.addEventListener('pointermove',event=>{
+        const handleDocPointerMove=event=>{
           if(dragPointerId!==event.pointerId)return;
           if(!holdStarted)return;
           event.preventDefault();
@@ -1352,16 +1352,19 @@
             if(active)active.classList.add('is-long-press-dragging');
             photoPreview.classList.add('is-reordering');
           }
-        });
+        };
         const finishPointer=event=>{
           if(dragPointerId!==event.pointerId)return;
           clearHold();
           if(holdStarted){event.preventDefault();photoPreview.classList.remove('is-reordering');photoPreview.querySelectorAll('.is-long-press-dragging').forEach(node=>node.classList.remove('is-long-press-dragging'));}
           dragPointerId=null;holdStarted=false;
+          document.removeEventListener('pointermove',handleDocPointerMove);
+          document.removeEventListener('pointerup',finishPointer);
+          document.removeEventListener('pointercancel',finishPointer);
         };
-        tile.addEventListener('pointerup',finishPointer);
-        tile.addEventListener('pointercancel',finishPointer);
-        tile.addEventListener('lostpointercapture',finishPointer);
+        document.addEventListener('pointermove',handleDocPointerMove,{passive:false});
+        document.addEventListener('pointerup',finishPointer);
+        document.addEventListener('pointercancel',finishPointer);
         const controls=el('div',{className:'usta-upload-preview-controls'});
         controls.append(
           el('span',{className:'usta-upload-position',textContent:(index+1)+'/'+selectedMediaFiles.length}),
