@@ -268,6 +268,6 @@ test('community feed includes group posts, channel announcements, comments and r
   assert.match(market, /community_posts/);
   assert.match(market, /community_post_comments/);
   assert.match(market, /community_post_reactions/);
-  assert.match(market, /'community'\+encodeURIComponent\(currentCommunityId\)/);
+  assert.match(market, /community\/\'\+encodeURIComponent\(currentCommunityId\)/);
   assert.match(market, /usta-community-\W/);
 });
