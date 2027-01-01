@@ -888,3 +888,38 @@ html.usta-dark #app input::placeholder,html.usta-dark #app textarea::placeholder
 .usta-listing-tools .usta-listing-id{padding:9px 10px!important;border-radius:10px!important;background:rgba(120,130,145,.10)!important;}
 .usta-listing-tools .usta-listing-message-button{min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;}
 .usta-listing-tools .usta-listing-share-button,.usta-listing-tools .usta-listing-copy-button{min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;border:1px solid rgba(120,130,145,.22)!important;}
+
+
+/* v50: active bottom navigation highlights the glyph only, never its button tile. */
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create),
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active,
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create):hover,
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create):focus-visible,
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create):active{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+  outline:none!important;
+}
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active{color:#f5c400!important}
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon svg{
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.9!important;
+  transition:color .16s ease,stroke-width .16s ease!important;
+}
+.usta-bottom-nav>[data-bottom-route="home"].is-active .usta-bottom-icon svg path:first-child,
+.usta-bottom-nav>[data-bottom-route="messages"].is-active .usta-bottom-icon svg path:first-child,
+.usta-bottom-nav>[data-bottom-profile].is-active .usta-bottom-icon svg circle:first-child{
+  fill:currentColor!important;
+  stroke:currentColor!important;
+}
+.usta-bottom-nav>[data-bottom-route="home"].is-active .usta-bottom-icon svg path:first-child{fill:currentColor!important}
+.usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active .usta-bottom-icon svg{stroke-width:2.2!important}
+html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create).is-active{background:transparent!important;color:#f5c400!important}
+html.usta-dark .usta-bottom-nav>.usta-bottom-item:not(.usta-bottom-create) .usta-bottom-icon{background:transparent!important;box-shadow:none!important}
