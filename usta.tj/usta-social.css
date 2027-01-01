@@ -171,3 +171,27 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble{background:linear-gra
  .usta-profile-page .usta-profile-post-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
  .usta-profile-page .usta-profile-post-meta{bottom:5px!important;padding:3px 5px!important;font-size:10px!important}
 }
+
+
+/* Instagram-like story camera and timestamps */
+.usta-story-age{display:block!important;font-size:10px!important;line-height:1.1!important;color:#8995a5!important;text-align:center!important;margin-top:2px!important}
+.usta-story-viewer{position:fixed!important;z-index:10000!important;inset:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;background:#090b10!important;padding:18px!important}
+.usta-story-viewer>img,.usta-story-viewer>video{width:min(100%,480px)!important;height:min(78vh,850px)!important;object-fit:contain!important;border-radius:14px!important}
+.usta-story-viewer-head{position:absolute!important;top:max(16px,env(safe-area-inset-top))!important;left:16px!important;right:16px!important;display:flex!important;align-items:center!important;gap:9px!important;color:#fff!important;z-index:2!important}
+.usta-story-viewer-head strong{font-size:13px!important}.usta-story-viewer-head time{font-size:11px!important;color:#d1d5db!important}
+.usta-story-viewer-avatar{width:34px!important;height:34px!important;border-radius:50%!important;overflow:hidden!important;background:#34445b!important;display:grid!important;place-items:center!important}
+.usta-story-viewer-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-story-viewer-head .usta-story-close{position:static!important;margin-left:auto!important}
+.usta-story-progress{position:absolute!important;top:max(8px,env(safe-area-inset-top))!important;left:14px!important;right:14px!important;height:3px!important;background:#ffffff55!important;border-radius:5px!important;overflow:hidden!important}
+.usta-story-progress span{display:block!important;height:100%!important;width:100%!important;background:#fff!important;transform-origin:left!important;animation:usta-story-progress linear forwards!important}
+@keyframes usta-story-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.usta-camera-overlay{position:fixed!important;z-index:11000!important;inset:0!important;background:#050608!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:16px!important;padding-top:max(16px,env(safe-area-inset-top))!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}
+.usta-camera-preview{position:relative!important;width:min(100%,480px)!important;flex:1!important;min-height:0!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:18px!important;background:#15171b!important}
+.usta-camera-preview video,.usta-camera-preview img{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-camera-close{position:absolute!important;top:max(14px,env(safe-area-inset-top))!important;right:18px!important;z-index:2!important;border:0!important;background:#ffffff22!important;color:#fff!important;border-radius:50%!important;width:42px!important;height:42px!important;font-size:28px!important}
+.usta-camera-status{min-height:20px!important;margin:8px 0!important;font-size:12px!important;color:#d0d5dd!important;text-align:center!important}
+.usta-camera-caption{width:min(100%,480px)!important;margin:4px 0 10px!important;border:0!important;border-radius:12px!important;background:#20242b!important;color:#fff!important;padding:12px!important}
+.usta-camera-controls{width:min(100%,480px)!important;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:12px 14px max(12px,env(safe-area-inset-bottom))!important}
+.usta-camera-side-action{white-space:pre-line!important;min-width:66px!important;border:0!important;background:transparent!important;color:#fff!important;font-size:12px!important;line-height:1.6!important}
+.usta-camera-shutter{width:72px!important;height:72px!important;border:5px solid #fff!important;border-radius:50%!important;background:#ffffff22!important;box-shadow:inset 0 0 0 3px #111!important}
+.usta-camera-shutter:disabled{opacity:.45!important}
