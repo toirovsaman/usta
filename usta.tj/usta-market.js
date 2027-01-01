@@ -366,7 +366,7 @@
       const controls=el('div',{className:'usta-community-card-actions'});
       if(!own&&!isJoined&&item.visibility==='public'){
         controls.append(el('button',{type:'button',className:'usta-secondary-button usta-community-join',textContent:'Вступить',onclick:async event=>{
-          const button=event.currentTarget;button.disabled=true;
+          event.stopPropagation();const button=event.currentTarget;button.disabled=true;
           const result=await client.rpc('join_community',{p_community_id:item.id});
           if(result.error){button.disabled=false;toast(result.error.message||'Не удалось вступить.');return;}
           toast('Вы вступили в сообщество.');await renderMessages();
@@ -474,7 +474,7 @@
     }else if(community.kind==='channel'&&!isOwner){
       feed.append(el('p',{className:'usta-community-feed-hint',textContent:'Публиковать здесь может владелец сообщества.'}));
     }
-    if(!rows.length)feed.append(emptyState('Пока нет публикаций',community.kind==='channel'?'В этом канале ещё нет новостей.':'Будьте первым — начните обсуждение.'));
+    if(!rows.length)feed.append(emptyState('Пока нет публикаций',community.kind==='channel'?'В этой ленте ещё нет публикаций.':'Будьте первым — начните обсуждение.'));
     rows.forEach(post=>{
       const profile=profileMap.get(post.author_id)||{};
       const authorName=profile.full_name||profile.username||'Участник USTA';
