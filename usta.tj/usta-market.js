@@ -64,6 +64,8 @@
   let messageChannel = null;
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
+  let notificationChannel = null;
+  let notificationRefreshTimer = null;
   let sharedListingHandled = false;
   const listingAuthorCache = new Map();
 
@@ -1001,12 +1003,26 @@
       el('button',{type:'button',className:'usta-story-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
     const media=isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,muted:true,loop:true,playsInline:true,preload:'auto'}):el('img',{src:story.media_url,alt:story.caption||'История'});
     const content=el('div',{className:'usta-story-engagement'});
-    const views=el('div',{className:'usta-story-view-count',textContent:own?'Загрузка просмотров…':''});
+    const views=el('div',{className:'usta-story-view-count',textContent:''});
     const comments=el('div',{className:'usta-story-comments'});
+    const likes=el('div',{className:'usta-story-like-count'});
+    const likeButton=el('button',{type:'button',className:'usta-story-action usta-story-like-button','aria-label':'Нравится',textContent:'♡'});
+    const shareButton=el('button',{type:'button',className:'usta-story-action usta-story-share-button','aria-label':'Поделиться историей',textContent:'➤',onclick:()=>share.click()});
+    const storyActions=el('div',{className:'usta-story-actions'},likeButton,shareButton);
     const commentList=el('div',{className:'usta-story-comment-list'});
     const commentInput=el('input',{type:'text',maxLength:1000,placeholder:'Ответить на историю…',className:'usta-story-comment-input'});
-    const send=el('button',{type:'button',className:'usta-story-comment-send',textContent:'Отправить'});
-    const form=el('form',{className:'usta-story-comment-form',onsubmit:event=>event.preventDefault()},commentInput,send);
+    const send=el('button',{type:'submit',className:'usta-story-comment-send',textContent:'➤','aria-label':'Отправить сообщение'});
+    const form=el('form',{className:'usta-story-comment-form',onsubmit:event=>{event.preventDefault();submitStoryComment();}},commentInput,send);
+    const submitStoryComment=async()=>{
+      if(!viewerId){auth&&auth.showAuthModal();return;}
+      const body=commentInput.value.trim();if(!body)return;
+      send.disabled=true;
+      const result=await db.from('user_story_comments').insert({story_id:story.id,user_id:viewerId,body});
+      send.disabled=false;
+      if(result.error){toast(result.error.message||'Не удалось отправить сообщение.');return;}
+      commentInput.value='';await loadComments();
+    };
+    commentInput.addEventListener('input',()=>form.classList.toggle('has-text',!!commentInput.value.trim()));
     const loadComments=async()=>{
       if(!db)return;
       const result=await db.from('user_story_comments').select('id,user_id,body,created_at').eq('story_id',story.id).order('created_at',{ascending:true}).limit(100);
@@ -1019,18 +1035,50 @@
       rows.forEach(row=>commentList.append(el('p',{className:'usta-story-comment'},el('strong',{textContent:names.get(row.user_id)||'Пользователь'}),document.createTextNode(' '+row.body))));
       if(!rows.length)commentList.append(el('small',{textContent:'Пока нет ответов.'}));
     };
-    send.onclick=async()=>{
-      if(!viewerId){auth&&auth.showAuthModal();return;}
-      const body=commentInput.value.trim();if(!body)return;
-      send.disabled=true;
-      const result=await db.from('user_story_comments').insert({story_id:story.id,user_id:viewerId,body});
-      send.disabled=false;
-      if(result.error){toast(result.error.message||'Не удалось отправить ответ.');return;}
-      commentInput.value='';await loadComments();
-    };
+    send.onclick=submitStoryComment;
+    let storyLikeRows=[];
+    if(db){
+      const [likeRows,myLike]=await Promise.all([
+        db.from('user_story_likes').select('user_id,created_at').eq('story_id',story.id).order('created_at',{ascending:false}).limit(200),
+        viewerId?db.from('user_story_likes').select('id').eq('story_id',story.id).eq('user_id',viewerId).maybeSingle():Promise.resolve({data:null})
+      ]);
+      storyLikeRows=likeRows.data||[];
+      const liked=!!myLike.data;
+      likeButton.textContent=liked?'♥':'♡';
+      likeButton.classList.toggle('is-liked',liked);
+      likeButton.onclick=async()=>{
+        if(!viewerId){auth&&auth.showAuthModal();return;}
+        likeButton.disabled=true;
+        const result=likedNow
+          ? await db.from('user_story_likes').delete().eq('story_id',story.id).eq('user_id',viewerId)
+          : await db.from('user_story_likes').insert({story_id:story.id,user_id:viewerId});
+        likeButton.disabled=false;
+        if(result.error){toast(result.error.message||'Не удалось поставить лайк.');return;}
+        likedNow=!likedNow;
+        storyLikeRows=likedNow?[{user_id:viewerId,created_at:new Date().toISOString()},...storyLikeRows]:storyLikeRows.filter(row=>row.user_id!==viewerId);
+        likeButton.textContent=likedNow?'♥':'♡';likeButton.classList.toggle('is-liked',likedNow);
+        renderStoryLikeSummary();
+      };
+      let likedNow=liked;
+      const renderStoryLikeSummary=async()=>{
+        likes.replaceChildren();
+        if(own){
+          likes.append(el('strong',{textContent:'♥ '+storyLikeRows.length+' лайков'}));
+          if(storyLikeRows.length){
+            const ids=[...new Set(storyLikeRows.map(row=>row.user_id))];
+            const people=await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
+            const peopleMap=new Map((people.data||[]).map(item=>[item.id,item]));
+            const list=el('div',{className:'usta-story-viewers'});
+            storyLikeRows.forEach(row=>{const personRow=peopleMap.get(row.user_id)||{};list.append(el('span',{textContent:personRow.username?'@'+personRow.username:(personRow.full_name||'Пользователь')}));});
+            likes.append(list);
+          }
+        }
+      };
+      await renderStoryLikeSummary();
+    }
     if(own&&db){
       const count=await db.from('user_story_views').select('id',{count:'exact',head:true}).eq('story_id',story.id);
-      views.textContent='👁 '+Number(count.error?0:(count.count||0))+' просмотров';
+      views.textContent=count.error||!count.count?'':'👁 '+Number(count.count)+' просмотров';
       const viewerRows=await db.from('user_story_views').select('viewer_id,created_at').eq('story_id',story.id).order('created_at',{ascending:false}).limit(100);
       if(!viewerRows.error&&viewerRows.data&&viewerRows.data.length){
         const ids=[...new Set(viewerRows.data.map(row=>row.viewer_id))];
@@ -1041,9 +1089,18 @@
         content.append(views,viewers);
       }else content.append(views);
     }
-    comments.append(el('strong',{textContent:'Ответы'}),commentList,form);
-    content.append(comments);
+    comments.append(commentList);
+    content.append(likes,comments,storyActions,form);
     if(storyGroup&&storyGroup.length>1){
+      let swipeStart=null;
+      overlay.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,video,form'))return;swipeStart={x:event.clientX,y:event.clientY};});
+      overlay.addEventListener('pointerup',event=>{
+        if(!swipeStart)return;
+        const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;swipeStart=null;
+        if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+        const nextIndex=dx<0?storyIndex+1:storyIndex-1;
+        if(nextIndex>=0&&nextIndex<storyGroup.length){close();openStoryViewer(storyGroup[nextIndex],person,null,storyGroup,nextIndex);}
+      });
       const controls=el('div',{className:'usta-story-nav-controls'});
       const previous=el('button',{type:'button',className:'usta-story-nav-button',textContent:'‹', 'aria-label':'Предыдущая история',disabled:storyIndex<=0,onclick:()=>{close();openStoryViewer(storyGroup[storyIndex-1],person,null,storyGroup,storyIndex-1);}});
       const next=el('button',{type:'button',className:'usta-story-nav-button',textContent:'›', 'aria-label':'Следующая история',disabled:storyIndex>=storyGroup.length-1,onclick:()=>{close();openStoryViewer(storyGroup[storyIndex+1],person,null,storyGroup,storyIndex+1);}});
@@ -1078,20 +1135,41 @@
   }
 
   function attachHorizontalMediaSwipe(track,onIndex){
-    let touch=null,pointer=null,suppressClickUntil=0;
-    const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+    let pointer=null,suppressClickUntil=0;
+    const width=()=>Math.max(1,track.getBoundingClientRect().width);
+    const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/width())));
     const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
-    const settle=()=>{const i=current();track.scrollTo({left:i*track.clientWidth,behavior:'smooth'});if(typeof onIndex==='function')onIndex(i);};
+    const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});if(typeof onIndex==='function')onIndex(i);};
+    track.style.touchAction='pan-y';
+    track.style.webkitOverflowScrolling='touch';
     track.addEventListener('scroll',notify,{passive:true});
-    track.addEventListener('touchstart',e=>{if(e.touches?.length===1){const t=e.touches[0];touch={x:t.clientX,y:t.clientY,left:track.scrollLeft,axis:null};}},{passive:true});
-    track.addEventListener('touchmove',e=>{if(!touch||e.touches?.length!==1)return;const t=e.touches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(!touch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)touch.axis=Math.abs(dx)>Math.abs(dy)*1.12?'x':'y';if(touch.axis==='x'){e.preventDefault();track.scrollLeft=touch.left-dx;suppressClickUntil=Date.now()+550;}},{passive:false});
-    track.addEventListener('touchend',()=>{if(touch?.axis==='x'){suppressClickUntil=Date.now()+550;settle();}touch=null;},{passive:true});
-    track.addEventListener('touchcancel',()=>{touch=null;},{passive:true});
-    track.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,left:track.scrollLeft,axis:null};try{track.setPointerCapture(e.pointerId);}catch(_){}});
-    track.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id||e.pointerType==='touch')return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(!pointer.axis&&Math.max(Math.abs(dx),Math.abs(dy))>5)pointer.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';if(pointer.axis==='x'){track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+450;}});
-    const end=e=>{if(!pointer||e.pointerId!==pointer.id)return;if(pointer.axis==='x'){suppressClickUntil=Date.now()+450;settle();}pointer=null;};
-    track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
-    track.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}},true);
+    track.addEventListener('dragstart',event=>event.preventDefault());
+    track.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,axis:null,moved:false};
+      try{track.setPointerCapture(event.pointerId);}catch(_){}
+    });
+    track.addEventListener('pointermove',event=>{
+      if(!pointer||event.pointerId!==pointer.id)return;
+      const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+      if(!pointer.axis&&Math.max(Math.abs(dx),Math.abs(dy))>8)pointer.axis=Math.abs(dx)>Math.abs(dy)*1.08?'x':'y';
+      if(pointer.axis==='x'){
+        pointer.moved=Math.abs(dx)>12;
+        track.scrollLeft=pointer.left-dx;
+        suppressClickUntil=Date.now()+650;
+        if(event.cancelable)event.preventDefault();
+      }
+    });
+    const end=event=>{
+      if(!pointer||event.pointerId!==pointer.id)return;
+      const moved=pointer.moved,axis=pointer.axis;
+      pointer=null;
+      if(axis==='x'){if(moved)suppressClickUntil=Date.now()+650;settle();}
+    };
+    track.addEventListener('pointerup',end);
+    track.addEventListener('pointercancel',end);
+    track.addEventListener('lostpointercapture',()=>{if(pointer){pointer=null;settle();}});
+    track.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}},true);
   }
 
   function listingCard(item) {
@@ -2523,6 +2601,63 @@
     client.from('page_view_events').insert({visitor_key:visitor,user_id:auth.session?auth.session.user.id:null,route}).then(()=>{});
   }
 
+  async function refreshNotificationBadge(){
+    const auth=window.USTA_AUTH,button=document.querySelector('[data-notifications]');
+    if(!button||!auth||!auth.session||!auth.client){if(button)button.hidden=true;return;}
+    button.hidden=false;
+    const result=await auth.client.from('user_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',auth.session.user.id).eq('is_read',false);
+    const count=result.error?0:Number(result.count||0);
+    let badge=button.querySelector('.usta-notification-badge');
+    if(count&&!badge){badge=el('span',{className:'usta-notification-badge'});button.append(badge);}
+    if(badge){badge.textContent=count>99?'99+':String(count);badge.hidden=!count;}
+    button.setAttribute('aria-label',count?'Уведомления, '+count+' новых':'Уведомления');
+  }
+  async function openNotifications(){
+    const auth=window.USTA_AUTH,db=auth&&auth.client,userId=auth&&auth.session&&auth.session.user.id;
+    if(!userId){auth&&auth.showAuthModal();return;}
+    const backdrop=el('div',{className:'usta-modal-backdrop usta-notifications-backdrop',onclick:event=>{if(event.target===backdrop)backdrop.remove();}});
+    const panel=el('section',{className:'usta-notifications-panel'},el('div',{className:'usta-notifications-heading'},el('h2',{textContent:'Уведомления'}),el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:()=>backdrop.remove()})));
+    const list=el('div',{className:'usta-notifications-list'},el('p',{textContent:'Загрузка…'}));
+    panel.append(list);backdrop.append(panel);document.body.append(backdrop);
+    const result=await db.from('user_notifications').select('id,actor_id,type,entity_id,created_at,is_read').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(80);
+    list.replaceChildren();
+    if(result.error){list.append(el('p',{textContent:'Не удалось загрузить уведомления.'}));return;}
+    const rows=result.data||[],ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
+    const profiles=ids.length?await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids):{data:[]};
+    const people=new Map((profiles.data||[]).map(person=>[person.id,person]));
+    if(!rows.length)list.append(el('p',{className:'usta-muted',textContent:'Пока нет уведомлений.'}));
+    rows.forEach(row=>{
+      const actor=people.get(row.actor_id)||{},name=actor.username?'@'+actor.username:(actor.full_name||'Пользователь');
+      const message=row.type==='story_like'?'отметил(а) вашу историю':row.type==='story_comment'?'прокомментировал(а) вашу историю':'подписался(ась) на вас';
+      const item=el('button',{type:'button',className:'usta-notification-item'+(row.is_read?'':' is-unread'),onclick:async()=>{
+        if(!row.is_read)await db.from('user_notifications').update({is_read:true}).eq('id',row.id).eq('recipient_id',userId);
+        backdrop.remove();await refreshNotificationBadge();
+        if(row.type==='follow'){openUserProfile(row.actor_id);return;}
+        const storyResult=await db.from('user_stories').select('*').eq('id',row.entity_id).maybeSingle();
+        if(storyResult.data){
+          const profile=actor.id?actor:(await db.from('public_profiles').select('id,username,full_name,avatar_url').eq('id',storyResult.data.user_id).maybeSingle()).data||{};
+          openStoryViewer(storyResult.data,profile,null);
+        }
+      }},actor.avatar_url?el('img',{src:actor.avatar_url,alt:''}):el('span',{className:'usta-notification-avatar',textContent:name.slice(0,1).toUpperCase()}),
+      el('span',{className:'usta-notification-copy'},el('strong',{textContent:name}),document.createTextNode(' '+message),el('time',{textContent:storyAge(row.created_at)})));
+      list.append(item);
+    });
+    const unread=rows.filter(row=>!row.is_read).map(row=>row.id);
+    if(unread.length){await db.from('user_notifications').update({is_read:true}).in('id',unread).eq('recipient_id',userId);await refreshNotificationBadge();}
+  }
+  function startNotificationUpdates(){
+    const auth=window.USTA_AUTH,db=auth&&auth.client,userId=auth&&auth.session&&auth.session.user.id;
+    if(!userId||!db)return;
+    refreshNotificationBadge();
+    if(notificationChannel)return;
+    notificationChannel=db.channel('usta-notifications-'+userId).on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'recipient_id=eq.'+userId},payload=>{
+      refreshNotificationBadge();
+      const row=payload.new||{};
+      const label=row.type==='story_like'?'Кто-то поставил лайк вашей истории':row.type==='story_comment'?'Новый комментарий к вашей истории':'Новый подписчик';
+      toast(label);
+    }).subscribe();
+  }
+
   async function renderAdminDashboard() {
     const auth=window.USTA_AUTH;if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));return;}
     app().replaceChildren(renderLoadingSkeleton('feed',5));
@@ -2535,6 +2670,7 @@
   }
 
   async function render() {
+    startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
       messageChannel = null;
@@ -2666,6 +2802,7 @@
   }
 
   document.addEventListener('click', event => {
+    if(event.target.closest('[data-notifications]')){openNotifications();return;}
     if(event.target.closest('[data-bottom-create]')){showCreateMenu();return;}
     const bottomRouteButton = event.target.closest('[data-bottom-route]');
     if (bottomRouteButton) {
