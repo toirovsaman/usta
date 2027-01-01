@@ -596,14 +596,28 @@
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
     }
+    const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
-      info.append(el('div', { className: 'usta-detail-actions' },
-        el('a', { href: `tel:+${digits}`, textContent: 'Позвонить' }),
-        el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener', textContent: 'Написать в WhatsApp' })
-      ));
+      const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
+      const call = el('a', { href: `tel:+${digits}`, className:'usta-contact-button usta-call-button' },
+        el('span',{className:'usta-contact-icon', 'aria-hidden':'true'},'☎'),
+        el('span',{textContent:'Позвонить'}));
+      const whatsapp = el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener', className:'usta-contact-button usta-whatsapp-button' },
+        el('span',{className:'usta-contact-icon usta-whatsapp-icon','aria-hidden':'true'},'◉'),
+        el('span',{textContent:'Написать в WhatsApp'}));
+      contactActions.append(call,whatsapp);
+      if (signedInUserId && item.user_id !== signedInUserId) {
+        contactActions.append(el('button',{type:'button',className:'usta-contact-button usta-message-button',onclick:()=>startConversation(item)},
+          el('span',{className:'usta-contact-icon','aria-hidden':'true'},'▱'),
+          el('span',{textContent:'Написать'})));
+      } else if (!signedInUserId) {
+        contactActions.append(el('button',{type:'button',className:'usta-contact-button usta-message-button',onclick:()=>window.USTA_AUTH&&window.USTA_AUTH.showAuthModal()},
+          el('span',{className:'usta-contact-icon','aria-hidden':'true'},'▱'),
+          el('span',{textContent:'Написать'})));
+      }
+      info.append(contactActions);
     }
-    const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
     if (signedInUserId && item.user_id === signedInUserId) {
       const ownerActions = el('div', { className: 'usta-detail-actions' });
       if (item.status !== 'pending_payment') {
@@ -885,7 +899,15 @@
       const permanent = item.opening_type === 'admin' || (item.opening_type === 'subscription' && !item.expires_at);
       const remaining=item.is_paused&&item.opening_type!=='subscription'?Number(item.paused_remaining_seconds||0):Math.max(0,Math.floor((new Date(item.expires_at||0).getTime()-Date.now())/1000));
       const days=Math.ceil(remaining/86400);
-      card.append(el('p',{className:'usta-muted',textContent:item.status==='pending_payment'?'Ожидает оплаты':(item.is_paused?(permanent?'На паузе · без срока':'На паузе · осталось '+days+' дн.'):(permanent?'Без срока действия':'Осталось '+days+' дн.'))}));
+      const weeks=Math.floor(days/7), extraDays=days%7;
+      const durationLabel=days<=0?'Срок закончился':(weeks?weeks+' нед. '+(extraDays?extraDays+' дн.':''):(days+' '+(days===1?'день':days<5?'дня':'дней')));
+      const statusLabel=item.status==='pending_payment'?'Ожидает оплаты':(permanent?(item.is_paused?'На паузе · без срока':'Без срока действия'):(item.is_paused?'На паузе · '+durationLabel:'Осталось '+durationLabel));
+      card.append(el('p',{className:'usta-muted usta-listing-duration',textContent:statusLabel}));
+      if(!permanent && item.status==='active'){
+        const totalSeconds=Math.max(1,Math.floor((new Date(item.expires_at||Date.now()).getTime()-new Date(item.created_at||Date.now()).getTime())/1000));
+        const progress=Math.max(0,Math.min(100,remaining/totalSeconds*100));
+        card.append(el('div',{className:'usta-listing-time-track','aria-label':'Осталось '+durationLabel},el('span',{style:'width:'+progress+'%'})));
+      }
       if(item.status==='pending_payment') card.append(el('button',{type:'button',className:'usta-primary-button usta-listing-pay-button',textContent:'Оплатить и опубликовать · 10 сомони',onclick:()=>openPayment('listing',item)}));
       const canResume = !!item.is_paused;
       const canPause = item.status === 'active' && !item.is_paused && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now());
