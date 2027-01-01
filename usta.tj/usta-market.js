@@ -1051,6 +1051,7 @@
       const body=replyInput.value.trim();if(!body||own)return;
       replySend.disabled=true;
       try{
+        close();
         await startDirectConversation(story.user_id);
         if(!currentConversationId)throw new Error('Не удалось открыть личный чат.');
         const result=await db.from('conversation_messages').insert({conversation_id:currentConversationId,sender_id:viewerId,body});
