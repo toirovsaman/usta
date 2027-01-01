@@ -644,7 +644,8 @@
     deleteAccount,
     saveListing,
     allListings,
-    deleteListing,
+        refreshProfile: loadProfile,
+deleteListing,
     pauseListing,
     resumeListing
   };

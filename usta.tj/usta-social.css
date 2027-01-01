@@ -14,3 +14,53 @@
 .usta-social-following-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--pro-line,#e5ebf3);font-size:13px}
 html.usta-dark .usta-social-panel{background:#111e31;border-color:#263852}html.usta-dark .usta-social-stats>div{background:#1a2a40}
 @media(max-width:420px){.usta-social-user{gap:7px}.usta-social-follow{padding:8px;font-size:11px}.usta-social-search button{min-width:68px}}
+
+
+/* Instagram-like profile and feed details */
+.usta-profile-top{align-items:center!important;gap:18px!important}
+.usta-profile-avatar{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 104px!important;width:104px!important;height:104px!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:50%!important;background:#e8eef7!important;color:#176ed2!important;font-size:36px!important;font-weight:800!important;cursor:pointer!important}
+.usta-profile-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-profile-avatar-edit{position:absolute!important;right:2px!important;bottom:2px!important;width:29px!important;height:29px!important;display:grid!important;place-items:center!important;border:3px solid #fff!important;border-radius:50%!important;background:#1677f8!important;color:#fff!important;font-size:21px!important;line-height:1!important}
+.usta-profile-edit-button{margin-top:9px!important;padding:8px 13px!important;border:0!important;border-radius:10px!important;background:rgba(22,119,248,.1)!important;color:#1269d3!important;font-size:12px!important;font-weight:700!important}
+.usta-profile-modal{position:relative!important;width:min(390px,calc(100vw - 32px))!important;display:grid!important;gap:12px!important;padding:24px 18px 18px!important;border-radius:22px!important;background:#fff!important;color:#14243a!important;box-shadow:0 22px 70px rgba(0,0,0,.22)!important}
+.usta-profile-modal h2{margin:0 0 5px!important;font-size:20px!important}
+.usta-profile-modal input{width:100%!important;min-height:48px!important;padding:12px 13px!important;border:1px solid #e5ebf3!important;border-radius:12px!important;background:#fff!important;color:#14243a!important}
+.usta-profile-modal label{font-size:13px!important;font-weight:700!important;margin-bottom:-8px!important}
+.usta-profile-menu-action{width:100%!important;min-height:48px!important;padding:12px 14px!important;border:0!important;border-radius:13px!important;background:#f1f5fa!important;color:#172b45!important;text-align:left!important;font-weight:650!important}
+.usta-post-author{display:flex!important;align-items:center!important;gap:9px!important;width:100%!important;padding:9px 13px 12px!important;border:0!important;background:transparent!important;color:inherit!important;text-align:left!important}
+.usta-post-author-avatar{width:34px!important;height:34px!important;flex:0 0 34px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;background:#eaf1fa!important;color:#176ed2!important;font-size:13px!important;font-weight:800!important}
+.usta-post-author-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+.usta-post-author-copy{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+.usta-post-author-copy strong{font-size:12px!important;font-weight:750!important}
+.usta-post-author-copy small{font-size:11px!important;color:#718096!important}
+.usta-post-actions{display:flex!important;align-items:center!important;gap:14px!important;padding:9px 13px 2px!important}
+.usta-post-like,.usta-post-share{border:0!important;background:transparent!important;color:inherit!important;font-size:13px!important;font-weight:700!important}
+.usta-post-like-count{font-size:12px!important;font-weight:700!important;color:inherit!important}
+.usta-profile-page .usta-stories-strip{margin-top:18px!important}
+.usta-profile-page .usta-profile-post-grid{margin-top:10px!important}
+.usta-drawer-profile{padding:8px 2px!important;margin:0 0 12px!important;border:0!important;border-radius:0!important;background:transparent!important}
+.usta-drawer-menu{gap:3px!important}
+.usta-drawer-menu button{border:0!important;border-radius:12px!important;background:transparent!important}
+.usta-drawer-menu button:active,.usta-drawer-menu button:hover{background:rgba(120,140,160,.12)!important}
+html.usta-dark .usta-profile-modal{background:#111e31!important;color:#edf4ff!important}
+html.usta-dark .usta-profile-modal input{background:#0c192a!important;border-color:#263852!important;color:#edf4ff!important}
+html.usta-dark .usta-profile-menu-action{background:#1b2b41!important;color:#edf4ff!important}
+@media(max-width:520px){.usta-profile-avatar{flex-basis:86px!important;width:86px!important;height:86px!important}.usta-profile-top{gap:12px!important}}
+
+
+/* Feed cards use a full Instagram-style post layout */
+.usta-pro-feed.usta-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+.usta-pro-feed .usta-card{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;border:0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 5px 22px rgba(20,40,70,.07)!important}
+.usta-pro-feed .usta-card-gallery{width:100%!important;aspect-ratio:1/1!important;border-radius:0!important}
+.usta-pro-feed .usta-card-content-button{display:block!important;width:100%!important}
+.usta-pro-feed .usta-card-content{padding:12px 14px 7px!important}
+.usta-pro-feed .usta-card-content .usta-price{font-size:17px!important;margin-bottom:5px!important}
+.usta-pro-feed .usta-card-content h3{font-size:16px!important;margin:0 0 5px!important}
+.usta-card-description{display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;margin:0 0 8px!important;color:#586b82!important;font-size:13px!important;line-height:1.45!important}
+.usta-pro-feed .usta-card-public-id{padding:0 14px 5px!important}
+.usta-pro-feed .usta-post-actions{order:5!important;border-top:0!important;padding:8px 13px 3px!important}
+.usta-pro-feed .usta-post-author{order:6!important;border-top:1px solid #f0f2f5!important}
+.usta-pro-feed .usta-top-badge{align-self:flex-start!important;margin:3px 12px!important}
+html.usta-dark .usta-pro-feed .usta-card{background:#111e31!important}
+html.usta-dark .usta-card-description{color:#a8b8cc!important}
+@media(min-width:760px){.usta-pro-feed.usta-grid{max-width:680px!important;margin-inline:auto!important}.usta-pro-feed .usta-card-gallery{max-height:680px!important}}
