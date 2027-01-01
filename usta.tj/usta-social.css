@@ -145,13 +145,10 @@ html.usta-dark .usta-youtube-upload .usta-gallery-picker,html.usta-dark .usta-se
 .usta-community-post-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0}
 .usta-community-post-media img{display:block;width:100%;max-height:320px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#e9eef5}
 .usta-story-item{min-width:78px!important;gap:6px!important}
-.usta-story-ring{width:72px!important;height:72px!important;flex:0 0 72px!important;display:grid!important;place-items:center!important;padding:3px!important;border-radius:50%!important;background:conic-gradient(#ffd84a,#ff9d35,#e84b79,#a54be4,#ffd84a)!important}
+.usta-story-ring{width:72px!important;height:72px!important;flex:0 0 72px!important;display:grid!important;place-items:center!important;padding:3px!important;border-radius:50%!important;background:#f5c400!important}
 .usta-story-ring img{width:100%!important;height:100%!important;border:2px solid var(--pro-card,#fff)!important;border-radius:50%!important;object-fit:cover!important}
 .usta-story-ring.is-viewed,.usta-story-item.is-viewed .usta-story-ring{background:#b8c0ca!important}
 .usta-story-ring.is-viewed img,.usta-story-item.is-viewed .usta-story-ring img{border-color:var(--pro-card,#fff)!important}
-.usta-story-item:nth-child(4n+2) .usta-story-ring:not(.is-viewed){background:conic-gradient(#ffe45e,#ffb13b,#ff6f47,#ffe45e)!important}
-.usta-story-item:nth-child(4n+3) .usta-story-ring:not(.is-viewed){background:conic-gradient(#8d5cf6,#e84b99,#ff9a52,#8d5cf6)!important}
-.usta-story-item:nth-child(4n+4) .usta-story-ring:not(.is-viewed){background:conic-gradient(#43c6ac,#2d91dc,#7a68ee,#43c6ac)!important}
 .usta-profile-page .usta-stories-strip{gap:12px!important;padding:5px 0 10px!important;overflow-x:auto!important}
 .usta-profile-page .usta-story-item small{max-width:78px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important}
 .usta-bottom-nav [data-bottom-route="messages"] .usta-bottom-icon{transform:translateY(2px)!important}
