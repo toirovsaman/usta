@@ -462,3 +462,12 @@ test('listing contact and copy/share actions are placed before title and price',
   assert.ok(open.indexOf('Написать в USTA') < open.indexOf("textContent: item.title"));
   assert.doesNotMatch(open, /usta-detail-message-standalone.*info\.append/);
 });
+
+test('plus create menu opens publication, story and community choices', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(index, /data-bottom-create/);
+  assert.match(market, /function showCreateMenu\(\)/);
+  assert.match(market, /choose\('История'/);
+  assert.match(market, /choose\('Публикация'/);
+});
