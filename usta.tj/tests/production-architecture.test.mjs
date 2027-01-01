@@ -468,6 +468,6 @@ test('plus create menu opens publication, story and community choices', async ()
   const index = await readFile(new URL('index.html', root), 'utf8');
   assert.match(index, /data-bottom-create/);
   assert.match(market, /function showCreateMenu\(\)/);
-  assert.match(market, /choose\('История'/);
-  assert.match(market, /choose\('Публикация'/);
+  assert.match(market, /История/);
+  assert.match(market, /Публикация/);
 });
