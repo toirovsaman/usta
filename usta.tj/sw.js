@@ -1,5 +1,5 @@
-const CACHE_NAME = "usta-shell-v34";
-const APP_SHELL = ["./", "./index.html?v=34", "./usta-market.css?v=34", "./usta-auth.css?v=34", "./usta-redesign.css?v=34", "./usta-visual-v2.css?v=34", "./usta-blue-theme.css?v=34", "./usta-features.css?v=34", "./usta-glass.css?v=34", "./usta-pro.css?v=34", "./usta-listing-gallery.css?v=34", "./usta-social.css?v=34", "./usta-reference-redesign.css?v=34", "./config.js?v=34", "./usta-auth.js?v=34", "./usta-market.js?v=34", "./usta-social.js?v=34", "./manifest.webmanifest?v=34", "./icon.svg?v=34", "./privacy-policy.html?v=34", "./assets/categories/cement.svg?v=34", "./assets/categories/bricks.svg?v=34", "./assets/categories/tools.svg?v=34", "./assets/categories/furniture.svg?v=34"];
+const CACHE_NAME = "usta-shell-v35";
+const APP_SHELL = ["./", "./index.html?v=35", "./usta-market.css?v=35", "./usta-auth.css?v=35", "./usta-redesign.css?v=35", "./usta-visual-v2.css?v=35", "./usta-blue-theme.css?v=35", "./usta-features.css?v=35", "./usta-glass.css?v=35", "./usta-pro.css?v=35", "./usta-listing-gallery.css?v=35", "./usta-social.css?v=35", "./usta-reference-redesign.css?v=35", "./config.js?v=35", "./usta-auth.js?v=35", "./usta-market.js?v=35", "./usta-social.js?v=35", "./manifest.webmanifest?v=35", "./icon.svg?v=35", "./privacy-policy.html?v=35", "./assets/categories/cement.svg?v=35", "./assets/categories/bricks.svg?v=35", "./assets/categories/tools.svg?v=35", "./assets/categories/furniture.svg?v=35"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
@@ -15,5 +15,5 @@ self.addEventListener("fetch", event => {
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=34") : Response.error()))));
+  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=35") : Response.error()))));
 });
