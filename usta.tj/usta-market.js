@@ -1561,9 +1561,12 @@
       photo.append(el('div',{className:'usta-detail-view-count',textContent:'◉ '+compactCount(Number(item.view_count||0))}));
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
+    const listingEndTime=item.expires_at?new Date(item.expires_at).getTime():new Date(item.created_at||Date.now()).getTime()+7*24*60*60*1000;
+    const daysLeft=Math.max(0,Math.ceil((listingEndTime-Date.now())/(24*60*60*1000)));
     const metadata=el('div',{className:'usta-listing-metadata'},
       el('span',{textContent:'Опубликовано: '+formatListingDate(item.created_at)}),
       el('span',{textContent:'Обновлено: '+formatListingDate(item.updated_at)}),
+      el('span',{className:'usta-listing-expiry',textContent:'До конца: '+daysLeft+' '+(daysLeft===1?'день':daysLeft>=2&&daysLeft<=4?'дня':'дней')}),
       el('span',{textContent:'Просмотры: '+Number(item.view_count||0)}));
     const listingTools=el('div',{className:'usta-listing-tools'});
     if(item.public_id) {
@@ -1577,7 +1580,7 @@
       listingTools,
       el('h1', { textContent: item.title }),
       el('div', { className: 'usta-price', textContent: item.price ? `${item.price} TJS` : 'Договорная цена' }),
-      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('button',{type:'button',className:'usta-contact-button usta-detail-message-standalone',textContent:'Написать',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())})]:[]),
+      ...((!window.USTA_AUTH?.session || window.USTA_AUTH.session.user.id!==item.user_id)?[el('div',{className:'usta-detail-inline-actions'},el('button',{type:'button',className:'usta-contact-button usta-detail-message-standalone usta-icon-only-action',title:'Написать', 'aria-label':'Написать',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>',onclick:()=>window.USTA_AUTH?.session?startConversation(item):(window.USTA_AUTH&&window.USTA_AUTH.showAuthModal())}) )]:[]),
       el('p', { textContent: item.desc || 'Описание не указано.' }),
       el('p', { className: 'usta-muted', textContent: [item.village, item.name].filter(Boolean).join(' · ') || 'Контактные данные не указаны' })
     );
@@ -1613,13 +1616,15 @@
         ownerActions.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Продлить / открыть публикацию',onclick:()=>openPayment('listing',item)}));
       }
       const ownerAction=(symbol,label,handler,extra='')=>el('button',{type:'button',className:'usta-owner-action '+extra,onclick:handler},el('span',{className:'usta-owner-action-icon','aria-hidden':'true',textContent:symbol}),el('span',{textContent:label}));
-      ownerActions.append(
-        ownerAction('✎','Изменить цену',()=>editListingPrice(item),'is-edit'),
+      const ownerInlineActions=el('div',{className:'usta-detail-inline-actions'},
+        ownerAction('✎','Изменить цену',()=>editListingPrice(item),'is-edit usta-icon-only-action'),
         ownerAction(item.is_paused?'▶':'Ⅱ',item.is_paused?'Продолжить':'На паузу',async event=>{
           const button=event.currentTarget;button.disabled=true;
           try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await loadListings();const refreshed=listings.find(row=>row.id===item.id)||item;await openListing(refreshed);}
           catch(error){toast(error.message||'Не удалось изменить статус объявления.');button.disabled=false;}
-        },'is-pause'),
+        },(item.is_paused?'is-resume':'is-pause')+' usta-icon-only-action'));
+      ownerActions.append(
+        ownerInlineActions,
         ownerAction('×','Удалить объявление',async()=>{
           if(!confirm('Удалить объявление?')) return;
           try { await window.USTA_AUTH.deleteListing(item.id); await loadListings(); route='mine'; render(); }
