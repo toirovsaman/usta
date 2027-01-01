@@ -941,6 +941,17 @@
     const {data:profiles}=await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
     const people=new Map((profiles||[]).map(person=>[person.id,person]));
     const strip=el('section',{className:'usta-stories-strip usta-home-stories','aria-label':'Истории'});
+    const viewer=auth.session&&auth.session.user;
+    if(viewer){
+      const own=people.get(viewer.id)||{};
+      const add=el('button',{type:'button',className:'usta-story-item usta-story-add',title:'Добавить историю',onclick:()=>openUserProfile(viewer.id)});
+      const ownRing=el('span',{className:'usta-story-ring'});
+      if(own.avatar_url)ownRing.append(el('img',{src:own.avatar_url,alt:''}));
+      else ownRing.textContent=(own.full_name||own.username||'U').slice(0,1).toUpperCase();
+      ownRing.append(el('b',{className:'usta-story-add-mark',textContent:'+'}));
+      add.append(ownRing,el('small',{textContent:'Ваша история'}));
+      strip.append(add);
+    }
     stories.forEach(story=>{
       const person=people.get(story.user_id)||{};
       const viewed=storyWasViewed(story.id);
