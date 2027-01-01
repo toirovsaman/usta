@@ -1476,6 +1476,8 @@
         });
         controls.append(
           positionLabel,
+          el('button',{type:'button',className:'usta-media-control',textContent:'↑',title:'Переместить раньше','aria-label':'Переместить раньше',disabled:index===0,onclick:()=>moveSelectedMedia(index,index-1)}),
+          el('button',{type:'button',className:'usta-media-control',textContent:'↓',title:'Переместить позже','aria-label':'Переместить позже',disabled:index===selectedMediaFiles.length-1,onclick:()=>moveSelectedMedia(index,index+1)}),
           el('button',{type:'button',className:'usta-media-control',textContent:'↻',title:'Заменить файл','aria-label':'Заменить файл',onclick:()=>{
             const picker=el('input',{type:'file',accept:photoFile.accept});
             picker.onchange=()=>{const replacement=picker.files?.[0];if(!replacement)return;if(!/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(replacement.type)){toast('Формат файла не поддерживается.');return;}if(replacement.size>(replacement.type.startsWith('video/')?50:8)*1024*1024){toast('Файл превышает допустимый размер.');return;}selectedMediaFiles[index]=replacement;selectedMediaPositions[index]={x:0,y:0};renderSelectedMedia();};
@@ -1486,6 +1488,12 @@
         tile.append(cropFrame,controls);photoPreview.append(tile);
       });
       photoHint.textContent='Выбрано файлов: '+selectedMediaFiles.length+' из 10. Перемещайте фото и видео пальцем внутри рамки 9:16.';
+    }
+    function moveSelectedMedia(from,to){
+      if(to<0||to>=selectedMediaFiles.length)return;
+      const [file]=selectedMediaFiles.splice(from,1);selectedMediaFiles.splice(to,0,file);
+      const [position]=selectedMediaPositions.splice(from,1);selectedMediaPositions.splice(to,0,position);
+      renderSelectedMedia();
     }
     photoFile.onchange=()=>{
       const incoming=Array.from(photoFile.files||[]);
