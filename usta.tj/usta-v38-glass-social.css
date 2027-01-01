@@ -1339,3 +1339,83 @@ html.usta-dark .usta-bottom-nav>.usta-bottom-create .usta-bottom-icon svg{
 .usta-drawer-update.is-updating .usta-app-refresh-mark svg{animation:usta-refresh-spin .8s linear infinite!important}
 @keyframes usta-refresh-spin{to{transform:rotate(360deg)}}
 .usta-drawer-update:disabled{opacity:.72!important;cursor:progress!important}
+
+
+/* USTA v56 — resolve conflicting legacy rules for navigation, galleries, theme and likes. */
+.usta-bottom-nav>.usta-bottom-item.is-active,
+.usta-bottom-nav>.usta-bottom-item.is-active:hover,
+.usta-bottom-nav>.usta-bottom-item.is-active:focus,
+.usta-bottom-nav>.usta-bottom-item.is-active:active{
+  background:transparent!important;color:#171717!important;border:0!important;
+  box-shadow:none!important;outline:0!important;transform:none!important;
+}
+.usta-bottom-nav>[data-bottom-route="home"].is-active .usta-bottom-icon svg path,
+.usta-bottom-nav>[data-bottom-route="messages"].is-active .usta-bottom-icon svg path,
+.usta-bottom-nav>[data-bottom-profile].is-active .usta-bottom-icon svg circle,
+.usta-bottom-nav>[data-bottom-profile].is-active .usta-bottom-icon svg path{
+  fill:currentColor!important;stroke:currentColor!important;
+}
+.usta-bottom-nav>[data-bottom-route="messages"].is-active .usta-bottom-icon svg path+path{
+  fill:none!important;stroke:var(--usta-nav-line,#fff)!important;stroke-width:2.2!important;
+}
+.usta-bottom-nav>[data-bottom-route="search"].is-active .usta-bottom-icon svg circle{
+  fill:currentColor!important;stroke:currentColor!important;
+}
+.usta-bottom-nav>[data-bottom-route="search"].is-active .usta-bottom-icon svg path{
+  fill:none!important;stroke:currentColor!important;
+}
+html.usta-dark .usta-bottom-nav>.usta-bottom-item.is-active{color:#fff!important;background:transparent!important}
+html:not(.usta-dark) .usta-bottom-nav>.usta-bottom-item.is-active{color:#171717!important}
+html:not(.usta-dark) .usta-drawer-theme-button[data-theme-choice="light"]{
+  position:relative!important;color:#d99b00!important;
+  background:radial-gradient(circle,rgba(255,220,80,.42) 0%,rgba(255,220,80,.16) 48%,transparent 76%)!important;
+  border-color:rgba(244,190,28,.38)!important;
+  box-shadow:0 0 9px rgba(255,202,45,.48),0 0 24px rgba(255,205,55,.3),inset 0 0 10px rgba(255,226,110,.22)!important;
+}
+html:not(.usta-dark) .usta-drawer-theme-button[data-theme-choice="light"] svg{
+  stroke:#e6a900!important;filter:drop-shadow(0 0 3px rgba(255,194,25,.95)) drop-shadow(0 0 8px rgba(255,211,67,.72))!important;
+}
+.usta-post-like,.usta-post-like:hover,.usta-post-like:focus,.usta-post-like:focus-visible,
+.usta-post-like:active,.usta-post-like.is-liked,.usta-post-like.is-liked:active{
+  background:transparent!important;background-color:transparent!important;
+  box-shadow:none!important;outline:0!important;border-color:transparent!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.usta-post-like::before,.usta-post-like::after{content:none!important;display:none!important}
+.usta-card-gallery-track,.usta-community-post-track{
+  display:flex!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+  scrollbar-width:none!important;touch-action:pan-x pan-y!important;cursor:grab!important;
+}
+.usta-card-gallery-track::-webkit-scrollbar,.usta-community-post-track::-webkit-scrollbar{display:none!important}
+.usta-card-gallery-frame{flex:0 0 100%!important;width:100%!important;min-width:100%!important;scroll-snap-align:start!important}
+.usta-community-media-frame{flex:0 0 100%!important;width:100%!important;min-width:100%!important;scroll-snap-align:start!important}
+.usta-community-media-frame img,.usta-community-media-frame video{object-fit:contain!important;background:#000!important}
+.usta-profile-page .usta-profile-post-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
+.usta-profile-page .usta-profile-post{
+  aspect-ratio:9/16!important;min-height:0!important;overflow:hidden!important;
+  background:#000!important;border-radius:0!important;
+}
+.usta-profile-page .usta-profile-post img,.usta-profile-page .usta-profile-post video{
+  display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;
+  object-position:center!important;background:#000!important;
+  transform:translate(var(--usta-media-x,0%),var(--usta-media-y,0%))!important;
+}
+.usta-community-write-button{
+  flex:0 0 auto!important;min-height:38px!important;padding:8px 13px!important;
+  border:0!important;border-radius:20px!important;background:#f5d34b!important;
+  color:#171717!important;font-size:13px!important;font-weight:750!important;
+}
+html.usta-dark .usta-community-write-button{background:#f5d34b!important;color:#171717!important}
+.usta-drawer-footer .usta-drawer-update{
+  min-height:50px!important;border:1px solid rgba(210,170,40,.32)!important;
+  border-radius:14px!important;background:rgba(246,213,74,.12)!important;
+  color:inherit!important;box-shadow:0 2px 10px rgba(170,135,20,.08)!important;
+}
+.usta-drawer-footer .usta-drawer-update .usta-app-refresh-mark{
+  width:38px!important;height:38px!important;flex:0 0 38px!important;
+  border-radius:50%!important;background:#f6d54a!important;color:#171717!important;
+}
+.usta-drawer-footer .usta-drawer-update .usta-app-refresh-mark svg{stroke:#171717!important}
+.usta-drawer-footer .usta-drawer-update:active{background:rgba(246,213,74,.2)!important;box-shadow:none!important}
