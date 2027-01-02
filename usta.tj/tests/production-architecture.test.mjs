@@ -854,7 +854,7 @@ test('v64 WhatsApp, owner actions, heart fill and active theme glow have dedicat
 test('v65 listing galleries use native horizontal touch scrolling in feed and detail with aligned media positions', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
-  const detail = market.slice(market.indexOf('async function openListing(item)'), market.indexOf('function categoryLabel'));
+  const detail = market.slice(market.indexOf('async function openListing(item)'), market.indexOf('async function installUstaApp'));
   assert.match(detail, /usta-detail-gallery-track/);
   assert.match(detail, /attachHorizontalMediaSwipe\(track/);
   assert.match(detail, /media\.style\.objectPosition=pos\.x\+'% '\+pos\.y\+'%'/);
