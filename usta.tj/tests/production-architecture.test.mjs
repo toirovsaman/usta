@@ -735,7 +735,7 @@ test('v59 media swipes use one pointer-driven handler for touch and mouse withou
   assert.match(swipe, /setPointerCapture/);
   assert.match(swipe, /track\.scrollLeft=pointer\.left-dx/);
   assert.doesNotMatch(swipe, /pointerType==='touch'/);
-  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-y!important/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
 });
 
 test('v59 story likes, notifications, and story navigation are wired to persistent database tables', async () => {
