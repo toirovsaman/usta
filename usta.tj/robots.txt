@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /messages
+Disallow: /profile
+Disallow: /favorites
+Disallow: /mine
+Disallow: /notifications
+
+Sitemap: https://usta.tj/sitemap.xml
