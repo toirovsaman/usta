@@ -2269,3 +2269,100 @@ html.usta-dark .usta-media-placeholder{
   background-size:240% 100%!important;
   animation:usta-shimmer-v85 1.25s linear infinite!important;
 }
+
+
+/* USTA v86 — animated day/night sky for the theme switcher. */
+.usta-drawer-appearance{
+  overflow:hidden!important;
+  min-height:126px!important;
+  padding:0!important;
+  border:1px solid rgba(100,130,170,.12)!important;
+  background:#8bc9f2!important;
+  transition:background 850ms ease,border-color 850ms ease!important;
+}
+.usta-theme-orbit{
+  position:relative!important;
+  height:124px!important;
+  min-height:124px!important;
+  gap:0!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  border-radius:18px!important;
+  background:linear-gradient(180deg,#6eb9ee 0%,#b9e3fb 68%,#eaf7ff 100%)!important;
+  transition:background 850ms ease!important;
+}
+.usta-theme-orbit:before,.usta-theme-orbit:after{
+  content:""!important;
+  position:absolute!important;
+  pointer-events:none!important;
+  z-index:0!important;
+}
+.usta-theme-orbit:before{
+  width:150px!important;height:42px!important;left:-22px!important;top:30px!important;
+  background:radial-gradient(ellipse at 25% 60%,rgba(255,255,255,.96) 0 22%,transparent 24%),radial-gradient(ellipse at 48% 38%,rgba(255,255,255,.98) 0 31%,transparent 33%),radial-gradient(ellipse at 73% 60%,rgba(255,255,255,.94) 0 25%,transparent 27%)!important;
+  filter:drop-shadow(0 5px 8px rgba(60,130,180,.12))!important;
+  animation:usta-cloud-drift-v86 19s ease-in-out infinite alternate!important;
+}
+.usta-theme-orbit:after{
+  width:120px!important;height:35px!important;right:-20px!important;bottom:14px!important;
+  background:radial-gradient(ellipse at 25% 60%,rgba(255,255,255,.78) 0 24%,transparent 26%),radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.85) 0 32%,transparent 34%),radial-gradient(ellipse at 76% 60%,rgba(255,255,255,.8) 0 25%,transparent 27%)!important;
+  animation:usta-cloud-drift-v86 24s ease-in-out infinite alternate-reverse!important;
+}
+.usta-theme-orb{
+  position:absolute!important;top:50%!important;
+  display:grid!important;place-items:center!important;
+  width:76px!important;height:76px!important;flex:none!important;
+  z-index:3!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;padding:0!important;
+  transform:translate(-50%,-50%) scale(.88)!important;
+  opacity:.48!important;
+  filter:grayscale(.72)!important;
+  transition:left 850ms cubic-bezier(.22,.75,.22,1),opacity 700ms ease,filter 700ms ease,transform 850ms cubic-bezier(.22,.75,.22,1)!important;
+  will-change:left,transform!important;
+}
+.usta-theme-orb[data-theme-choice="light"]{left:22%!important}
+.usta-theme-orb[data-theme-choice="dark"]{left:78%!important}
+.usta-theme-orb.is-active{
+  opacity:1!important;filter:none!important;
+  transform:translate(-50%,-50%) scale(1.08)!important;
+}
+.usta-theme-orbit.is-day .usta-theme-orb[data-theme-choice="light"]{left:27%!important}
+.usta-theme-orbit.is-day .usta-theme-orb[data-theme-choice="dark"]{left:82%!important;filter:grayscale(1)!important;opacity:.34!important}
+.usta-theme-orbit.is-night{
+  background:radial-gradient(ellipse at 50% 120%,#263a65 0%,#101a37 52%,#070d20 100%)!important;
+}
+.usta-theme-orbit.is-night:before{
+  width:100%!important;height:100%!important;inset:0!important;
+  background-image:
+    radial-gradient(1.4px 1.4px at 8% 19%,#fff 98%,transparent),
+    radial-gradient(1.8px 1.8px at 18% 72%,#fff2bf 98%,transparent),
+    radial-gradient(1.3px 1.3px at 29% 30%,#fff 98%,transparent),
+    radial-gradient(1.7px 1.7px at 42% 14%,#fff 98%,transparent),
+    radial-gradient(1.3px 1.3px at 56% 78%,#fff 98%,transparent),
+    radial-gradient(1.8px 1.8px at 68% 24%,#fff2c9 98%,transparent),
+    radial-gradient(1.4px 1.4px at 79% 61%,#fff 98%,transparent),
+    radial-gradient(1.8px 1.8px at 91% 18%,#fff 98%,transparent),
+    radial-gradient(1.2px 1.2px at 94% 80%,#fff 98%,transparent)!important;
+  background-repeat:no-repeat!important;
+  filter:drop-shadow(0 0 3px rgba(255,255,255,.7))!important;
+  animation:usta-stars-twinkle-v86 2.8s ease-in-out infinite alternate!important;
+}
+.usta-theme-orbit.is-night:after{
+  width:100%!important;height:100%!important;inset:0!important;
+  background:radial-gradient(1px 1px at 14% 42%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 36% 62%,#fff 98%,transparent),radial-gradient(1px 1px at 62% 42%,#fff 98%,transparent),radial-gradient(1.4px 1.4px at 85% 38%,#fff 98%,transparent)!important;
+  animation:usta-stars-twinkle-v86 1.9s ease-in-out infinite alternate-reverse!important;
+}
+.usta-theme-orbit.is-night .usta-theme-orb[data-theme-choice="dark"]{
+  left:27%!important;opacity:1!important;filter:drop-shadow(0 0 13px rgba(255,222,133,.58))!important;
+}
+.usta-theme-orbit.is-night .usta-theme-orb[data-theme-choice="light"]{
+  left:82%!important;opacity:.25!important;filter:grayscale(1)!important;
+}
+.usta-theme-orb svg{width:100%!important;height:100%!important;display:block!important}
+.usta-theme-orbit.is-night .usta-theme-orb[data-theme-choice="dark"] svg circle:nth-of-type(2){fill:#f4d987!important}
+@keyframes usta-cloud-drift-v86{from{translate:-5px 0}to{translate:22px 0}}
+@keyframes usta-stars-twinkle-v86{0%{opacity:.48}35%{opacity:1}70%{opacity:.72}100%{opacity:.95}}
+html.usta-dark .usta-drawer-appearance{background:#101a37!important;border-color:rgba(160,180,230,.16)!important}
+@media(prefers-reduced-motion:reduce){
+  .usta-theme-orbit,.usta-theme-orb,.usta-theme-orbit:before,.usta-theme-orbit:after{animation:none!important;transition:none!important}
+}
