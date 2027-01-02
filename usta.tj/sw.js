@@ -28,7 +28,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    const network = fetch(new Request(request, {cache:"no-store"})).then(response => {
+    const network = fetch(new Request(request, {cache: "no-store"})).then(response => {
       if (response && response.ok) return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).then(() => response);
       return response;
     });
