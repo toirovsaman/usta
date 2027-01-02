@@ -116,13 +116,14 @@
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
     if(!sun||!moon)return;
     const targets=dark
-      ?{sun:{x:75,s:.72,o:.38},moon:{x:25,s:1,o:1}}
-      :{sun:{x:25,s:1,o:1},moon:{x:75,s:.72,o:.38}};
+      ?{sun:{x:7,y:78,s:.78,o:.42},moon:{x:30,y:23,s:1.12,o:1}}
+      :{sun:{x:30,y:23,s:1.12,o:1},moon:{x:82,y:78,s:.78,o:.42}};
     cancelAnimationFrame(themeOrbFrame);
     [sun,moon].forEach((button,index)=>{
       const p=targets[index===0?'sun':'moon'];
       button.style.transition=animate?'left 900ms cubic-bezier(.2,.75,.25,1),transform 900ms cubic-bezier(.2,.75,.25,1),opacity 900ms ease':'none';
       button.style.left=p.x+'%';
+      button.style.setProperty('top',p.y+'%','important');
       button.style.transform='translate(-50%,-50%) scale('+p.s+')';
       button.style.opacity=String(p.o);
       button.classList.toggle('is-active',p.s===1);
