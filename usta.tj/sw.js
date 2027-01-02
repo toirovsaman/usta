@@ -1,4 +1,4 @@
-const CACHE_NAME = "usta-shell-v75";
+const CACHE_NAME = "usta-shell-v76";
 const APP_SHELL = ["./", "./index.html?v=75", "./usta-market.css?v=75", "./usta-auth.css?v=75", "./usta-redesign.css?v=75", "./usta-visual-v2.css?v=75", "./usta-blue-theme.css?v=75", "./usta-features.css?v=75", "./usta-glass.css?v=75", "./usta-pro.css?v=75", "./usta-listing-gallery.css?v=75", "./usta-social.css?v=75", "./usta-reference-redesign.css?v=75", "./usta-v38-glass-social.css?v=75", "./config.js?v=75", "./usta-auth.js?v=75", "./usta-market.js?v=75", "./usta-social.js?v=75", "./manifest.webmanifest?v=75", "./icon.svg?v=75", "./privacy-policy.html?v=75", "./assets/categories/cement.svg?v=75", "./assets/categories/bricks.svg?v=75", "./assets/categories/tools.svg?v=75", "./assets/categories/furniture.svg?v=75"];
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
