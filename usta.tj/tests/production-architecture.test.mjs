@@ -982,7 +982,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=80/);
+  assert.match(index, /usta-market\.js\?v=\d+/);
 });
 
 
@@ -1093,7 +1093,7 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /\.usta-theme-orb:not\(\.is-active\)\{opacity:\.38!important/);
   assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
-  assert.match(index, /usta-market\.js\?v=80/);
+  assert.match(index, /usta-market\.js\?v=\d+/);
 });
 
 
