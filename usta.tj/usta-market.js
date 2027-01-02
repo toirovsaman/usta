@@ -1310,49 +1310,44 @@
   }
 
   function attachHorizontalMediaSwipe(track,onIndex){
-    let pointer=null,suppressClickUntil=0;
+    let pointer=null,touch=null,suppressClickUntil=0;
     const width=()=>Math.max(1,track.getBoundingClientRect().width);
     const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/width())));
     const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
     const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});notify();};
-    // Keep vertical page scrolling native; handle horizontal touch, pen and mouse drags here.
-    track.style.touchAction='pan-y';
-    track.style.overflowX='auto';track.style.overflowY='hidden';
+    track.style.touchAction='pan-y';track.style.overflowX='auto';track.style.overflowY='hidden';
     track.style.webkitOverflowScrolling='touch';track.style.scrollSnapType='x mandatory';
-    track.addEventListener('scroll',notify,{passive:true});
-    track.addEventListener('dragstart',event=>event.preventDefault());
+    track.addEventListener('touchstart',event=>{
+      if(event.touches.length!==1){touch=null;return;}
+      const point=event.touches[0];touch={x:point.clientX,y:point.clientY,left:track.scrollLeft,horizontal:false};
+    },{passive:true});
+    track.addEventListener('touchmove',event=>{
+      if(!touch||event.touches.length!==1)return;
+      const point=event.touches[0],dx=point.clientX-touch.x,dy=point.clientY-touch.y;
+      if(!touch.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12)touch.horizontal=true;
+      if(touch.horizontal){if(event.cancelable)event.preventDefault();track.scrollLeft=touch.left-dx;suppressClickUntil=Date.now()+700;}
+    },{passive:false});
+    const finishTouch=()=>{if(!touch)return;const moved=touch.horizontal;touch=null;if(moved){suppressClickUntil=Date.now()+700;settle();}};
+    track.addEventListener('touchend',finishTouch,{passive:true});
+    track.addEventListener('touchcancel',finishTouch,{passive:true});
     track.addEventListener('pointerdown',event=>{
-      if(event.pointerType==='mouse'&&event.button!==0)return;
-      if(event.pointerType!=='mouse'&&event.pointerType!=='touch'&&event.pointerType!=='pen')return;
-      pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,moved:false,horizontal:false};
+      if(event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
+      pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,horizontal:false};
     });
     track.addEventListener('pointermove',event=>{
       if(!pointer||event.pointerId!==pointer.id)return;
       const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-      if(!pointer.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12){
-        pointer.horizontal=true;
-        pointer.moved=true;
-        try{track.setPointerCapture(event.pointerId);}catch(_){}
-      }
-      if(pointer.horizontal){
-        if(event.cancelable)event.preventDefault();
-        track.scrollLeft=pointer.left-dx;
-        suppressClickUntil=Date.now()+700;
-      }
+      if(!pointer.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12)pointer.horizontal=true;
+      if(pointer.horizontal){if(event.cancelable)event.preventDefault();track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+700;}
     },{passive:false});
-    const end=event=>{
-      if(!pointer||event.pointerId!==pointer.id)return;
-      const moved=pointer.horizontal;
-      pointer=null;
-      if(moved){suppressClickUntil=Date.now()+700;settle();}
-    };
-    track.addEventListener('pointerup',end);
-    track.addEventListener('pointercancel',end);
-    track.addEventListener('lostpointercapture',()=>{if(pointer&&pointer.horizontal){pointer=null;settle();}});
+    const endPointer=event=>{if(!pointer||event.pointerId!==pointer.id)return;const moved=pointer.horizontal;pointer=null;if(moved){suppressClickUntil=Date.now()+700;settle();}};
+    track.addEventListener('pointerup',endPointer);track.addEventListener('pointercancel',endPointer);
+    track.addEventListener('scroll',notify,{passive:true});
+    track.addEventListener('dragstart',event=>event.preventDefault());
     track.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}},true);
   }
 
-  function listingCard(item) {
+    function listingCard(item) {
     const card = el('article', { className: 'usta-card' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     const gallery = el('div', { className:'usta-card-gallery', 'aria-label':'Фотографии объявления' });
@@ -1492,14 +1487,7 @@
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
     const input = el('input', { type: 'search', placeholder: 'Поиск публикаций, пользователей и категорий', value: search, autocomplete: 'off', 'aria-label': 'Поиск публикаций, пользователей и категорий' });
-    input.addEventListener('focus', () => {
-      if (route !== 'home') return;
-      search = input.value.trim();
-      route = 'search';
-      render();
-      const liveInput = app().querySelector('.usta-search-page-input');
-      if (liveInput) liveInput.focus({ preventScroll: true });
-    }, { once: true });
+    input.addEventListener('input', () => { search = input.value; });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
     submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
     form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); route = 'search'; render(); const liveInput = app().querySelector('.usta-search-page-input'); if (liveInput) liveInput.focus({ preventScroll: true }); };
@@ -2038,7 +2026,11 @@
         frame.style.setProperty('--usta-media-x',pos.x+'%');frame.style.setProperty('--usta-media-y',pos.y+'%');
         const media=isVideoMedia(url)
           ?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'})
-          :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
+          :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',decoding:'async',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
+        if(!isVideoMedia(url)){
+          media.addEventListener('error',()=>{frame.classList.add('is-media-error');frame.setAttribute('aria-label','Фото не удалось загрузить');},{once:true});
+          media.addEventListener('load',()=>{frame.classList.remove('is-media-error');},{once:true});
+        }
         media.style.objectFit='contain';
         frame.append(media);track.append(frame);
       });
