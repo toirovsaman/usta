@@ -1884,7 +1884,7 @@
         const media=isVideoMedia(url)
           ?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'})
           :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
-        media.style.objectFit='contain';media.style.objectPosition=pos.x+'% '+pos.y+'%';
+        media.style.objectFit='contain';
         frame.append(media);track.append(frame);
       });
       if(detailPhotos.length>1){
