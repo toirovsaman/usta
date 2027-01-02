@@ -979,16 +979,16 @@
       }
       if(activeSend?.cancelled){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
       const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,media_name:pendingFile?.name||null,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
-      const {data:sent,error:sendError}=await client.from('conversation_messages').insert(payload).select('id,sender_id,body,created_at,media_path,media_type,latitude,longitude').single();
+      const {data:sent,error:sendError}=await client.from('conversation_messages').insert(payload).select('id,sender_id,body,created_at,media_path,media_type,media_name,latitude,longitude').single();
       send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
       if(sendError){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);toast(sendError.message||'Не удалось отправить сообщение.');return;}
       messageListCache=null;input.value='';fileInput.value='';pendingFile=null;pendingLocation=null;preview.textContent='';
       await appendMessage(sent);thread.scrollTop=thread.scrollHeight;
     };
     composer.addEventListener('submit',sendMessage);
-    const field=el('div',{className:'usta-chat-input-field'},attach,input,send);
+    const field=el('div',{className:'usta-chat-input-field'},attach,attachMenu,input,send);
     const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
-    const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,attachMenu,cancelUpload);
+    const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,cancelUpload);
     composer.append(toolRow,field);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
