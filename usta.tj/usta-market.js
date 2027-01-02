@@ -116,17 +116,18 @@
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
     if(!sun||!moon)return;
     const targets=dark
-      ?{sun:{x:75,s:.72,o:.38},moon:{x:25,s:1,o:1}}
-      :{sun:{x:25,s:1,o:1},moon:{x:75,s:.72,o:.38}};
+      ?{sun:{x:-4,y:72,s:.62,o:.24},moon:{x:30,y:26,s:1.16,o:1}}
+      :{sun:{x:30,y:26,s:1.16,o:1},moon:{x:86,y:72,s:.62,o:.38}};
     cancelAnimationFrame(themeOrbFrame);
     [sun,moon].forEach((button,index)=>{
       const p=targets[index===0?'sun':'moon'];
-      button.style.transition=animate?'left 900ms cubic-bezier(.2,.75,.25,1),transform 900ms cubic-bezier(.2,.75,.25,1),opacity 900ms ease':'none';
+      button.style.transition=animate?'left 950ms cubic-bezier(.2,.75,.25,1),top 950ms cubic-bezier(.2,.75,.25,1),transform 950ms cubic-bezier(.2,.75,.25,1),opacity 950ms ease':'none';
       button.style.left=p.x+'%';
+      button.style.top=p.y+'px';
       button.style.transform='translate(-50%,-50%) scale('+p.s+')';
       button.style.opacity=String(p.o);
-      button.classList.toggle('is-active',p.s===1);
-      button.setAttribute('aria-pressed',String(p.s===1));
+      button.classList.toggle('is-active',p.s>1);
+      button.setAttribute('aria-pressed',String(p.s>1));
     });
     if(animate)themeOrbFrame=requestAnimationFrame(()=>{themeOrbFrame=0;});
   }
@@ -1314,24 +1315,40 @@
     const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/width())));
     const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
     const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});notify();};
-    // Touch uses the browser's native scroller; custom drag is mouse-only.
-    track.style.touchAction='pan-x pan-y';track.style.overflowX='auto';track.style.overflowY='hidden';
+    // Keep vertical page scrolling native; handle horizontal touch, pen and mouse drags here.
+    track.style.touchAction='pan-y';
+    track.style.overflowX='auto';track.style.overflowY='hidden';
     track.style.webkitOverflowScrolling='touch';track.style.scrollSnapType='x mandatory';
     track.addEventListener('scroll',notify,{passive:true});
     track.addEventListener('dragstart',event=>event.preventDefault());
     track.addEventListener('pointerdown',event=>{
-      if(event.pointerType!=='mouse'||event.button!==0)return;
-      pointer={id:event.pointerId,x:event.clientX,left:track.scrollLeft,moved:false};
-      try{track.setPointerCapture(event.pointerId);}catch(_){}
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      if(event.pointerType!=='mouse'&&event.pointerType!=='touch'&&event.pointerType!=='pen')return;
+      pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,moved:false,horizontal:false};
     });
     track.addEventListener('pointermove',event=>{
       if(!pointer||event.pointerId!==pointer.id)return;
-      const dx=event.clientX-pointer.x;if(Math.abs(dx)>5)pointer.moved=true;
-      if(pointer.moved){track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+650;}
-    });
-    const end=event=>{if(!pointer||event.pointerId!==pointer.id)return;const moved=pointer.moved;pointer=null;if(moved){suppressClickUntil=Date.now()+650;settle();}};
-    track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
-    track.addEventListener('lostpointercapture',()=>{if(pointer){pointer=null;settle();}});
+      const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+      if(!pointer.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12){
+        pointer.horizontal=true;
+        pointer.moved=true;
+        try{track.setPointerCapture(event.pointerId);}catch(_){}
+      }
+      if(pointer.horizontal){
+        if(event.cancelable)event.preventDefault();
+        track.scrollLeft=pointer.left-dx;
+        suppressClickUntil=Date.now()+700;
+      }
+    },{passive:false});
+    const end=event=>{
+      if(!pointer||event.pointerId!==pointer.id)return;
+      const moved=pointer.horizontal;
+      pointer=null;
+      if(moved){suppressClickUntil=Date.now()+700;settle();}
+    };
+    track.addEventListener('pointerup',end);
+    track.addEventListener('pointercancel',end);
+    track.addEventListener('lostpointercapture',()=>{if(pointer&&pointer.horizontal){pointer=null;settle();}});
     track.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}},true);
   }
 
