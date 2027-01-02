@@ -453,7 +453,7 @@
     broadcastButton.onclick=async()=>{
       const title=broadcastTitle.value.trim(),body=broadcastBody.value.trim(),url=broadcastUrl.value.trim();
       if(title.length<2||!body){broadcastStatus.textContent='Заполните заголовок и текст.';return;}
-      if(url&&!/^https:\\/\\//i.test(url)){broadcastStatus.textContent='Ссылка должна начинаться с https://';return;}
+      if(url&&!url.toLowerCase().startsWith('https://')){broadcastStatus.textContent='Ссылка должна начинаться с https://';return;}
       if(!confirm('Отправить системное уведомление каждому пользователю USTA?'))return;
       broadcastButton.disabled=true;broadcastStatus.textContent='Отправляем…';
       const {data,error}=await client.rpc('admin_broadcast_notification',{p_title:title,p_body:body,p_target_url:url||null});
