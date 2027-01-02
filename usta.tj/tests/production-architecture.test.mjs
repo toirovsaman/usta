@@ -726,16 +726,17 @@ test('v58 community profile photos use owner-only updates and compact headers', 
 });
 
 
-test('v59 media swipes use one pointer-driven handler for touch and mouse without cancelling vertical page scroll', async () => {
+test('v59 media swipes use touch and pointer handlers without cancelling vertical page scroll', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
   assert.match(swipe, /pointerdown/);
   assert.match(swipe, /pointermove/);
-  assert.match(swipe, /setPointerCapture/);
+  assert.match(swipe, /touchstart/);
+  assert.match(swipe, /touchmove/);
   assert.match(swipe, /track\.scrollLeft=pointer\.left-dx/);
-  assert.doesNotMatch(swipe, /pointerType==='touch'/);
-  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(swipe, /event\.pointerType==='touch'/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-y!important/);
 });
 
 test('v59 story likes, notifications, and story navigation are wired to persistent database tables', async () => {
@@ -924,11 +925,13 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
 });
 
 
-test('v69 home search opens the live searchable page on focus', async () => {
+test('v69 home search remains editable and opens the live searchable page on submit', async () => {
   const source = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
-  assert.match(source, /input\.addEventListener\('focus',[\s\S]*route = 'search'[\s\S]*usta-search-page-input/);
+  assert.match(source, /input\.addEventListener\('input'/);
+  assert.doesNotMatch(source, /input\.addEventListener\('focus',[\s\S]*route = 'search'/);
+  assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
   assert.match(html, /usta-market\.js\?v=73/);
@@ -971,7 +974,7 @@ test('theme orbs are initialized only after the drawer controls are attached', a
 test('listing gallery supports horizontal touch and pointer swipes while preserving vertical page scroll', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
-  assert.match(market, /event\.pointerType!=='touch'/);
+  assert.match(market, /event\.pointerType==='touch'/);
   assert.match(market, /pointer\.horizontal=true/);
   assert.match(market, /track\.scrollLeft=pointer\.left-dx/);
   assert.match(market, /track\.style\.touchAction='pan-y'/);
