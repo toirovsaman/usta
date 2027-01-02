@@ -117,3 +117,17 @@ html.usta-dark .usta-chat-mode .usta-chat-header-menu,
 html.usta-dark .usta-chat-mode .usta-chat-info-panel,
 html.usta-dark .usta-chat-mode .usta-chat-attach-menu{background:#1d2b40!important;color:#eef3fa!important}
 @media(max-width:520px){.usta-chat-mode .usta-chat-shell.usta-telegram-chat{max-width:none!important}.usta-chat-mode .usta-message-thread{padding-inline:9px!important}}
+
+
+/* Telegram-style offline state and conversation polish */
+.usta-chat-offline-status{display:none;flex:0 0 auto;padding:7px 12px;text-align:center;font-size:11px;line-height:1.35;color:#526174;background:rgba(120,140,165,.10);border-bottom:1px solid rgba(120,140,165,.12)}
+.usta-chat-offline-status.is-offline{display:block;color:#8b5a12;background:rgba(245,190,55,.14);border-color:rgba(210,155,35,.18)}
+.usta-chat-offline-attachment{display:block;margin-top:6px;color:var(--usta-muted,#758195);font-size:11px}
+html.usta-dark .usta-chat-offline-status{color:#b7c5d7;background:rgba(130,150,180,.12);border-color:rgba(130,150,180,.14)}
+html.usta-dark .usta-chat-offline-status.is-offline{color:#f1d18a;background:rgba(180,130,35,.15)}
+.usta-telegram-chat .usta-message-thread{overscroll-behavior:contain;scrollbar-width:thin}
+.usta-telegram-chat .usta-message-row{max-width:min(88%,560px)}
+.usta-telegram-chat .usta-message-bubble{overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(18,35,55,.08)}
+.usta-telegram-chat .usta-message-row.mine{margin-left:auto}
+.usta-telegram-chat .usta-message-row:not(.mine){margin-right:auto}
+.usta-telegram-chat .usta-message-composer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
