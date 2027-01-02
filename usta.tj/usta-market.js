@@ -3056,6 +3056,7 @@
   async function trackPageView() {
     const auth=window.USTA_AUTH;
     const consent=auth&&auth.getCookieConsent?auth.getCookieConsent():null;
+    if(!consent||!consent.analytics)return;
     const key='usta_page_seen_'+route;let shouldTrack=true;
     try{const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<60000)shouldTrack=false;else sessionStorage.setItem(key,String(Date.now()));}catch(_){}
     if(shouldTrack&&consent&&consent.analytics&&typeof window.ym==='function')window.ym(116865506,'hit',location.href);
