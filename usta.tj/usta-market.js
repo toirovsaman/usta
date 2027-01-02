@@ -1571,7 +1571,12 @@
   function renderSearch() {
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск публикаций',value:search,autocomplete:'off','aria-label':'Поиск публикаций'});
+    const searchBar=el('form',{className:'usta-search-livebar'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск пользователей, категорий и объявлений',value:search,autocomplete:'off','aria-label':'Поиск пользователей, категорий и объявлений'});
+    const submit=el('button',{type:'submit',className:'usta-search-round-button','aria-label':'Искать',title:'Искать'});
+    submit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>';
+    searchBar.append(input,submit);
+    const suggestions=el('section',{className:'usta-search-suggestions',hidden:true,'aria-live':'polite'});
     const categoryHeading=el('div',{className:'usta-search-section-heading',textContent:'Категории'});
     const categoryGrid=el('div',{className:'usta-search-category-grid'});
     const categoryItems=[
@@ -1582,7 +1587,7 @@
       {title:'Электроника',section:'catalog',category:'electronics',image:'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=85'},
       {title:'Мастера и услуги',section:'services',category:'all',image:'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'}
     ];
-    categoryItems.forEach((item,index)=>categoryGrid.append(el('button',{type:'button',className:'usta-search-category-card '+(item.size||'small'),onclick:()=>{route='home';selectedSection=item.section;category=item.category;search='';render();}},
+    categoryItems.forEach(item=>categoryGrid.append(el('button',{type:'button',className:'usta-search-category-card '+(item.size||'small'),onclick:()=>{route='home';selectedSection=item.section;category=item.category;search='';render();}},
       el('img',{src:item.image,alt:'',loading:'lazy'}),el('span',{textContent:item.title}))));
     const historyWrap=el('section',{className:'usta-search-history'});
     const historyHeading=el('div',{className:'usta-search-section-heading',textContent:'Недавние запросы'});
@@ -1590,34 +1595,46 @@
     const renderHistory=()=>{
       const history=getSearchHistory();
       historyList.replaceChildren(...(history.length?history.map(query=>el('div',{className:'usta-search-history-item'},
-        el('button',{type:'button',className:'usta-search-history-query',textContent:query,onclick:()=>{input.value=query;search=query;paint();}}),
+        el('button',{type:'button',className:'usta-search-history-query',textContent:query,onclick:()=>{input.value=query;search=query;paint();renderHistory();showSuggestions(query);}}),
         el('button',{type:'button',className:'usta-search-history-remove',textContent:'×','aria-label':'Удалить запрос '+query,onclick:()=>{const next=getSearchHistory().filter(item=>item!==query);try{localStorage.setItem('usta-search-history',JSON.stringify(next));}catch(_){}renderHistory();}})
       )):[el('p',{className:'usta-muted',textContent:'История поиска пока пуста.'})]));
       historyWrap.hidden=!!input.value.trim();
     };
     const heading=el('div',{className:'usta-search-section-heading',textContent:'Популярные публикации'});
     const resultsBox=el('section',{className:'usta-grid usta-pro-feed usta-search-results'});
+    const normalize=value=>String(value||'').toLocaleLowerCase('ru').replace(/^@/,'').replace(/[ё]/g,'е').trim();
     const paint=()=>{
       search=input.value.trim();
-      const matches=search
-        ? filteredListings('offer')
-        : listings.filter(item=>item.status==='active'&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())&&!item.is_paused&&item.kind==='offer')
-            .sort((a,b)=>(Number(topRanks.get(b.id)||0)-Number(topRanks.get(a.id)||0))||new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,12);
+      const matches=search?filteredListings('offer'):listings.filter(item=>item.status==='active'&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())&&!item.is_paused&&item.kind==='offer').sort((a,b)=>(Number(topRanks.get(b.id)||0)-Number(topRanks.get(a.id)||0))||new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,12);
       heading.textContent=search?'Результаты поиска':'Популярные публикации';
-      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[
-        el('div',{className:'usta-search-empty'},el('strong',{textContent:search?'Ничего не найдено':'Пока нет опубликованных объявлений'}),el('p',{textContent:search?'Попробуйте изменить запрос или найти публикацию по ID.':'Новые объявления появятся здесь после публикации.'}))
-      ]));
+      resultsBox.replaceChildren(...(matches.length?matches.map(listingCard):[el('div',{className:'usta-search-empty'},el('strong',{textContent:search?'Ничего не найдено':'Пока нет опубликованных объявлений'}),el('p',{textContent:search?'Попробуйте похожие варианты в подсказках выше или измените запрос.':'Новые объявления появятся здесь после публикации.'}))]));
       categoryGrid.hidden=!!search;categoryHeading.hidden=!!search;historyWrap.hidden=!!search;
     };
-    input.addEventListener('input',()=>{search=input.value;paint();renderHistory();});
-    input.addEventListener('keydown',event=>{if(event.key==='Enter'){saveSearchHistory(input.value);renderHistory();}});
+    let suggestionTimer=0,suggestionRequest=0;
+    const showSuggestions=async raw=>{
+      const query=normalize(raw),request=++suggestionRequest;
+      if(query.length<2){suggestions.hidden=true;suggestions.replaceChildren();return;}
+      suggestions.hidden=false;suggestions.replaceChildren(el('div',{className:'usta-search-suggestion-loading',textContent:'Ищем совпадения…'}));
+      const categoryMatches=categoryItems.filter(item=>normalize(item.title).includes(query)||query.split(/\s+/).some(word=>word.length>2&&normalize(item.title).includes(word))).slice(0,3);
+      const listingMatches=listings.filter(item=>item.status==='active'&&!item.is_paused&&item.kind==='offer'&&normalize([item.title,item.desc,item.cat,item.subcategory].join(' ')).includes(query)).slice(0,4);
+      let users=[];const client=window.USTA_AUTH&&window.USTA_AUTH.client;
+      if(client){const safe=query.replace(/[,%()]/g,' ').trim();if(safe.length>=2){const {data}=await client.from('public_profiles').select('id,username,full_name,avatar_url').or('username.ilike.%'+safe+'%,full_name.ilike.%'+safe+'%').limit(6);users=Array.isArray(data)?data:[];}}
+      if(request!==suggestionRequest)return;
+      const rows=[];
+      if(users.length){rows.push(el('div',{className:'usta-search-suggestion-heading',textContent:'Пользователи'}));users.forEach(user=>{const name=user.full_name||user.username||'Пользователь';const avatar=user.avatar_url?el('img',{src:user.avatar_url,alt:'',loading:'lazy'}):el('span',{className:'usta-search-suggestion-avatar-fallback',textContent:String(name).slice(0,1).toUpperCase()});rows.push(el('button',{type:'button',className:'usta-search-suggestion-row',onclick:()=>{suggestions.hidden=true;currentProfileId=user.id;route='profile';render();}},el('span',{className:'usta-search-suggestion-avatar'},avatar),el('span',{className:'usta-search-suggestion-copy'},el('strong',{textContent:name}),el('small',{textContent:user.username?'@'+user.username:'Профиль'}))));});}
+      if(categoryMatches.length){rows.push(el('div',{className:'usta-search-suggestion-heading',textContent:'Категории'}));categoryMatches.forEach(item=>{rows.push(el('button',{type:'button',className:'usta-search-suggestion-row',onclick:()=>{route='home';selectedSection=item.section;category=item.category;search='';render();}},el('span',{className:'usta-search-suggestion-symbol',textContent:'▦'}),el('span',{className:'usta-search-suggestion-copy'},el('strong',{textContent:item.title}),el('small',{textContent:'Категория'}))));});}
+      if(listingMatches.length){rows.push(el('div',{className:'usta-search-suggestion-heading',textContent:'Объявления'}));listingMatches.forEach(item=>{rows.push(el('button',{type:'button',className:'usta-search-suggestion-row',onclick:()=>{suggestions.hidden=true;openListing(item);}},el('span',{className:'usta-search-suggestion-symbol',textContent:'⌕'}),el('span',{className:'usta-search-suggestion-copy'},el('strong',{textContent:item.title||'Объявление'}),el('small',{textContent:item.cat||'Объявление'}))));});}
+      if(!rows.length)rows.push(el('div',{className:'usta-search-suggestion-empty',textContent:'Похожих пользователей, категорий или объявлений пока нет.'}));
+      suggestions.replaceChildren(...rows);
+    };
+    input.addEventListener('input',()=>{search=input.value;paint();renderHistory();clearTimeout(suggestionTimer);suggestionTimer=setTimeout(()=>showSuggestions(input.value),180);});
+    searchBar.addEventListener('submit',event=>{event.preventDefault();saveSearchHistory(input.value);renderHistory();suggestions.hidden=true;paint();input.blur();});
+    input.addEventListener('keydown',event=>{if(event.key==='Escape')suggestions.hidden=true;});
     input.addEventListener('change',()=>{saveSearchHistory(input.value);renderHistory();});
     historyWrap.append(historyHeading,historyList);
-    panel.append(input,categoryHeading,categoryGrid,historyWrap,heading,resultsBox);
-    app().replaceChildren(panel);
-    paint();renderHistory();
+    panel.append(searchBar,suggestions,categoryHeading,categoryGrid,historyWrap,heading,resultsBox);
+    app().replaceChildren(panel);paint();renderHistory();if(input.value.trim())showSuggestions(input.value);
   }
-
   function renderNeeds() {
     route = 'home';
     selectedSection = 'services';
