@@ -3054,8 +3054,12 @@
   }
 
   async function trackPageView() {
-    const auth=window.USTA_AUTH;const client=auth&&auth.client;if(!client)return;
-    const key='usta_page_seen_'+route;try{const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<60000)return;sessionStorage.setItem(key,String(Date.now()));}catch(_){}
+    const auth=window.USTA_AUTH;
+    const consent=auth&&auth.getCookieConsent?auth.getCookieConsent():null;
+    const key='usta_page_seen_'+route;let shouldTrack=true;
+    try{const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<60000)shouldTrack=false;else sessionStorage.setItem(key,String(Date.now()));}catch(_){}
+    if(shouldTrack&&consent&&consent.analytics&&typeof window.ym==='function')window.ym(116865506,'hit',location.href);
+    const client=auth&&auth.client;if(!client||!shouldTrack)return;
     let visitor='';try{visitor=localStorage.getItem('usta_visitor_key')||'';if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('usta_visitor_key',visitor);}}catch(_){visitor=crypto.randomUUID();}
     client.from('page_view_events').insert({visitor_key:visitor,user_id:auth.session?auth.session.user.id:null,route}).then(()=>{});
   }
