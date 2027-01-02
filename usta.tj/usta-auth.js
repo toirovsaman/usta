@@ -485,6 +485,7 @@
 
   let metricaLoaded = false;
   function applyAnalyticsConsent(consent) {
+    window['disableYaCounter116865506'] = !(consent && consent.analytics);
     if (!consent || !consent.analytics || metricaLoaded) return;
     metricaLoaded = true;
     window.ym = window.ym || function(){(window.ym.a=window.ym.a||[]).push(arguments);};
@@ -512,7 +513,7 @@
       version: POLICY_VERSION
     };
     localStorage.setItem('usta_cookie_consent', JSON.stringify(consent));
-    if (analytics) applyAnalyticsConsent(consent);
+    applyAnalyticsConsent(consent);
     if (session && client) {
       client.from('cookie_consents').upsert({
         user_id: session.user.id,
