@@ -951,12 +951,16 @@
       .eq('id',conversationId).maybeSingle();
     if(conversationError||!conversation){app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.'));return;}
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
+    const peerId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
+    const {data:peerRows,error:peerRowsError}=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
+    if(peerRowsError){app().replaceChildren(emptyState('Не удалось загрузить переписку',peerRowsError.message));return;}
+    const activeConversationIds=[...new Set([conversationId,...(conversationIds||[]),...(peerRows||[]).filter(row=>(row.buyer_id===userId?row.seller_id:row.buyer_id)===peerId).map(row=>row.id)])];
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
     const {data:messages,error}=await client.from('conversation_messages')
-      .select('id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude')
-      .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
+      .select('id,conversation_id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude,edited_at')
+      .in('conversation_id',activeConversationIds).order('created_at',{ascending:true}).limit(500);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message));return;}
-    await client.from('conversation_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
+    await client.from('conversation_messages').update({read_at:new Date().toISOString()}).in('conversation_id',activeConversationIds).neq('sender_id',userId).is('read_at',null);
     await refreshUnreadCount();updateBottomNav();
     const back=el('button',{type:'button',className:'usta-community-back',textContent:'‹','aria-label':'Назад к чатам',onclick:()=>{currentConversationId=null;messageListCache=null;renderMessages(null);}});
     const thread=el('div',{className:'usta-message-thread'});
@@ -982,21 +986,14 @@
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
         bubble.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));
       }
-      bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}));
+      bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(message.edited_at?' · изменено':'')}));
       const row=el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble);
       if(message.sender_id===userId){
-        let holdTimer=null,holdTriggered=false;
-        const cancelOwnMessage=async()=>{
-          if(!confirm('Отменить отправку? Сообщение и вложение будут удалены у всех участников.'))return;
-          row.classList.add('is-removing');
-          if(message.media_path){const fileRemoval=await client.storage.from('chat-media').remove([message.media_path]);if(fileRemoval.error){row.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложение.');return;}}
-          const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);
-          if(removed.error){row.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
-          row.remove();messageListCache=null;
-        };
-        row.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelOwnMessage();},560);},{passive:true});
-        ['pointerup','pointercancel','pointerleave'].forEach(name=>row.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
-        row.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelOwnMessage();});
+        const controls=el('div',{className:'usta-message-own-actions'});
+        controls.append(
+          el('button',{type:'button',textContent:'Изменить',onclick:async()=>{const next=prompt('Изменить сообщение',message.body||'');if(next===null)return;const value=next.trim();if(!value||value.length>4000){toast('Текст должен содержать от 1 до 4000 символов.');return;}const changed=await client.from('conversation_messages').update({body:value,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',userId);if(changed.error){toast(changed.error.message||'Не удалось изменить сообщение.');return;}messageListCache=null;await renderMessages(conversationId,activeConversationIds);}}),
+          el('button',{type:'button',textContent:'Удалить',onclick:async()=>{if(!confirm('Удалить это сообщение у всех участников?'))return;if(message.media_path){const fileResult=await client.storage.from('chat-media').remove([message.media_path]);if(fileResult.error){toast(fileResult.error.message||'Не удалось удалить вложение.');return;}}const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);if(removed.error){toast(removed.error.message||'Не удалось удалить сообщение.');return;}row.remove();messageListCache=null;}})
+        );row.append(controls);
       }
       thread.append(row);
     };
@@ -1061,9 +1058,9 @@
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
-    messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+    messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
       messageListCache=null;
-      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&payload.new.sender_id!==userId)renderMessages(conversationId);
+      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&activeConversationIds.includes(payload.new.conversation_id))renderMessages(conversationId,activeConversationIds);
     }).subscribe();
   }
 
