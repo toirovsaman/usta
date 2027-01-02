@@ -307,7 +307,7 @@ html.usta-dark .usta-media-placeholder{
 .usta-story-viewer-head .usta-story-sound-button.is-unavailable{font-size:22px!important}
 .usta-story-audio{display:none!important}
 .usta-story-progress{display:flex!important;gap:4px!important;background:transparent!important;overflow:visible!important}
-.usta-story-progress .usta-story-progress-segment{display:block!important;position:relative!important;flex:1 1 0!important;min-width:0!important;height:3px!important;border-radius:8px!important;overflow:hidden!important;background:#ffffff55!important}
-.usta-story-progress .usta-story-progress-segment i{display:block!important;width:100%!important;height:100%!important;background:#fff!important;transform:scaleX(0)!important;transform-origin:left!important}
+.usta-story-progress .usta-story-progress-segment{display:block!important;position:relative!important;flex:1 1 0!important;min-width:0!important;height:3px!important;border-radius:8px!important;overflow:hidden!important;background:#ffffff55!important;animation:none!important;transform:none!important}
+.usta-story-progress .usta-story-progress-segment i{display:block!important;width:100%!important;height:100%!important;background:#fff!important;transform:scaleX(0);transform-origin:left!important}
 .usta-story-progress .usta-story-progress-segment.is-complete i{transform:scaleX(1)!important}
 .usta-story-progress .usta-story-progress-segment.is-current i.is-animating{animation:usta-story-progress linear forwards!important}
