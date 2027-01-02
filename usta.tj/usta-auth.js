@@ -2,7 +2,7 @@
   'use strict';
 
   const config = window.USTA_SUPABASE_CONFIG || {};
-  const POLICY_VERSION = '1.0';
+  const POLICY_VERSION = '1.1';
   let client = null;
   let session = null;
   let profile = null;
@@ -455,6 +455,26 @@
     return null;
   }
 
+  let metricaLoaded = false;
+  function applyAnalyticsConsent(consent) {
+    if (!consent || !consent.analytics || metricaLoaded) return;
+    metricaLoaded = true;
+    window.ym = window.ym || function(){(window.ym.a=window.ym.a||[]).push(arguments);};
+    window.ym.l = Date.now();
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://mc.yandex.ru/metrika/tag.js';
+    script.onerror = () => { metricaLoaded = false; };
+    document.head.appendChild(script);
+    window.ym(116865506, 'init', {
+      clickmap: false,
+      trackLinks: true,
+      accurateTrackBounce: true,
+      webvisor: false,
+      defer: true
+    });
+  }
+
   function saveConsent(analytics, marketing) {
     const consent = {
       necessary: true,
@@ -464,6 +484,7 @@
       version: POLICY_VERSION
     };
     localStorage.setItem('usta_cookie_consent', JSON.stringify(consent));
+    if (analytics) applyAnalyticsConsent(consent);
     if (session && client) {
       client.from('cookie_consents').upsert({
         user_id: session.user.id,
@@ -627,6 +648,7 @@
     get isAdmin() { return isAdmin(); },
     showAuthModal,
     showCookieSettings: () => showCookieBanner(true),
+    getCookieConsent: getConsent,
     showPrivacyPolicy,
     signOut,
     deleteAccount,
@@ -665,6 +687,7 @@ deleteListing,
     }
 
     addPrivacyAndAccountMenu();
+    applyAnalyticsConsent(getConsent());
     showCookieBanner();
   }
 
