@@ -115,13 +115,8 @@
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
     if(!sun||!moon)return;
     [[sun,!dark],[moon,!!dark]].forEach(([button,active])=>{
-      button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
-      button.style.top='50%';
-      button.style.transform='translate(-50%,-50%)';
-      button.style.opacity=active?'1':'.38';
-      button.style.transition='filter 220ms ease,transform 220ms ease';
       button.classList.toggle('is-active',active);
-      button.setAttribute('aria-pressed',String(active));
+      button.setAttribute('aria-pressed',active?'true':'false');
     });
   }
   function setTheme(dark){
@@ -130,6 +125,9 @@
     document.documentElement.classList.toggle('usta-dark',nextDark);
     if(document.body)document.body.classList.toggle('usta-dark',nextDark);
     document.documentElement.dataset.theme=nextDark?'dark':'light';
+    document.documentElement.style.colorScheme=nextDark?'dark':'light';
+    const themeMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeMeta)themeMeta.setAttribute('content',nextDark?'#101318':'#ffffff');
     document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(nextDark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
     drawThemeOrbs(nextDark);
     try{localStorage.setItem('usta-theme',nextDark?'dark':'light');}catch(_){}
