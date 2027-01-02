@@ -66,6 +66,7 @@
   let unreadMessageCount = 0;
   let notificationChannel = null;
   let sharedListingHandled = false;
+  let pendingListingPublicId = null;
   const listingAuthorCache = new Map();
 
   const app = () => document.getElementById('app');
@@ -230,11 +231,42 @@
   }
 
   function listingShareUrl(item) {
-    const url=new URL(location.href);
-    url.search='';
-    url.hash='';
+    const url=new URL('/listing/'+encodeURIComponent(String(item.public_id))+'/', location.origin);
     url.searchParams.set('listing',String(item.public_id));
     return url.toString();
+  }
+
+  function setSeoMeta({title,description,image,url,type='website'}) {
+    const safeTitle=title||'USTA — маркетплейс Таджикистана';
+    const safeDescription=(description||'Стройматериалы, товары, аренда и услуги мастеров в Таджикистане.').replace(/\s+/g,' ').slice(0,300);
+    const canonical=url||'https://usta.tj/';
+    document.title=safeTitle;
+    const set=(selector,attribute,value)=>{
+      let node=document.head.querySelector(selector);
+      if(!node){node=document.createElement('meta');const parts=selector.match(/\[(name|property)=["']([^"']+)["']\]/);if(parts)node.setAttribute(parts[1],parts[2]);document.head.append(node);}
+      node.setAttribute(attribute,value);
+    };
+    set('meta[name="description"]','content',safeDescription);
+    set('meta[property="og:type"]','content',type);
+    set('meta[property="og:title"]','content',safeTitle);
+    set('meta[property="og:description"]','content',safeDescription);
+    set('meta[property="og:url"]','content',canonical);
+    if(image)set('meta[property="og:image"]','content',image);
+    set('meta[name="twitter:card"]','content','summary_large_image');
+    set('meta[name="twitter:title"]','content',safeTitle);
+    set('meta[name="twitter:description"]','content',safeDescription);
+    if(image)set('meta[name="twitter:image"]','content',image);
+    let link=document.head.querySelector('link[rel="canonical"]');
+    if(!link){link=document.createElement('link');link.rel='canonical';document.head.append(link);}
+    link.href=canonical;
+    window.dispatchEvent(new CustomEvent('usta:seo-updated',{detail:{title:safeTitle,url:canonical}}));
+  }
+
+  function applyListingSeo(item) {
+    const title=(item.title||'Объявление')+' — USTA';
+    const description=[item.desc,item.village,item.price?item.price+' TJS':''].filter(Boolean).join(' · ').slice(0,300);
+    const image=(item.photos&&item.photos[0])||item.photo||'https://usta.tj/og-cover.jpg';
+    setSeoMeta({title,description,image,url:listingShareUrl(item),type:'product'});
   }
 
   async function shareListing(item) {
@@ -2043,6 +2075,7 @@
   async function openListing(item) {
     clearPrivateChatMediaUrls();
     currentListing = item;
+    applyListingSeo(item);
     await trackListingView(item);
     route = 'listing';
     trackPageView();
@@ -2807,6 +2840,7 @@
     try {
       const url=new URL(location.href);
       if(route!=='listing') url.searchParams.delete('listing');
+      if(route==='listing'&&currentListing&&currentListing.public_id){url.pathname='/listing/'+encodeURIComponent(String(currentListing.public_id))+'/';url.search='';url.hash='';history.replaceState({...history.state,ustaRoute:route},'',url);return;}
       url.hash=route==='profile'&&currentProfileId?'profile/'+encodeURIComponent(currentProfileId):route==='messages' && currentConversationId
         ? 'messages/'+encodeURIComponent(currentConversationId)
         : route==='community'&&currentCommunityId
@@ -2820,6 +2854,8 @@
     const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
+    const listingPath=location.pathname.match(/^\/listing\/([^/]+)\/?$/);
+    if(listingPath){route='listing';pendingListingPublicId=decodeURIComponent(listingPath[1]);currentConversationId=null;currentProfileId=null;return;}
     if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
     if(hash.startsWith('messages/')) {
       route='messages';
@@ -2930,6 +2966,7 @@
   }
 
   async function render() {
+    if(route!=='listing')setSeoMeta({title:'USTA — маркетплейс Таджикистана',description:'Стройматериалы, товары, аренда и услуги мастеров в Таджикистане.',url:'https://usta.tj/'});
     document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
     if(route!=='messages'&&route!=='community')clearPrivateChatMediaUrls();
     startNotificationUpdates();
@@ -2950,10 +2987,10 @@
     }
     if(!sharedListingHandled){
       sharedListingHandled=true;
-      const sharedId=new URLSearchParams(location.search).get('listing');
+      const sharedId=new URLSearchParams(location.search).get('listing')||pendingListingPublicId;
       if(sharedId){
         const sharedItem=listings.find(item=>String(item.public_id)===sharedId);
-        if(sharedItem){await openListing(sharedItem);updateBottomNav();return;}
+        if(sharedItem){pendingListingPublicId=null;await openListing(sharedItem);updateBottomNav();return;}
         toast('Объявление с таким ID не найдено.');
       }
     }

@@ -31,6 +31,8 @@ jobs:
         env:
           USTA_SUPABASE_URL: ${{ secrets.USTA_SUPABASE_URL }}
           USTA_SUPABASE_ANON_KEY: ${{ secrets.USTA_SUPABASE_ANON_KEY }}
+          USTA_GOOGLE_SITE_VERIFICATION: ${{ secrets.USTA_GOOGLE_SITE_VERIFICATION }}
+          USTA_YANDEX_METRIKA_ID: ${{ secrets.USTA_YANDEX_METRIKA_ID }}
         run: |
           mkdir -p _site
           cp -R usta.tj/. _site/
@@ -39,7 +41,9 @@ jobs:
           else
             echo "::warning::USTA_SUPABASE_URL and USTA_SUPABASE_ANON_KEY repository secrets are not configured; app will show database setup state."
           fi
+          python3 usta.tj/scripts/generate_seo.py
           touch _site/.nojekyll
+
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

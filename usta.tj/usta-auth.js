@@ -464,6 +464,7 @@
       version: POLICY_VERSION
     };
     localStorage.setItem('usta_cookie_consent', JSON.stringify(consent));
+    window.dispatchEvent(new CustomEvent('usta:consent-updated',{detail:consent}));
     if (session && client) {
       client.from('cookie_consents').upsert({
         user_id: session.user.id,
