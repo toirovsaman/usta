@@ -1265,6 +1265,9 @@
     }catch(_){}
   }
 
+  function refreshChatOfflineStatus(){const node=document.querySelector('.usta-chat-offline-status');if(!node)return;const offline=!navigator.onLine;node.textContent=offline?'Нет подключения к интернету · сохранённые сообщения':'В сети';node.classList.toggle('is-offline',offline);node.classList.toggle('is-online',!offline);}
+  window.addEventListener('online',refreshChatOfflineStatus);
+  window.addEventListener('offline',refreshChatOfflineStatus);
   const privateChatMediaUrls=new Set();
   function clearPrivateChatMediaUrls(){
     for(const url of privateChatMediaUrls)URL.revokeObjectURL(url);
