@@ -351,14 +351,50 @@
     if (!auth || !auth.session) { auth && auth.showAuthModal(); return; }
     if (!auth.client) { toast('База данных не подключена.'); return; }
     const exists = favoriteIds.has(item.id);
-    if(button)button.disabled=true;
+    const previousCount = countNode ? Math.max(0,Number(countNode.dataset.count||0)) : 0;
+    const nextCount = Math.max(0,previousCount+(exists?-1:1));
+    const version = countNode ? Number(countNode.dataset.version||0)+1 : 0;
+
+    // Optimistic UI: update the heart and count before waiting for Supabase.
+    if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
+    if (countNode) {
+      countNode.dataset.count=String(nextCount);
+      countNode.dataset.version=String(version);
+      countNode.textContent=countNode.classList.contains('usta-post-like-count')?String(nextCount):compactCount(nextCount);
+    }
+    if(button) {
+      button.classList.toggle('is-liked',!exists);
+      button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
+      button.disabled=true;
+    }
+
     const result = exists
       ? await auth.client.from('favorites').delete().eq('listing_id', item.id).eq('user_id', auth.session.user.id)
       : await auth.client.from('favorites').insert({ listing_id: item.id, user_id: auth.session.user.id });
-    if (result.error) { toast(result.error.message || 'Не удалось изменить лайк.');if(button)button.disabled=false;return; }
-    if (exists) favoriteIds.delete(item.id); else favoriteIds.add(item.id);
-    if(button){button.classList.toggle('is-liked',!exists);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';button.disabled=false;}
-    if(countNode){const next=Math.max(0,Number(countNode.dataset.count||0)+(exists?-1:1));countNode.dataset.count=String(next);countNode.textContent=compactCount(next);}
+
+    if (result.error) {
+      if (exists) favoriteIds.add(item.id); else favoriteIds.delete(item.id);
+      if (countNode && Number(countNode.dataset.version||0)===version) {
+        countNode.dataset.count=String(previousCount);
+        countNode.textContent=countNode.classList.contains('usta-post-like-count')?String(previousCount):compactCount(previousCount);
+      }
+      if(button)button.classList.toggle('is-liked',exists);
+      toast(result.error.message || 'Не удалось изменить лайк.');
+      if(button)button.disabled=false;
+      return;
+    }
+
+    // Reconcile with the server's authoritative count, without allowing an
+    // older initial count request to overwrite the optimistic update.
+    if(countNode) {
+      const countResult=await auth.client.rpc('get_listing_like_count',{p_listing_id:item.id});
+      if(!countResult.error && Number(countNode.dataset.version||0)===version) {
+        const confirmed=Math.max(0,Number(countResult.data||0));
+        countNode.dataset.count=String(confirmed);
+        countNode.textContent=countNode.classList.contains('usta-post-like-count')?String(confirmed):compactCount(confirmed);
+      }
+    }
+    if(button)button.disabled=false;
   }
 
   function renderFavorites() {
@@ -1342,7 +1378,15 @@
     like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
     const likeCount=el('span',{className:'usta-post-like-count',textContent:'0'});
-    if(window.USTA_AUTH?.client) window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{likeCount.textContent=String(Number(result.error?0:(result.data||0)));}).catch(()=>{likeCount.textContent='0';});
+    likeCount.dataset.count='0';likeCount.dataset.version='0';
+    if(window.USTA_AUTH?.client) {
+      const countVersion=Number(likeCount.dataset.version||0);
+      window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id}).then(result=>{
+        if(Number(likeCount.dataset.version||0)!==countVersion)return;
+        const count=Math.max(0,Number(result.error?0:(result.data||0)));
+        likeCount.dataset.count=String(count);likeCount.textContent=String(count);
+      }).catch(()=>{});
+    }
     const share=el('button',{type:'button',className:'usta-post-share','aria-label':'Поделиться','title':'Поделиться',onclick:event=>{event.stopPropagation();shareListing(item);}});
     share.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 9.2 14.8M22 2l-8.1 20-4.7-7.2L2 10.1 22 2z"/></svg>';
     engagement.append(like,likeCount,share);card.append(engagement);
