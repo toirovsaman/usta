@@ -800,6 +800,24 @@ test('v60 notifications are rendered as a dedicated route rather than a modal', 
 });
 
 
+test('v87 stories support optional music, disabled no-sound controls and segmented Instagram progress', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-social.css', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020007_story_music_audio.sql', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(market, /music_url:musicUrl/);
+  assert.match(market, /♫ Добавить музыку/);
+  assert.match(market, /Музыка включена/);
+  assert.match(market, /usta-story-sound-button/);
+  assert.match(market, /textContent=soundAvailable\?/);
+  assert.match(market, /usta-story-progress-segment/);
+  assert.match(styles, /usta-story-music-controls/);
+  assert.match(styles, /usta-story-sound-button/);
+  assert.match(migration, /add column if not exists music_url text/);
+  assert.match(migration, /audio\/mpeg/);
+  assert.match(html, /rev=87/);
+});
+
 test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const story = market.slice(market.indexOf('async function openStoryViewer'), market.indexOf('function renderLoadingSkeleton'));
