@@ -251,11 +251,12 @@
     const iconButton=(label,svg,handler,extra='')=>el('button',{type:'button',className:'usta-share-icon-button '+extra,'aria-label':label,title:label,innerHTML:svg,onclick:handler});
     const copy=iconButton('Копировать ссылку','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M15 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',()=>copyText(url,'Ссылка на объявление скопирована.'),'copy');
     const external=el('div',{className:'usta-share-external'},
+      copy,
       iconButton('WhatsApp','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L3 20l1.2-4.8a8.2 8.2 0 1 1 16-3.4z"/><path d="M8.2 7.8c.3-.5.7-.5 1-.1l1.1 1.7c.2.3.1.6-.2.9l-.6.6c.6 1.2 1.5 2.1 2.8 2.7l.6-.7c.2-.3.5-.3.8-.2l1.8.9c.4.2.5.6.3 1-.4.8-1.2 1.2-2.1 1.1-3.4-.5-6.7-3.7-7.1-7.1-.1-.4.5-.8 1.6-.8z"/></svg>',()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer'),'whatsapp'),
       iconButton('Telegram','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-4 18-6.2-6-3.7 3.5.7-6.3L21 3z"/><path d="m7.8 12.2 8.7-5.5-5.7 8.3"/></svg>',()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer'),'telegram'),
       iconButton('Instagram','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');},'instagram')
     );
-    sheet.append(el('div',{className:'usta-share-heading'},el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),searchInput,targets,status,external,copy);
+    sheet.append(el('div',{className:'usta-share-heading'},el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),searchInput,targets,status,external);
     overlay.append(sheet);overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
     document.body.append(overlay);
     let entries=[];
@@ -1361,9 +1362,10 @@
     const card = el('article', { className: 'usta-card' });
     const cardPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     const gallery = el('div', { className:'usta-card-gallery', 'aria-label':'Фотографии объявления' });
+    let galleryDots=null;
     if (cardPhotos.length) {
       const track = el('div', { className:'usta-card-gallery-track' });
-      const dots = el('div', { className:'usta-card-gallery-dots usta-card-gallery-dots-inline', 'aria-hidden':'true' });
+      galleryDots = el('div', { className:'usta-card-gallery-dots usta-card-gallery-dots-inline', 'aria-hidden':'true' });
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
@@ -1386,9 +1388,9 @@
         }
         track.append(frame);
       });
-      dots.append(...dotNodes);
+      galleryDots.append(...dotNodes);
       if(cardPhotos.length>1)attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
-      else dots.hidden=true;
+      else galleryDots.hidden=true;
       gallery.append(track);
     } else {
       gallery.classList.add('is-empty');
@@ -1419,7 +1421,7 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
-    if(cardPhotos.length>1)engagement.append(dots);
+    if(cardPhotos.length>1&&galleryDots)engagement.append(galleryDots);
     const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Лайк',title:'Лайк'});
     like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
