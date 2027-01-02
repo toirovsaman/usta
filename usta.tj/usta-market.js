@@ -2976,12 +2976,12 @@
     moon.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ustaMoonGlow"><stop offset=".52" stop-color="#FFF3BA" stop-opacity=".9"/><stop offset=".72" stop-color="#FFE79A" stop-opacity=".38"/><stop offset="1" stop-color="#FFDD70" stop-opacity="0"/></radialGradient><radialGradient id="ustaMoonBody" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".6" stop-color="#F6EBBE"/><stop offset="1" stop-color="#CDBD80"/></radialGradient></defs><circle class="usta-orb-halo" cx="50" cy="50" r="50" fill="url(#ustaMoonGlow)"/><circle cx="50" cy="50" r="28" fill="url(#ustaMoonBody)"/><g fill="#9C9060"><ellipse cx="42" cy="40" rx="9" ry="7" opacity=".35"/><ellipse cx="58" cy="47" rx="7" ry="10" opacity=".28"/><circle cx="43" cy="63" r="5" opacity=".5"/><circle cx="63" cy="63" r="3.5" opacity=".45"/><circle cx="58" cy="31" r="3" opacity=".45"/><circle cx="31" cy="52" r="2.5" opacity=".5"/><circle cx="53" cy="72" r="2" opacity=".5"/><circle cx="70" cy="50" r="2" opacity=".4"/></g></svg>';
     orbit.append(sun,moon);
     appearance.append(orbit);
-    setTheme(document.documentElement.classList.contains('usta-dark'));
     settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
     );
     content.append(menu,settings);
+    setTheme(document.documentElement.classList.contains('usta-dark'));
     if(auth&&auth.session){
       const refreshMark=el('span',{className:'usta-app-action-mark usta-app-refresh-mark','aria-hidden':'true'});
       refreshMark.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg>';

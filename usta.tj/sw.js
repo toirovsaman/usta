@@ -1,5 +1,5 @@
-const CACHE_NAME = "usta-shell-v71";
-const APP_SHELL = ["./", "./index.html?v=71", "./usta-market.css?v=71", "./usta-auth.css?v=71", "./usta-redesign.css?v=71", "./usta-visual-v2.css?v=71", "./usta-blue-theme.css?v=71", "./usta-features.css?v=71", "./usta-glass.css?v=71", "./usta-pro.css?v=71", "./usta-listing-gallery.css?v=71", "./usta-social.css?v=71", "./usta-reference-redesign.css?v=71", "./usta-v38-glass-social.css?v=71", "./config.js?v=71", "./usta-auth.js?v=71", "./usta-market.js?v=71", "./usta-social.js?v=71", "./manifest.webmanifest?v=71", "./icon.svg?v=71", "./privacy-policy.html?v=71", "./assets/categories/cement.svg?v=71", "./assets/categories/bricks.svg?v=71", "./assets/categories/tools.svg?v=71", "./assets/categories/furniture.svg?v=71"];
+const CACHE_NAME = "usta-shell-v72";
+const APP_SHELL = ["./", "./index.html?v=72", "./usta-market.css?v=72", "./usta-auth.css?v=72", "./usta-redesign.css?v=72", "./usta-visual-v2.css?v=72", "./usta-blue-theme.css?v=72", "./usta-features.css?v=72", "./usta-glass.css?v=72", "./usta-pro.css?v=72", "./usta-listing-gallery.css?v=72", "./usta-social.css?v=72", "./usta-reference-redesign.css?v=72", "./usta-v38-glass-social.css?v=72", "./config.js?v=72", "./usta-auth.js?v=72", "./usta-market.js?v=72", "./usta-social.js?v=72", "./manifest.webmanifest?v=72", "./icon.svg?v=72", "./privacy-policy.html?v=72", "./assets/categories/cement.svg?v=72", "./assets/categories/bricks.svg?v=72", "./assets/categories/tools.svg?v=72", "./assets/categories/furniture.svg?v=72"];
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
@@ -19,5 +19,5 @@ self.addEventListener("fetch", event => {
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=71") : Response.error()))));
+  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html?v=72") : Response.error()))));
 });
