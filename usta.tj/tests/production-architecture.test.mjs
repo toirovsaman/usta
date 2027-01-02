@@ -841,7 +841,8 @@ test('v64 listing detail offers in-app chat under WhatsApp and avoids self-chat'
 
 test('v64 WhatsApp, owner actions, heart fill and active theme glow have dedicated styles', async () => {
  const styles=await readFile(new URL('usta-v38-glass-social.css',root),'utf8');
- assert.match(styles,/background:#25D366!important/);\n assert.match(styles,/color:#fff!important/);
+ assert.match(styles,/background:#25D366!important/);
+ assert.match(styles,/color:#fff!important/);
  assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(styles,/\.usta-detail-like\.is-liked svg path\{fill:#e5484d!important/);
  assert.match(styles,/\.usta-drawer-theme-button\.is-active\[data-theme-choice="light"\] svg\{filter:drop-shadow/);
