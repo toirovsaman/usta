@@ -708,12 +708,28 @@ deleteListing,
       const { data } = await client.auth.getSession();
       session = data.session;
       if (session) { await ensureProfile(); await savePendingPrivacyConsent(); }
-      client.auth.onAuthStateChange(async (_event, nextSession) => {
+      client.auth.onAuthStateChange((_event, nextSession) => {
+        // Never await Supabase queries inside this callback: it can hold the auth lock
+        // and leave OAuth sign-in/sign-out stuck on an infinite loading screen.
         session = nextSession;
         window.USTA_AUTH.client = client;
-        if (session) { await ensureProfile(); await savePendingPrivacyConsent(); }
-        else profile = null;
-        addPrivacyAndAccountMenu();
+        if (!session) {
+          profile = null;
+          addPrivacyAndAccountMenu();
+          window.dispatchEvent(new CustomEvent('usta:auth-ready', { detail: { authenticated: false } }));
+          return;
+        }
+        Promise.resolve().then(async () => {
+          try {
+            await ensureProfile();
+            await savePendingPrivacyConsent();
+          } catch (error) {
+            console.warn('[USTA] Profile refresh after auth change failed:', error);
+          } finally {
+            addPrivacyAndAccountMenu();
+            window.dispatchEvent(new CustomEvent('usta:auth-ready', { detail: { authenticated: !!session } }));
+          }
+        });
       });
     }
 
