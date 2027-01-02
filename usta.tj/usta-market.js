@@ -437,6 +437,7 @@
     if (!auth.client) { toast('База данных не подключена.'); return; }
     const { data, error } = await auth.client.rpc('get_or_create_conversation', { p_listing_id: item.id });
     if (error) { toast(error.message || 'Не удалось открыть чат.'); return; }
+    await auth.client.from('chat_hidden_conversations').delete().eq('user_id',auth.session.user.id).eq('conversation_id',data);
     currentConversationId = data;
     route = 'messages';
     await renderMessages(currentConversationId);
@@ -448,6 +449,7 @@
     if(!auth.client||!recipientId||recipientId===auth.session.user.id)return;
     const {data,error}=await auth.client.rpc('get_or_create_direct_conversation',{p_recipient_id:recipientId});
     if(error){toast(error.message||'Не удалось начать переписку.');return;}
+    await auth.client.from('chat_hidden_conversations').delete().eq('user_id',auth.session.user.id).eq('conversation_id',data);
     currentConversationId=data;messageListCache=null;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
   }
 
@@ -1068,7 +1070,7 @@
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
     messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
       messageListCache=null;
-      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&activeConversationIds.includes(payload.new.conversation_id))renderMessages(conversationId,activeConversationIds);
+      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&payload.new.sender_id!==userId&&activeConversationIds.includes(payload.new.conversation_id))renderMessages(conversationId,activeConversationIds);
     }).subscribe();
   }
 
