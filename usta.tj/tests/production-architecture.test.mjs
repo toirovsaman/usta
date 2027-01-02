@@ -803,7 +803,7 @@ test('v60 notifications are rendered as a dedicated route rather than a modal', 
 test('v87 stories support optional music, disabled no-sound controls and segmented Instagram progress', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-social.css', root), 'utf8');
-  const migration = await readFile(new URL('supabase/migrations/202701020007_story_music_audio.sql', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/20270102092937_story_music_audio.sql', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
   assert.match(market, /music_url:musicUrl/);
   assert.match(market, /♫ Добавить музыку/);
