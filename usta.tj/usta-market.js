@@ -2963,7 +2963,8 @@
   }
 
   async function render() {
-    if(route!=='listing')setSeoMeta({title:'USTA — маркетплейс Таджикистана',description:'Стройматериалы, товары, аренда и услуги мастеров в Таджикистане.',url:'https://usta.tj/'});\n    document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
+    if(route!=='listing')setSeoMeta({title:'USTA — маркетплейс Таджикистана',description:'Стройматериалы, товары, аренда и услуги мастеров в Таджикистане.',url:'https://usta.tj/'});
+    document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
     if(route!=='messages'&&route!=='community')clearPrivateChatMediaUrls();
     startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
