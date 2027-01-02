@@ -350,6 +350,7 @@ test('Instagram post actions, video uploads and random public IDs are wired', as
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const migration = await readFile(new URL('supabase/migrations/202701010002_random_public_listing_ids.sql', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
+  const serviceWorker = await readFile(new URL('sw.js', root), 'utf8');
   assert.match(market, /usta-post-actions/);
   assert.match(market, /get_listing_like_count/);
   assert.match(market, /shareListing\(item\)/);
@@ -654,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v77/);
+  assert.match(sw, /usta-shell-v87/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -805,6 +806,7 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   const styles = await readFile(new URL('usta-social.css', root), 'utf8');
   const migration = await readFile(new URL('supabase/migrations/20270102092937_story_music_audio.sql', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
+  const serviceWorker = await readFile(new URL('sw.js', root), 'utf8');
   assert.match(market, /music_url:musicUrl/);
   assert.match(market, /♫ Добавить музыку/);
   assert.match(market, /Музыка включена/);
@@ -816,6 +818,8 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
   assert.match(html, /rev=87/);
+  assert.match(serviceWorker, /usta-shell-v87/);
+  assert.match(serviceWorker, /rev=87/);
 });
 
 test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
