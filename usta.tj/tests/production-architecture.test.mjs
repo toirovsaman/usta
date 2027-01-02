@@ -1144,3 +1144,11 @@ test('USTA confirmation email template has a wide blue button with white text an
   assert.ok(template.includes('{{ .ConfirmationURL }}'));
   assert.match(template, /Подтвердить Email/);
 });
+
+
+test('admin dashboard renders the system notification broadcast composer', async () => {
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.match(auth, /const broadcastWrap=el\('section'/);
+  assert.match(auth, /card\.append\(broadcastWrap,search/);
+  assert.match(auth, /admin_broadcast_notification/);
+});

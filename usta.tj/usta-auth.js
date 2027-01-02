@@ -465,7 +465,7 @@
     const broadcastWrap=el('section',{className:'usta-admin-broadcast'},el('h3',{textContent:'Системная рассылка'}),el('p',{className:'usta-muted',textContent:'Сообщение появится в личных уведомлениях каждого пользователя.'}),broadcastTitle,broadcastBody,broadcastUrl,broadcastButton,broadcastStatus);
     search.oninput = () => loadUsers();
     const close = el('button', { type: 'button', className: 'main usta-full', textContent: 'Закрыть', onclick: () => { backdrop.remove(); history.replaceState({}, '', '/'); location.reload(); } });
-    card.append(search,
+    card.append(broadcastWrap,search,
       el('h3', { textContent: 'Пользователи' }), usersWrap,
       el('h3', { textContent: 'Объявления' }), listingsWrap,
       el('h3', { textContent: 'Финансы' }), financeWrap,
