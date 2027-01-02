@@ -1124,7 +1124,7 @@ test('USTA registration records explicit personal-data consent and uses the prod
   assert.match(auth, /personal_data_consents/);
   assert.match(auth, /emailRedirectTo:SITE_URL/);
   assert.match(auth, /redirectTo:SITE_URL/);
-  assert.match(auth, /https:\\/\\/toirovsaman\\.github\\.io\\/usta\\//);
+  assert.ok(auth.includes('https://toirovsaman.github.io/usta/'));
 });
 
 test('USTA system notifications are admin-only and database accepts the system type', async () => {
