@@ -2071,6 +2071,7 @@
   async function openListing(item) {
     clearPrivateChatMediaUrls();
     currentListing = item;
+    applyListingSeo(item);
     await trackListingView(item);
     route = 'listing';
     trackPageView();
