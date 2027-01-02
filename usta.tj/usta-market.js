@@ -949,22 +949,33 @@
       }else{
         const {data,error}=await client.from('conversations').select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
           .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false});
-        if(error){app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message));return;}
-        rows=data||[];
-        const hiddenResult=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
-        if(hiddenResult.error){app().replaceChildren(emptyState('Не удалось загрузить чаты',hiddenResult.error.message));return;}
-        const hiddenIds=new Set((hiddenResult.data||[]).map(row=>row.conversation_id));
-        rows=rows.filter(row=>!hiddenIds.has(row.id));
-        const ids=rows.map(row=>row.id);
-        const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
-        const [unreadResult,peopleResult,lastResult]=await Promise.all([
-          client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
-          counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
-          ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,media_type,media_path,latitude,longitude').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
-        ]);
-        unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
-        people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
-        lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+        if(error){
+          const cachedIndex=await loadChatOfflineIndex(userId);
+          if(!cachedIndex){app().replaceChildren(emptyState('Не удалось загрузить чаты',navigator.onLine?error.message:'Нет интернета и нет сохранённых чатов на этом устройстве.'));return;}
+          rows=cachedIndex.rows||[];unreadCounts=cachedIndex.unreadCounts||{};people=new Map(cachedIndex.people||[]);lastMessages=new Map(cachedIndex.lastMessages||[]);
+        }else{
+          rows=data||[];
+          const hiddenResult=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
+          if(hiddenResult.error){
+            const cachedIndex=await loadChatOfflineIndex(userId);
+            if(!cachedIndex){app().replaceChildren(emptyState('Не удалось загрузить чаты',hiddenResult.error.message));return;}
+            rows=cachedIndex.rows||[];unreadCounts=cachedIndex.unreadCounts||{};people=new Map(cachedIndex.people||[]);lastMessages=new Map(cachedIndex.lastMessages||[]);
+          }else{
+            const hiddenIds=new Set((hiddenResult.data||[]).map(row=>row.conversation_id));
+            rows=rows.filter(row=>!hiddenIds.has(row.id));
+            const ids=rows.map(row=>row.id);
+            const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
+            const [unreadResult,peopleResult,lastResult]=await Promise.all([
+              client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
+              counterpartIds.length?client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',counterpartIds):Promise.resolve({data:[]}),
+              ids.length?client.from('conversation_messages').select('conversation_id,body,sender_id,created_at,media_type,media_path,latitude,longitude').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})
+            ]);
+            unreadCounts=(unreadResult.data||[]).reduce((acc,row)=>{acc[row.conversation_id]=(acc[row.conversation_id]||0)+1;return acc;},{});
+            people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
+            lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
+            await saveChatOfflineIndex(userId,rows,unreadCounts,[...people.entries()],[...lastMessages.entries()]);
+          }
+        }
         messageListCache={userId,rows,unreadCounts:{...unreadCounts},people:[...people.entries()],lastMessages:[...lastMessages.entries()],at:Date.now()};
       }
       const grouped=new Map();
@@ -1000,28 +1011,35 @@
       app().replaceChildren(messenger);return;
     }
 
-    const {data:conversation,error:conversationError}=await client.from('conversations').select('id,listing_id,buyer_id,seller_id,listing_title')
+    let offlineSnapshot=await loadChatOfflineSnapshot(userId,conversationId);
+    const conversationResult=await client.from('conversations').select('id,listing_id,buyer_id,seller_id,listing_title')
       .eq('id',conversationId).maybeSingle();
-    if(conversationError||!conversation){app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.'));return;}
+    let conversation=conversationResult.data||offlineSnapshot?.conversation||null;
+    if(!conversation){app().replaceChildren(emptyState('Чат недоступен',navigator.onLine?'Переписка не найдена или у вас нет доступа.':'Нет интернета. Эта переписка ещё не сохранена на устройстве.'));return;}
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
     const peerId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
-    const {data:chatProfiles}=await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',[userId,peerId]);
+    const profilesResult=await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',[userId,peerId]);
+    const chatProfiles=profilesResult.data&&profilesResult.data.length?profilesResult.data:(offlineSnapshot?.profiles||[]);
     const profileMap=new Map((chatProfiles||[]).map(profile=>[profile.id,profile]));
     const otherProfile=profileMap.get(peerId)||{};
     const myProfile=profileMap.get(userId)||{};
     const chatName=otherProfile.full_name||(otherProfile.username?'@'+otherProfile.username:conversation.listing_title||'Сообщение');
-    const {data:peerRows,error:peerRowsError}=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
-    if(peerRowsError){app().replaceChildren(emptyState('Не удалось загрузить переписку',peerRowsError.message));return;}
+    const peerRowsResult=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
+    const peerRows=peerRowsResult.data||[{id:conversationId,buyer_id:conversation.buyer_id,seller_id:conversation.seller_id}];
     const hiddenForPeer=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
-    if(hiddenForPeer.error){app().replaceChildren(emptyState('Не удалось загрузить переписку',hiddenForPeer.error.message));return;}
     const hiddenPeerIds=new Set((hiddenForPeer.data||[]).map(row=>row.conversation_id));
     const activeConversationIds=[...new Set([conversationId,...(conversationIds||[]),...(peerRows||[]).filter(row=>(row.buyer_id===userId?row.seller_id:row.buyer_id)===peerId).map(row=>row.id)])].filter(id=>!hiddenPeerIds.has(id));
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
-    const {data:messages,error}=await client.from('conversation_messages')
+    const messagesResult=await client.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude,edited_at')
       .in('conversation_id',activeConversationIds).order('created_at',{ascending:true}).limit(500);
-    if(error){app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message));return;}
-    await client.from('conversation_messages').update({read_at:new Date().toISOString()}).in('conversation_id',activeConversationIds).neq('sender_id',userId).is('read_at',null);
+    const usingOfflineMessages=!!messagesResult.error;
+    const messages=usingOfflineMessages?(offlineSnapshot?.messages||[]):(messagesResult.data||[]);
+    if(usingOfflineMessages&&!offlineSnapshot){app().replaceChildren(emptyState('Нет сохранённых сообщений','Откройте эту переписку при подключённом интернете, чтобы сохранить последние сообщения на устройстве.'));return;}
+    if(!usingOfflineMessages){
+      await saveChatOfflineSnapshot(userId,conversation,chatProfiles,messages);
+      if(navigator.onLine)await client.from('conversation_messages').update({read_at:new Date().toISOString()}).in('conversation_id',activeConversationIds).neq('sender_id',userId).is('read_at',null);
+    }
     await refreshUnreadCount();updateBottomNav();
     const back=el('button',{type:'button',className:'usta-community-back',textContent:'‹','aria-label':'Назад к чатам',onclick:()=>{currentConversationId=null;messageListCache=null;renderMessages(null);}});
     const thread=el('div',{className:'usta-message-thread'});
@@ -1037,11 +1055,12 @@
       const bubble=el('div',{className:'usta-message-bubble'});
       if(message.body&&message.body.trim())bubble.append(el('p',{textContent:message.body}));
       if(message.media_path){
-        const url=await downloadPrivateChatFile(client,'chat-media',message.media_path);
+        const url=navigator.onLine?await downloadPrivateChatFile(client,'chat-media',message.media_path):'';
         if(url&&message.media_type==='image')bubble.append(el('img',{className:'usta-chat-attachment-image',src:url,alt:'Фото',loading:'lazy'}));
         else if(url&&message.media_type==='video')bubble.append(el('video',{className:'usta-chat-attachment-video',src:url,controls:true,playsInline:true,preload:'metadata'}));
         else if(url&&message.media_type==='audio')bubble.append(el('audio',{className:'usta-chat-attachment-audio',src:url,controls:true,preload:'metadata'}));
         else if(url&&message.media_type==='file')bubble.append(el('a',{className:'usta-chat-attachment-file',href:url,target:'_blank',rel:'noopener noreferrer',download:message.media_name||'',textContent:'📎 '+(message.media_name||'Открыть файл')}));
+        else if(!url)bubble.append(el('small',{className:'usta-chat-offline-attachment',textContent:'📎 '+(message.media_name||'Вложение')+' — недоступно офлайн'}));
       }
       if(message.latitude!=null&&message.longitude!=null){
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
@@ -1087,6 +1106,7 @@
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
+      if(!navigator.onLine){toast('Нет интернета. Черновик останется в поле ввода — отправка доступна после подключения.');return;}
       send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
       if(pendingFile){
         const file=pendingFile,ext=(file.name.split('.').pop()||'bin').toLowerCase();
@@ -1131,13 +1151,18 @@
     menuToggle.addEventListener('click',()=>{headerMenu.hidden=!headerMenu.hidden;});
     const headerActions=el('div',{className:'usta-chat-header-actions'},searchToggle,menuToggle,headerMenu);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatInfo,headerActions);
-    const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,headerSearch,thread,composer);
+    const offlineStatus=el('div',{className:'usta-chat-offline-status'+(navigator.onLine?'':' is-offline'),textContent:navigator.onLine?'':'Нет подключения к интернету · сохранённые сообщения доступны'});
+    const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,headerSearch,offlineStatus,thread,composer);
+    const updateNetworkStatus=()=>{const offline=!navigator.onLine;offlineStatus.classList.toggle('is-offline',offline);offlineStatus.textContent=offline?'Нет подключения к интернету · сохранённые сообщения доступны':'Соединение восстановлено';};
+    window.addEventListener('offline',updateNetworkStatus);
+    window.addEventListener('online',()=>{updateNetworkStatus();if(route==='messages'&&currentConversationId===conversationId)setTimeout(()=>renderMessages(conversationId,activeConversationIds),700);},{once:true});
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
-    messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
+    if(navigator.onLine)messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
       messageListCache=null;
       if(route==='messages'&&currentConversationId===conversationId&&payload.new&&payload.new.sender_id!==userId&&activeConversationIds.includes(payload.new.conversation_id))renderMessages(conversationId,activeConversationIds);
     }).subscribe();
   }
+  window.USTA_CLEAR_CHAT_OFFLINE=clearChatOfflineData;
 
     async function refreshUnreadCount() {
     const auth = window.USTA_AUTH;
@@ -1175,6 +1200,67 @@
       (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
       (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
+  }
+
+  const CHAT_OFFLINE_MAX_MESSAGES=200;
+  let chatOfflineDbPromise=null;
+  function openChatOfflineDb(){
+    if(!('indexedDB' in window))return Promise.reject(new Error('Локальное хранилище недоступно.'));
+    if(chatOfflineDbPromise)return chatOfflineDbPromise;
+    chatOfflineDbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open('usta-chat-offline',1);
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains('threads'))db.createObjectStore('threads',{keyPath:'key'});
+        if(!db.objectStoreNames.contains('indexes'))db.createObjectStore('indexes',{keyPath:'userId'});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>{chatOfflineDbPromise=null;reject(request.error||new Error('Не удалось открыть локальное хранилище.'));};
+      request.onblocked=()=>{chatOfflineDbPromise=null;reject(new Error('Локальное хранилище занято другой вкладкой.'));};
+    });
+    return chatOfflineDbPromise;
+  }
+  async function chatOfflineRequest(storeName,mode,action){
+    const db=await openChatOfflineDb();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(storeName,mode),store=tx.objectStore(storeName);
+      let request;
+      try{request=action(store);}catch(error){reject(error);return;}
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Ошибка локального хранилища.'));
+      tx.onabort=()=>reject(tx.error||new Error('Операция локального хранилища отменена.'));
+    });
+  }
+  async function saveChatOfflineSnapshot(userId,conversation,profiles,messages){
+    if(!userId||!conversation?.id)return;
+    const safeMessages=(messages||[]).slice(-CHAT_OFFLINE_MAX_MESSAGES).map(message=>({...message}));
+    const record={key:userId+':'+conversation.id,userId,conversation:{...conversation},profiles:(profiles||[]).map(profile=>({...profile})),messages:safeMessages,savedAt:Date.now()};
+    try{await chatOfflineRequest('threads','readwrite',store=>store.put(record));}catch(_){}
+  }
+  async function loadChatOfflineSnapshot(userId,conversationId){
+    if(!userId||!conversationId)return null;
+    try{return await chatOfflineRequest('threads','readonly',store=>store.get(userId+':'+conversationId))||null;}catch(_){return null;}
+  }
+  async function saveChatOfflineIndex(userId,rows,unreadCounts,people,lastMessages){
+    if(!userId)return;
+    const record={userId,rows:(rows||[]).map(row=>({...row})),unreadCounts:{...(unreadCounts||{})},people:[...(people||[])],lastMessages:[...(lastMessages||[])],savedAt:Date.now()};
+    try{await chatOfflineRequest('indexes','readwrite',store=>store.put(record));}catch(_){}
+  }
+  async function loadChatOfflineIndex(userId){
+    if(!userId)return null;
+    try{return await chatOfflineRequest('indexes','readonly',store=>store.get(userId))||null;}catch(_){return null;}
+  }
+  async function clearChatOfflineData(userId){
+    if(!userId)return;
+    try{
+      const db=await openChatOfflineDb();
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(['threads','indexes'],'readwrite'),threads=tx.objectStore('threads'),request=threads.openCursor();
+        request.onsuccess=()=>{const cursor=request.result;if(!cursor)return;if(cursor.value.userId===userId)cursor.delete();cursor.continue();};
+        tx.objectStore('indexes').delete(userId);
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+      });
+    }catch(_){}
   }
 
   const privateChatMediaUrls=new Set();
