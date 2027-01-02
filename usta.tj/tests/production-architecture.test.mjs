@@ -943,7 +943,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=70/);
+  assert.match(html, /usta-market\.js\?v=73/);
 });
 
 
