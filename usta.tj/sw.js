@@ -1,17 +1,18 @@
-const CACHE_NAME = "usta-shell-v87";
+const CACHE_NAME = "usta-shell-v89";
 const APP_SHELL = [
-  "./", "./index.html?v=77&rev=87", "./privacy-policy.html?v=77",
-  "./usta-market.css?v=77&rev=87", "./usta-auth.css?v=77&rev=87",
-  "./usta-redesign.css?v=77&rev=87", "./usta-visual-v2.css?v=77&rev=87",
-  "./usta-blue-theme.css?v=77&rev=87", "./usta-features.css?v=77&rev=87",
-  "./usta-glass.css?v=77&rev=87", "./usta-pro.css?v=77&rev=87",
-  "./usta-listing-gallery.css?v=77&rev=87", "./usta-social.css?v=77&rev=87",
-  "./usta-reference-redesign.css?v=77&rev=87", "./usta-v38-glass-social.css?v=77&rev=87",
-  "./config.js?v=77&rev=87", "./usta-auth.js?v=77&rev=87",
-  "./usta-market.js?v=77&rev=87", "./usta-social.js?v=77&rev=87",
-  "./manifest.webmanifest?v=77", "./icon.svg?v=77",
-  "./assets/categories/cement.svg?v=77", "./assets/categories/bricks.svg?v=77",
-  "./assets/categories/tools.svg?v=77", "./assets/categories/furniture.svg?v=77"
+  "./", "./index.html?v=79&rev=89", "./privacy-policy.html?v=79",
+  "./usta-market.css?v=79&rev=89", "./usta-auth.css?v=79&rev=89",
+  "./usta-chat-screen.css?v=79",
+  "./usta-redesign.css?v=79&rev=89", "./usta-visual-v2.css?v=79&rev=89",
+  "./usta-blue-theme.css?v=79&rev=89", "./usta-features.css?v=79&rev=89",
+  "./usta-glass.css?v=79&rev=89", "./usta-pro.css?v=79&rev=89",
+  "./usta-listing-gallery.css?v=79&rev=89", "./usta-social.css?v=79&rev=89",
+  "./usta-reference-redesign.css?v=79&rev=89", "./usta-v38-glass-social.css?v=79&rev=89",
+  "./config.js?v=79&rev=89", "./usta-auth.js?v=79&rev=89",
+  "./usta-market.js?v=79&rev=89", "./usta-social.js?v=79&rev=89",
+  "./manifest.webmanifest?v=79", "./icon.svg?v=79",
+  "./assets/categories/cement.svg?v=79", "./assets/categories/bricks.svg?v=79",
+  "./assets/categories/tools.svg?v=79", "./assets/categories/furniture.svg?v=79"
 ];
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
@@ -34,7 +35,7 @@ self.addEventListener("fetch", event => {
     });
     event.waitUntil(network.then(() => undefined).catch(() => undefined));
     event.respondWith(caches.match(request).then(cached =>
-      cached || network.catch(() => caches.match("./index.html?v=77&rev=87")).then(fallback => fallback || Response.error())
+      cached || network.catch(() => caches.match("./index.html?v=79&rev=89")).then(fallback => fallback || Response.error())
     ));
     return;
   }
