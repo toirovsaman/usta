@@ -1451,10 +1451,18 @@
   function hero() {
     const panel = el('section', { className: 'usta-hero-panel usta-pro-search-panel' });
     const form = el('form', { className: 'usta-search' });
-    const input = el('input', { type: 'search', placeholder: 'Поиск', value: search, autocomplete: 'off', 'aria-label': 'Поиск по объявлениям' });
+    const input = el('input', { type: 'search', placeholder: 'Поиск публикаций, пользователей и категорий', value: search, autocomplete: 'off', 'aria-label': 'Поиск публикаций, пользователей и категорий' });
+    input.addEventListener('focus', () => {
+      if (route !== 'home') return;
+      search = input.value.trim();
+      route = 'search';
+      render();
+      const liveInput = app().querySelector('.usta-search-page-input');
+      if (liveInput) liveInput.focus({ preventScroll: true });
+    }, { once: true });
     const submit = el('button', { type: 'submit', className: 'usta-primary-button usta-search-submit', title: 'Найти', 'aria-label': 'Найти' });
     submit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>';
-    form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); render(); };
+    form.onsubmit = event => { event.preventDefault(); search = input.value.trim(); route = 'search'; render(); const liveInput = app().querySelector('.usta-search-page-input'); if (liveInput) liveInput.focus({ preventScroll: true }); };
     form.append(input, submit);
     panel.append(form);
     return panel;
