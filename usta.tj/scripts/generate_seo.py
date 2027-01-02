@@ -28,8 +28,9 @@ def main():
     if YANDEX_ID.isdigit():
         analytics=('<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r)return}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id='+YANDEX_ID+'","ym");ym('+YANDEX_ID+',"init",{webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>')
     else: print("::warning::Set USTA_YANDEX_METRIKA_ID secret to activate Yandex Metrica.")
-    template=template.replace("<!-- USTA_YANDEX_METRIKA -->",analytics)
+    template=template.replace("<!-- USTA_YANDEX_METRIKA -->","")
     index.write_text(template,encoding="utf-8")
+    (SITE/"seo-config.js").write_text("window.USTA_SEO_CONFIG = "+__import__("json").dumps({"yandexMetrikaId":YANDEX_ID})+";\\n",encoding="utf-8")
     urls=[BASE+"/"]
     privacy=SITE/"privacy-policy.html"
     if privacy.exists(): urls.append(BASE+"/privacy-policy.html")
