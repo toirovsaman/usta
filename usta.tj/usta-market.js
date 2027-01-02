@@ -663,7 +663,7 @@
     const feed=el('section',{className:'usta-community-feed'});
     let communityComposer=null;
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
-      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'+(community.kind==='group'?' usta-group-composer':'')});
+      const composer=el('form',{className:'usta-post-composer usta-instagram-composer usta-community-chat-composer'+(community.kind==='group'?' usta-group-composer':'')});
       const input=el('textarea',{rows:2,maxLength:5000,placeholder:'Напишите публикацию…'});
       const photoPicker=el('input',{type:'file',accept:'image/*,video/*,audio/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',multiple:true,className:'usta-community-photo-picker'});
       let pendingLocation=null,activeCommunitySend=null;
