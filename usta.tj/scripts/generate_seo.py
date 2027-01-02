@@ -9,9 +9,9 @@ GOOGLE_TOKEN=os.environ.get("USTA_GOOGLE_SITE_VERIFICATION","").strip()
 YANDEX_ID=os.environ.get("USTA_YANDEX_METRIKA_ID","").strip()
 def esc(v): return html.escape(str(v or ""),quote=True)
 def set_meta(doc,attr,key,value):
-    pat=re.compile(r'(<meta\\s+'+attr+r'="'+re.escape(key)+r'"\\s+content=")[^"]*(")',re.I)
+    pat=re.compile(r'(<meta '+attr+r'="'+re.escape(key)+r'" content=")[^"]*(")',re.I)
     out=pat.sub(lambda m:m.group(1)+esc(value)+m.group(2),doc,count=1)
-    return out if out!=doc else doc.replace("</head>",f'<meta {attr}="{key}" content="{esc(value)}">\\n</head>')
+    return out if out!=doc else doc.replace("</head>",f'<meta {attr}="{key}" content="{esc(value)}">\n</head>')
 def fetch_listings():
     if not SUPABASE_URL or not ANON_KEY: raise RuntimeError("Supabase deploy secrets missing; cannot build listing sitemap")
     q=urllib.parse.urlencode({"select":"public_id,title,description,price,village,photo_url,photo_urls,updated_at,created_at,status,is_paused","public_id":"not.is.null","status":"eq.active","is_paused":"eq.false","order":"updated_at.desc","limit":"50000"})
@@ -23,7 +23,7 @@ def main():
     if not index.exists(): raise SystemExit("GitHub Pages index.html missing")
     template=index.read_text(encoding="utf-8")
     if GOOGLE_TOKEN: template=template.replace("__USTA_GOOGLE_SITE_VERIFICATION__",esc(GOOGLE_TOKEN))
-    else: template=re.sub(r'\\s*<meta name="google-site-verification" content="__USTA_GOOGLE_SITE_VERIFICATION__">',"",template)
+    else: template=template.replace('<meta name="google-site-verification" content="__USTA_GOOGLE_SITE_VERIFICATION__">',"")
     analytics=""
     if YANDEX_ID.isdigit():
         analytics=('<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r)return}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id='+YANDEX_ID+'","ym");ym('+YANDEX_ID+',"init",{webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>')
@@ -46,11 +46,11 @@ def main():
             page=set_meta(page,"property",key,val)
         for key,val in [("twitter:title",title),("twitter:description",desc),("twitter:image",image)]:
             page=set_meta(page,"name",key,val)
-        page=re.sub(r'(<link\\s+rel="canonical"\\s+href=")[^"]*(")',lambda m:m.group(1)+esc(url)+m.group(2),page,count=1,flags=re.I)
+        page=re.sub(r'(<link rel="canonical" href=")[^"]*(")',lambda m:m.group(1)+esc(url)+m.group(2),page,count=1,flags=re.I)
         target=SITE/"listing"/pid/"index.html"; target.parent.mkdir(parents=True,exist_ok=True); target.write_text(page,encoding="utf-8")
         urls.append(url)
     entries=['  <url><loc>'+esc(u)+'</loc></url>' for u in urls]
-    xml='<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n'+"\\n".join(entries)+"\\n</urlset>\\n"
+    xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"\n".join(entries)+"\n</urlset>\n"
     (SITE/"sitemap.xml").write_text(xml,encoding="utf-8")
     print("Generated SEO pages:",len(urls)-1,"public listings; sitemap URLs:",len(urls))
 if __name__=="__main__": main()
