@@ -1923,3 +1923,22 @@ body:not(.usta-chat-mode) .usta-detail-gallery-frame>img,body:not(.usta-chat-mod
 body:not(.usta-chat-mode) .usta-detail-gallery-frame.is-media-error:after{content:"Фото недоступно";display:grid;place-items:center;width:100%;height:100%;color:#fff;font-size:13px;background:#242a33}
 body:not(.usta-chat-mode) .usta-card-gallery-track,body:not(.usta-chat-mode) .usta-community-post-track{touch-action:pan-y!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;scroll-snap-type:x mandatory!important}
 .usta-hero-panel.usta-pro-search-panel,.usta-hero-panel.usta-pro-search-panel .usta-search,.usta-hero-panel.usta-pro-search-panel .usta-search input{pointer-events:auto!important;touch-action:pan-y!important;user-select:text!important;-webkit-user-select:text!important}
+
+
+/* USTA v75 — native touch gallery scrolling and two separate theme controls. */
+.usta-detail-gallery-track,.usta-card-gallery-track,.usta-community-post-track{
+  touch-action:pan-x pan-y!important;overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
+  scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
+}
+.usta-detail-gallery-track>.usta-detail-gallery-frame,.usta-card-gallery-track>.usta-card-gallery-frame,
+.usta-community-post-track>.usta-community-media-frame{flex:0 0 100%!important;min-width:100%!important;scroll-snap-align:start!important}
+.usta-detail-gallery-track img,.usta-detail-gallery-track video,.usta-card-gallery-track img,
+.usta-card-gallery-track video,.usta-community-post-track img,.usta-community-post-track video{touch-action:pan-x pan-y!important}
+.usta-theme-orbit{position:relative!important;display:block!important;width:220px!important;height:104px!important;min-height:104px!important;overflow:visible!important}
+.usta-theme-orb{position:absolute!important;top:50%!important;width:82px!important;height:82px!important;opacity:1!important;
+  transform:translate(-50%,-50%)!important;transition:filter 220ms ease,transform 220ms ease!important;pointer-events:auto!important;z-index:2!important}
+.usta-theme-orb[data-theme-choice="light"]{left:28%!important}
+.usta-theme-orb[data-theme-choice="dark"]{left:72%!important}
+.usta-theme-orb.is-active{opacity:1!important;filter:drop-shadow(0 0 11px rgba(255,205,70,.55))!important}
+.usta-theme-orb:not(.is-active){opacity:1!important;filter:drop-shadow(0 0 3px rgba(140,150,165,.2))!important}
