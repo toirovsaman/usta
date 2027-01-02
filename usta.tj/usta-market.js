@@ -714,6 +714,20 @@
       const avatar=el('span',{className:'usta-post-avatar'});
       if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=authorName.slice(0,1).toUpperCase();
       const postCard=el('article',{className:'usta-post-card'+(community.kind==='group'?' usta-group-message'+(post.author_id===userId?' mine':''):'')});
+      if(post.author_id===userId){
+        let holdTimer=null,holdTriggered=false;
+        const cancelCommunityPost=async()=>{
+          if(!confirm('Отменить отправку? Сообщение и вложения будут удалены у всех участников.'))return;
+          postCard.classList.add('is-removing');
+          if(post.media_paths?.length)await client.storage.from('community-media').remove(post.media_paths);
+          const removed=await client.from('community_posts').delete().eq('id',post.id).eq('author_id',userId);
+          if(removed.error){postCard.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
+          postCard.remove();
+        };
+        postCard.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelCommunityPost();},560);},{passive:true});
+        ['pointerup','pointercancel','pointerleave'].forEach(name=>postCard.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
+        postCard.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelCommunityPost();});
+      }
       const meta=el('div',{className:'usta-post-author'},avatar,
         el('div',{className:'usta-community-copy'},el('button',{type:'button',className:'usta-post-author-link',textContent:authorName,onclick:()=>openUserProfile(post.author_id)}),
           el('small',{textContent:new Date(post.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})));
@@ -738,6 +752,8 @@
           const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
           video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
           video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});observeInstagramVideo(video);frame.append(video);
+        }else if(mediaType==='file'){
+          frame.classList.add('is-file');frame.append(el('a',{className:'usta-community-file-link',href:url,target:'_blank',rel:'noopener noreferrer',download:(post.media_names||[])[index]||'',textContent:'📎 '+((post.media_names||[])[index]||'Открыть файл')}));
         }else{const photo=el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'});photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;},{once:true});frame.append(photo);}
         mediaTrack.append(frame);
       });
