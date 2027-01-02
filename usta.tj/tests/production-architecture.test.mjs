@@ -655,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v90/);
+  assert.match(sw, /usta-shell-v91/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -818,7 +818,7 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
   assert.match(html, /rev=87/);
-  assert.match(serviceWorker, /usta-shell-v90/);
+  assert.match(serviceWorker, /usta-shell-v91/);
   assert.match(serviceWorker, /rev=87/);
 });
 
