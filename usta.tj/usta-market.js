@@ -829,6 +829,7 @@
   }
 
   async function renderMessages(conversationId) {
+    clearPrivateChatMediaUrls();
     currentConversationId=conversationId||null;
     document.body.classList.toggle('usta-chat-mode',!!conversationId);
     trackPageView();persistNavigationState();
