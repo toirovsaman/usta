@@ -100,10 +100,11 @@
       const button=el('button',{type:'button',className:'usta-auth-choice usta-google usta-full'});
       button.append(icon('google'),el('span',{textContent:'Войти с Google'}));
       button.onclick=async()=>{
-        clearError();button.disabled=true;
-        const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\/?$/,'')}});
-        button.disabled=false;
-        if(oauthError)fail(null,messageFromError(oauthError));
+        if(button.disabled)return;
+        clearError();button.disabled=true;button.setAttribute('aria-busy','true');
+        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\\/?$/,'')}});if(oauthError)fail(null,messageFromError(oauthError));}
+        catch(error){fail(null,messageFromError(error));}
+        finally{button.disabled=false;button.removeAttribute('aria-busy');}
       };
       return button;
     };
@@ -135,30 +136,26 @@
       const forgot=el('button',{type:'button',className:'usta-link',textContent:'Забыли пароль?',onclick:resetView});
       const submit=el('button',{type:'button',className:'main usta-full',textContent:'Войти'});
       submit.onclick=async()=>{
-        clearError();
-        const value=identifier.value.trim();
+        if(submit.disabled)return;
+        clearError();const value=identifier.value.trim();
         if(!value){fail(identifier,'Введите Email или имя пользователя.');return;}
-        if(value.includes('@')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){fail(identifier,'Проверьте адрес Email.');return;}
+        if(value.includes('@')&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){fail(identifier,'Проверьте адрес Email.');return;}
         if(!password.value){fail(password,'Введите пароль.');return;}
-        submit.disabled=true;
-        let loginError=null;
-        if(value.includes('@')){
-          const result=await client.auth.signInWithPassword({email:value.toLowerCase(),password:password.value});
-          loginError=result.error;
-        }else{
-          try{
+        submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Входим…';
+        try{
+          let loginError=null;
+          if(value.includes('@')){
+            const result=await client.auth.signInWithPassword({email:value.toLowerCase(),password:password.value});loginError=result.error;
+          }else{
             const response=await fetch(config.url+'/functions/v1/username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':config.anonKey},body:JSON.stringify({username:value.replace(/^@/,'').toLowerCase(),password:password.value})});
             const result=await response.json();
             if(!response.ok)loginError={message:result.error||'Неверное имя пользователя или пароль.'};
-            else{
-              const {error:setError}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
-              loginError=setError;
-            }
-          }catch(_){loginError={message:'Не удалось подключиться. Повторите попытку.'};}
-        }
-        submit.disabled=false;
-        if(loginError){fail(password,messageFromError(loginError));return;}
-        await finishLogin();
+            else{const {error:setError}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});loginError=setError;}
+          }
+          if(loginError){fail(password,messageFromError(loginError));return;}
+          await finishLogin();
+        }catch(error){fail(null,messageFromError(error));}
+        finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Войти';}
       };
       formArea.replaceChildren(identifier,password,forgot,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:loginView}));
       card.replaceChildren(title,tabs,formArea,error);
@@ -173,18 +170,20 @@
       const hint=el('small',{className:'usta-password-hint',textContent:'От 10 символов: заглавная и строчная буква, цифра и символ.'});
       const submit=el('button',{type:'button',className:'main usta-full',textContent:'Создать аккаунт'});
       submit.onclick=async()=>{
-        clearError();
-        const name=username.value.trim().replace(/^@/,'').toLowerCase(),em=email.value.trim().toLowerCase();
+        if(submit.disabled)return;
+        clearError();const name=username.value.trim().replace(/^@/,'').toLowerCase(),em=email.value.trim().toLowerCase();
         if(!/^[a-z0-9_]{3,32}$/.test(name)){fail(username,'Имя: 3–32 символа, латинские буквы, цифры и _.');return;}
-        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
+        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
         if(!strongPassword(password.value)){fail(password,'Пароль недостаточно надёжный. Используйте все указанные требования.');return;}
         if(password.value!==confirm.value){fail(confirm,'Пароли не совпадают.');return;}
-        submit.disabled=true;
-        const {data,error:signUpError}=await client.auth.signUp({email:em,password:password.value,options:{emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,''),data:{username:name,full_name:name}}});
-        submit.disabled=false;
-        if(signUpError){const msg=messageFromError(signUpError);fail(/email|registered/i.test(signUpError.message||'')?email:password,msg);return;}
-        if(data&&data.user&&data.user.identities&&data.user.identities.length===0){fail(email,'Этот Email уже зарегистрирован.');return;}
-        success('Аккаунт создан. Проверьте почту для подтверждения.');
+        submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Создаём аккаунт…';
+        try{
+          const {data,error:signUpError}=await client.auth.signUp({email:em,password:password.value,options:{emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,''),data:{username:name,full_name:name}}});
+          if(signUpError){const msg=messageFromError(signUpError);fail(/email|registered/i.test(signUpError.message||'')?email:password,msg);return;}
+          if(data&&data.user&&data.user.identities&&data.user.identities.length===0){fail(email,'Этот Email уже зарегистрирован.');return;}
+          success('Аккаунт создан. Проверьте почту для подтверждения.');
+        }catch(error){fail(null,messageFromError(error));}
+        finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Создать аккаунт';}
       };
       formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),username,email,password,hint,confirm,submit);
       card.replaceChildren(title,tabs,formArea,error);
