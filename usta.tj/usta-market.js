@@ -947,7 +947,7 @@
     const input=el('textarea',{rows:1,maxLength:4000,placeholder:'Сообщение…'});
     const fileInput=el('input',{type:'file',accept:'image/*,video/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',className:'usta-chat-file-input'});
     const preview=el('small',{className:'usta-chat-attachment-preview'});
-    let pendingFile=null,pendingLocation=null,recorder=null,recordChunks=[],activeSend=null;
+    let pendingFile=null,pendingLocation=null,activeSend=null;
     const send=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':'Отправить'});
     const attach=el('button',{type:'button',className:'usta-chat-tool usta-chat-attach',textContent:'＋','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
     const attachMenu=el('div',{className:'usta-chat-attach-menu',hidden:true});
@@ -961,18 +961,6 @@
       },()=>{locationChoice.disabled=false;toast('Не удалось получить местоположение. Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
     }});
     attachMenu.append(chooseAttachment('Фото','image/*'),chooseAttachment('Видео','video/*'),chooseAttachment('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
-    const voiceButton=el('button',{type:'button',className:'usta-chat-tool usta-chat-voice',textContent:'●','aria-label':'Записать голосовое',onclick:async()=>{
-      if(recorder&&recorder.state==='recording'){recorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='●';return;}
-      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись голосовых не поддерживается этим браузером.');return;}
-      try{
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-        const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'audio/mp4';
-        recorder=new MediaRecorder(stream,{mimeType:mime});recordChunks=[];
-        recorder.ondataavailable=event=>{if(event.data&&event.data.size)recordChunks.push(event.data);};
-        recorder.onstop=()=>{const blob=new Blob(recordChunks,{type:recorder.mimeType||mime});pendingFile=new File([blob],'voice-'+Date.now()+'.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});pendingLocation=null;preview.textContent='Голосовое готово к отправке';stream.getTracks().forEach(track=>track.stop());};
-        recorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';
-      }catch(_){toast('Разрешите доступ к микрофону.');}
-    }});
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
@@ -1000,7 +988,7 @@
     composer.addEventListener('submit',sendMessage);
     const field=el('div',{className:'usta-chat-input-field'},attach,input,send);
     const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
-    const toolRow=el('div',{className:'usta-chat-tool-row'},voiceButton,preview,fileInput,attachMenu,cancelUpload);
+    const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,attachMenu,cancelUpload);
     composer.append(toolRow,field);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
