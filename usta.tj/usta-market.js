@@ -244,38 +244,60 @@
     const overlay=el('div',{className:'usta-share-overlay',role:'dialog','aria-modal':'true','aria-label':'Поделиться объявлением'});
     const sheet=el('section',{className:'usta-share-sheet'});
     const close=()=>overlay.remove();
-    const searchInput=el('input',{type:'search',className:'usta-share-search',placeholder:'Найти человека, группу или канал'});
+    const searchInput=el('input',{type:'search',className:'usta-share-search',placeholder:'Найти человека', 'aria-label':'Найти человека'});
+    const searchButton=el('button',{type:'button',className:'usta-share-search-button','aria-label':'Найти человека',title:'Найти человека',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',onclick:()=>searchInput.focus()});
+    const searchBar=el('div',{className:'usta-share-searchbar'},searchInput,searchButton);
     const targets=el('div',{className:'usta-share-targets'});
     const status=el('p',{className:'usta-share-status','aria-live':'polite'});
+    const sendButton=el('button',{type:'button',className:'usta-share-send',textContent:'Отправить',hidden:true});
     const shareText='Объявление USTA: '+title+'\n'+url;
     const iconButton=(label,svg,handler,extra='')=>el('button',{type:'button',className:'usta-share-icon-button '+extra,'aria-label':label,title:label,innerHTML:svg,onclick:handler});
-    const copy=iconButton('Копировать ссылку','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M15 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',()=>copyText(url,'Ссылка на объявление скопирована.'),'copy');
+    const iconSvg=(body)=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+body+'</svg>';
     const external=el('div',{className:'usta-share-external'},
-      copy,
-      iconButton('WhatsApp','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L3 20l1.2-4.8a8.2 8.2 0 1 1 16-3.4z"/><path d="M8.2 7.8c.3-.5.7-.5 1-.1l1.1 1.7c.2.3.1.6-.2.9l-.6.6c.6 1.2 1.5 2.1 2.8 2.7l.6-.7c.2-.3.5-.3.8-.2l1.8.9c.4.2.5.6.3 1-.4.8-1.2 1.2-2.1 1.1-3.4-.5-6.7-3.7-7.1-7.1-.1-.4.5-.8 1.6-.8z"/></svg>',()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer'),'whatsapp'),
-      iconButton('Telegram','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-4 18-6.2-6-3.7 3.5.7-6.3L21 3z"/><path d="m7.8 12.2 8.7-5.5-5.7 8.3"/></svg>',()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer'),'telegram'),
-      iconButton('Instagram','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');},'instagram')
+      iconButton('Копировать ссылку',iconSvg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'),()=>copyText(url,'Ссылка на объявление скопирована.'),'copy'),
+      iconButton('WhatsApp',iconSvg('<path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L3 20l1.2-4.8a8.2 8.2 0 1 1 16-3.4z"/><path d="M8.2 7.8c.3-.5.7-.5 1-.1l1.1 1.7c.2.3.1.6-.2.9l-.6.6c.6 1.2 1.5 2.1 2.8 2.7l.6-.7c.2-.3.5-.3.8-.2l1.8.9c.4.2.5.6.3 1-.4.8-1.2 1.2-2.1 1.1-3.4-.5-6.7-3.7-7.1-7.1-.1-.4.5-.8 1.6-.8z"/>'),()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer'),'whatsapp'),
+      iconButton('Telegram',iconSvg('<path d="m21 3-4 18-6.2-6-3.7 3.5.7-6.3L21 3z"/><path d="m7.8 12.2 8.7-5.5-5.7 8.3"/>'),()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer'),'telegram'),
+      iconButton('Instagram',iconSvg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>'),async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');},'instagram')
     );
-    sheet.append(el('div',{className:'usta-share-heading'},el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),searchInput,targets,status,external);
+    sheet.append(el('div',{className:'usta-share-heading'},el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),searchBar,targets,sendButton,status,external);
     overlay.append(sheet);overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
     document.body.append(overlay);
     let entries=[];
+    const selected=new Set();
+    const entryKey=entry=>entry.type+':'+entry.id;
     const draw=()=>{
       const query=searchInput.value.trim().toLowerCase();
       const visible=entries.filter(entry=>(entry.label+' '+(entry.subtitle||'')).toLowerCase().includes(query));
-      targets.replaceChildren(...(visible.length?visible.map(entry=>el('button',{type:'button',className:'usta-share-target',onclick:async event=>{
-        const button=event.currentTarget;button.disabled=true;
-        if(entry.type==='chat'){
-          const result=await auth.client.from('conversation_messages').insert({conversation_id:entry.id,sender_id:auth.session.user.id,body:shareText});
-          if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось отправить ссылку.';return;}
-        }else{
-          const result=await auth.client.from('community_posts').insert({community_id:entry.id,author_id:auth.session.user.id,body:shareText,media_paths:[]});
-          if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось поделиться в сообществе.';return;}
-        }
-        status.textContent='Ссылка отправлена: '+entry.label;button.classList.add('is-sent');button.setAttribute('aria-label','Отправлено');toast('Ссылка отправлена.');
-      }},(()=>{const avatar=el('span',{className:'usta-share-target-avatar'});if(entry.avatarUrl)avatar.append(el('img',{src:entry.avatarUrl,alt:'',loading:'lazy'}));else avatar.textContent=entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢');return avatar;})(),el('span',{className:'usta-share-target-name',textContent:entry.label}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
+      targets.replaceChildren(...(visible.length?visible.map(entry=>{
+        const key=entryKey(entry),isSelected=selected.has(key);
+        const avatar=el('span',{className:'usta-share-target-avatar'});
+        if(entry.avatarUrl)avatar.append(el('img',{src:entry.avatarUrl,alt:'',loading:'lazy'}));
+        else avatar.textContent=entry.avatar||(entry.type==='chat'?'●':entry.type==='group'?'👥':'📢');
+        return el('button',{type:'button',className:'usta-share-target'+(isSelected?' is-selected':''),'aria-pressed':String(isSelected),onclick:()=>{
+          if(selected.has(key))selected.delete(key);else selected.add(key);
+          draw();
+        }},avatar,el('span',{className:'usta-share-target-name',textContent:entry.label}),el('span',{className:'usta-share-target-check',textContent:isSelected?'✓':''}));
+      }):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
+      sendButton.hidden=selected.size===0;
+      sendButton.textContent=selected.size>1?'Отправить ('+selected.size+')':'Отправить';
     };
     searchInput.addEventListener('input',draw);
+    sendButton.addEventListener('click',async()=>{
+      if(!auth||!auth.client||!auth.session||!selected.size)return;
+      sendButton.disabled=true;
+      const chosen=entries.filter(entry=>selected.has(entryKey(entry)));
+      let sent=0;
+      for(const entry of chosen){
+        const result=entry.type==='chat'
+          ?await auth.client.from('conversation_messages').insert({conversation_id:entry.id,sender_id:auth.session.user.id,body:shareText})
+          :await auth.client.from('community_posts').insert({community_id:entry.id,author_id:auth.session.user.id,body:shareText,media_paths:[]});
+        if(result.error){status.textContent='Не удалось отправить: '+entry.label+'. '+(result.error.message||'');continue;}
+        sent++;
+      }
+      selected.clear();draw();sendButton.disabled=false;
+      status.textContent=sent===chosen.length?'Отправлено: '+sent+'.':'Отправлено '+sent+' из '+chosen.length+'.';
+      if(sent)toast('Ссылка отправлена.');
+    });
     if(auth&&auth.session&&auth.client){
       status.textContent='Загружаем недавние чаты и сообщества…';
       const userId=auth.session.user.id;
@@ -296,7 +318,7 @@
       const signedUrls=new Map();
       if(paths.length){const signed=await auth.client.storage.from('community-media').createSignedUrls(paths,3600);if(!signed.error)(signed.data||[]).forEach(row=>{if(row.path&&row.signedUrl)signedUrls.set(row.path,row.signedUrl);});}
       joinedRows.forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:row.kind==='group'?'Группа':'Канал',avatar:row.kind==='group'?'👥':'📢',avatarUrl:signedUrls.get(row.avatar_path)||''}));
-      status.textContent=entries.length?'Выберите чат, группу или канал.':'Пока нет чатов и открытых сообществ.';
+      status.textContent=entries.length?'Выберите один или несколько контактов, затем нажмите «Отправить».':'Пока нет чатов и сообществ.';
       draw();
     }else{
       status.textContent='Войдите в USTA, чтобы отправлять публикации в чаты, группы и каналы.';
