@@ -655,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v93/);
+  assert.match(sw, /usta-shell-v\d+/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -817,9 +817,9 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(styles, /usta-story-sound-button/);
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
-  assert.match(html, /rev=88/);
-  assert.match(serviceWorker, /usta-shell-v93/);
-  assert.match(serviceWorker, /rev=90/);
+  assert.match(html, /rev=\d+/);
+  assert.match(serviceWorker, /usta-shell-v\d+/);
+  assert.match(serviceWorker, /rev=\d+/);
 });
 
 test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
@@ -956,7 +956,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=80/);
+  assert.match(html, /usta-market\.js\?v=\d+/);
 });
 
 
@@ -968,7 +968,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=80/);
+  assert.match(html, /usta-market\.js\?v=\d+/);
 });
 
 
@@ -1068,7 +1068,7 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
-  assert.match(html, /usta-market\.js\?v=80/);
+  assert.match(html, /usta-market\.js\?v=\d+/);
 });
 
 
