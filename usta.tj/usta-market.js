@@ -1909,6 +1909,7 @@
   }
 
   async function openListing(item) {
+    clearPrivateChatMediaUrls();
     currentListing = item;
     await trackListingView(item);
     route = 'listing';
@@ -2790,6 +2791,7 @@
 
   async function render() {
     document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
+    if(route!=='messages'&&route!=='community')clearPrivateChatMediaUrls();
     startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
