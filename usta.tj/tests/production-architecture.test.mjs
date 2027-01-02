@@ -989,7 +989,7 @@ test('theme selector keeps sun and moon as separate visible controls', async () 
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
   assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
-  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24'));
 });
 
 
@@ -1047,4 +1047,29 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(html, /usta-market\.js\?v=77/);
+});
+
+
+test('v77 merges direct conversations by participant and opens a combined message history', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020006_merged_direct_chats_message_editing.sql', root), 'utf8');
+  assert.match(market, /const grouped=new Map\(\)/);
+  assert.match(market, /group\.rows\.map\(row=>row\.id\)/);
+  assert.match(market, /\.in\('conversation_id',activeConversationIds\)/);
+  assert.match(market, /chat_hidden_conversations/);
+  assert.match(migration, /create table if not exists public\.chat_hidden_conversations/);
+  assert.match(migration, /conversation_messages_sender_edit/);
+});
+
+test('v77 own messages can be edited or deleted and theme inactive orb is translucent', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(market, /textContent:'Изменить'/);
+  assert.match(market, /textContent:'Удалить'/);
+  assert.match(market, /edited_at:new Date\(\)\.toISOString\(\)/);
+  assert.match(styles, /\.usta-theme-orb:not\(\.is-active\)\{opacity:\.38!important/);
+  assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
+  assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
+  assert.match(index, /usta-market\.js\?v=77/);
 });
