@@ -774,6 +774,8 @@ test('v60 direct chats and communities support voice, media, location, and Teleg
   assert.match(market, /usta-chat-attach-menu/);
   assert.match(market, /Отменить отправку/);
   assert.match(market, /uploadPrivateChatFile/);
+  assert.match(market, /downloadPrivateChatFile/);
+  assert.doesNotMatch(market, /createSignedUrl\(message\.media_path/);
   assert.match(market, /controller\?\.abort\(\)/);
   assert.match(market, /media_name/);
   assert.match(market, /geolocation\.getCurrentPosition/);
