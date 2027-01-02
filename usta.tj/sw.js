@@ -1,14 +1,14 @@
-const CACHE_NAME = "usta-shell-v92";
+const CACHE_NAME = "usta-shell-v93";
 const APP_SHELL = [
-  "./", "./index.html?v=79&rev=89", "./privacy-policy.html?v=77",
-  "./usta-market.css?v=79&rev=89", "./usta-auth.css?v=79&rev=89",
-  "./usta-redesign.css?v=79&rev=89", "./usta-visual-v2.css?v=79&rev=89",
-  "./usta-blue-theme.css?v=79&rev=89", "./usta-features.css?v=79&rev=89",
-  "./usta-glass.css?v=79&rev=89", "./usta-pro.css?v=79&rev=89",
-  "./usta-listing-gallery.css?v=79&rev=89", "./usta-social.css?v=79&rev=89",
-  "./usta-reference-redesign.css?v=79&rev=89", "./usta-v38-glass-social.css?v=79&rev=89",
-  "./config.js?v=79&rev=89", "./usta-auth.js?v=79&rev=89",
-  "./usta-market.js?v=79&rev=89", "./usta-social.js?v=79&rev=89",
+  "./", "./index.html?v=80&rev=90", "./privacy-policy.html?v=77",
+  "./usta-market.css?v=80&rev=90", "./usta-auth.css?v=80&rev=90",
+  "./usta-redesign.css?v=80&rev=90", "./usta-visual-v2.css?v=80&rev=90",
+  "./usta-blue-theme.css?v=80&rev=90", "./usta-features.css?v=80&rev=90",
+  "./usta-glass.css?v=80&rev=90", "./usta-pro.css?v=80&rev=90",
+  "./usta-listing-gallery.css?v=80&rev=90", "./usta-social.css?v=80&rev=90",
+  "./usta-reference-redesign.css?v=80&rev=90", "./usta-v38-glass-social.css?v=80&rev=90",
+  "./config.js?v=80&rev=90", "./usta-auth.js?v=80&rev=90",
+  "./usta-market.js?v=80&rev=90", "./usta-social.js?v=80&rev=90",
   "./manifest.webmanifest?v=77", "./icon.svg?v=77",
   "./assets/categories/cement.svg?v=77", "./assets/categories/bricks.svg?v=77",
   "./assets/categories/tools.svg?v=77", "./assets/categories/furniture.svg?v=77"
@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
     });
     event.waitUntil(network.then(() => undefined).catch(() => undefined));
     event.respondWith(caches.match(request).then(cached =>
-      cached || network.catch(() => caches.match("./index.html?v=79&rev=89")).then(fallback => fallback || Response.error())
+      cached || network.catch(() => caches.match("./index.html?v=80&rev=90")).then(fallback => fallback || Response.error())
     ));
     return;
   }
