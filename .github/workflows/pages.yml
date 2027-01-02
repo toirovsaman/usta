@@ -33,6 +33,8 @@ jobs:
           USTA_SUPABASE_ANON_KEY: ${{ secrets.USTA_SUPABASE_ANON_KEY }}
           USTA_GOOGLE_SITE_VERIFICATION: ${{ secrets.USTA_GOOGLE_SITE_VERIFICATION }}
           USTA_YANDEX_METRIKA_ID: ${{ secrets.USTA_YANDEX_METRIKA_ID }}
+          USTA_GOOGLE_SITE_VERIFICATION: ${{ secrets.USTA_GOOGLE_SITE_VERIFICATION }}
+          USTA_YANDEX_METRIKA_ID: ${{ secrets.USTA_YANDEX_METRIKA_ID }}
         run: |
           mkdir -p _site
           cp -R usta.tj/. _site/
