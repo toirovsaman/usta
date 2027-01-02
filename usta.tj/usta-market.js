@@ -248,13 +248,14 @@
     const targets=el('div',{className:'usta-share-targets'});
     const status=el('p',{className:'usta-share-status','aria-live':'polite'});
     const shareText='Объявление USTA: '+title+'\n'+url;
-    const copy=el('button',{type:'button',className:'usta-share-action',textContent:'Копировать ссылку',onclick:()=>copyText(url,'Ссылка на объявление скопирована.')});
+    const iconButton=(label,svg,handler,extra='')=>el('button',{type:'button',className:'usta-share-icon-button '+extra,'aria-label':label,title:label,innerHTML:svg,onclick:handler});
+    const copy=iconButton('Копировать ссылку','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M15 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',()=>copyText(url,'Ссылка на объявление скопирована.'),'copy');
     const external=el('div',{className:'usta-share-external'},
-      el('button',{type:'button',textContent:'WhatsApp',onclick:()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer')}),
-      el('button',{type:'button',textContent:'Telegram',onclick:()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer')}),
-      el('button',{type:'button',textContent:'Instagram',onclick:async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');}})
+      iconButton('WhatsApp','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L3 20l1.2-4.8a8.2 8.2 0 1 1 16-3.4z"/><path d="M8.2 7.8c.3-.5.7-.5 1-.1l1.1 1.7c.2.3.1.6-.2.9l-.6.6c.6 1.2 1.5 2.1 2.8 2.7l.6-.7c.2-.3.5-.3.8-.2l1.8.9c.4.2.5.6.3 1-.4.8-1.2 1.2-2.1 1.1-3.4-.5-6.7-3.7-7.1-7.1-.1-.4.5-.8 1.6-.8z"/></svg>',()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank','noopener,noreferrer'),'whatsapp'),
+      iconButton('Telegram','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-4 18-6.2-6-3.7 3.5.7-6.3L21 3z"/><path d="m7.8 12.2 8.7-5.5-5.7 8.3"/></svg>',()=>window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title),'_blank','noopener,noreferrer'),'telegram'),
+      iconButton('Instagram','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',async()=>{await copyText(url,'Ссылка скопирована. Откройте Instagram и вставьте её в сообщение или историю.');window.open('https://www.instagram.com/','_blank','noopener,noreferrer');},'instagram')
     );
-    sheet.append(el('div',{className:'usta-share-heading'},el('strong',{textContent:'Поделиться объявлением'}),el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),copy,external,searchInput,targets,status);
+    sheet.append(el('div',{className:'usta-share-heading'},el('button',{type:'button',textContent:'×','aria-label':'Закрыть',onclick:close})),searchInput,targets,status,external,copy);
     overlay.append(sheet);overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
     document.body.append(overlay);
     let entries=[];
@@ -270,8 +271,8 @@
           const result=await auth.client.from('community_posts').insert({community_id:entry.id,author_id:auth.session.user.id,body:shareText,media_paths:[]});
           if(result.error){button.disabled=false;status.textContent=result.error.message||'Не удалось поделиться в сообществе.';return;}
         }
-        status.textContent='Ссылка отправлена: '+entry.label;button.textContent='Отправлено';toast('Ссылка отправлена.');
-      }},(()=>{const avatar=el('span',{className:'usta-share-target-avatar'});if(entry.avatarUrl)avatar.append(el('img',{src:entry.avatarUrl,alt:'',loading:'lazy'}));else avatar.textContent=entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢');return avatar;})(),el('span',{},el('strong',{textContent:entry.label}),el('small',{textContent:entry.subtitle||''})),el('span',{className:'usta-share-target-send',textContent:'Отправить'}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
+        status.textContent='Ссылка отправлена: '+entry.label;button.classList.add('is-sent');button.setAttribute('aria-label','Отправлено');toast('Ссылка отправлена.');
+      }},(()=>{const avatar=el('span',{className:'usta-share-target-avatar'});if(entry.avatarUrl)avatar.append(el('img',{src:entry.avatarUrl,alt:'',loading:'lazy'}));else avatar.textContent=entry.avatar|| (entry.type==='chat'?'●':entry.type==='group'?'👥':'📢');return avatar;})(),el('span',{className:'usta-share-target-name',textContent:entry.label}))):[el('p',{className:'usta-muted',textContent:'Ничего не найдено.'})]));
     };
     searchInput.addEventListener('input',draw);
     if(auth&&auth.session&&auth.client){
@@ -286,9 +287,14 @@
       const otherIds=[...new Set(chats.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
       const peopleResult=otherIds.length?await auth.client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',otherIds):{data:[]};
       const people=new Map((peopleResult.data||[]).map(person=>[person.id,person]));
-      entries=chats.map(row=>{const other=people.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{};return {type:'chat',id:row.id,label:other.full_name||(other.username?'@'+other.username:row.listing_title||'Чат'),subtitle:'Личная переписка',avatar:other.avatar_url?'':(other.full_name||other.username||'U').slice(0,1).toUpperCase()};});
+      const seenPeople=new Set();
+      entries=chats.filter(row=>{const peerId=row.buyer_id===userId?row.seller_id:row.buyer_id;if(seenPeople.has(peerId))return false;seenPeople.add(peerId);return true;}).map(row=>{const other=people.get(row.buyer_id===userId?row.seller_id:row.buyer_id)||{};return {type:'chat',id:row.id,label:other.full_name||(other.username?'@'+other.username:row.listing_title||'Чат'),subtitle:'Личная переписка',avatarUrl:other.avatar_url||'',avatar:(other.full_name||other.username||'U').slice(0,1).toUpperCase()};});
       const joinedCommunityIds=new Set((membershipsResult.data||[]).map(row=>row.community_id));
-      await Promise.all((communitiesResult.data||[]).filter(row=>row.owner_id===userId||joinedCommunityIds.has(row.id)).map(async row=>{let avatarUrl='';if(row.avatar_path){const signed=await auth.client.storage.from('community-media').createSignedUrl(row.avatar_path,3600);if(!signed.error&&signed.data)avatarUrl=signed.data.signedUrl;}entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:(row.kind==='group'?'Группа':'Канал')+(row.username?' · @'+row.username:''),avatar:row.kind==='group'?'👥':'📢',avatarUrl});}));
+      const joinedRows=(communitiesResult.data||[]).filter(row=>row.owner_id===userId||joinedCommunityIds.has(row.id));
+      const paths=[...new Set(joinedRows.map(row=>row.avatar_path).filter(Boolean))];
+      const signedUrls=new Map();
+      if(paths.length){const signed=await auth.client.storage.from('community-media').createSignedUrls(paths,3600);if(!signed.error)(signed.data||[]).forEach(row=>{if(row.path&&row.signedUrl)signedUrls.set(row.path,row.signedUrl);});}
+      joinedRows.forEach(row=>entries.push({type:row.kind==='group'?'group':'channel',id:row.id,label:row.name,subtitle:row.kind==='group'?'Группа':'Канал',avatar:row.kind==='group'?'👥':'📢',avatarUrl:signedUrls.get(row.avatar_path)||''}));
       status.textContent=entries.length?'Выберите чат, группу или канал.':'Пока нет чатов и открытых сообществ.';
       draw();
     }else{
@@ -1357,7 +1363,7 @@
     const gallery = el('div', { className:'usta-card-gallery', 'aria-label':'Фотографии объявления' });
     if (cardPhotos.length) {
       const track = el('div', { className:'usta-card-gallery-track' });
-      const dots = el('div', { className:'usta-card-gallery-dots', 'aria-hidden':'true' });
+      const dots = el('div', { className:'usta-card-gallery-dots usta-card-gallery-dots-inline', 'aria-hidden':'true' });
       const dotNodes = cardPhotos.map((_,index)=>el('span',{className:'usta-card-gallery-dot'+(index===0?' active':'')}));
       cardPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
@@ -1383,7 +1389,7 @@
       dots.append(...dotNodes);
       if(cardPhotos.length>1)attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
       else dots.hidden=true;
-      gallery.append(track,dots);
+      gallery.append(track);
     } else {
       gallery.classList.add('is-empty');
       gallery.append(textNode(categoryLabel(item.cat)));
@@ -1413,6 +1419,7 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
+    if(cardPhotos.length>1)engagement.append(dots);
     const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Лайк',title:'Лайк'});
     like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
@@ -2018,11 +2025,12 @@
     persistNavigationState();
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
-    const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
+    let detailGalleryDots=null;
+    const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? item.photos : (item.photo ? [item.photo] : []));
     if (detailPhotos.length) {
       photo.classList.add('has-gallery');
       const track=el('div',{className:'usta-card-gallery-track usta-detail-gallery-track','aria-label':'Фото и видео публикации'});
-      const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
+      const dots=el('div',{className:'usta-detail-gallery-dots usta-detail-gallery-dots-inline','aria-label':'Положение в галерее'});
       const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать слайд '+(index+1),onclick:()=>track.scrollTo({left:index*Math.max(1,track.clientWidth),behavior:'smooth'})}));
       detailPhotos.forEach((url,index)=>{
         const frame=el('div',{className:'usta-card-gallery-frame usta-detail-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
@@ -2043,7 +2051,8 @@
         dots.append(...dotNodes);
         attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
       }else dots.hidden=true;
-      photo.append(track,...(detailPhotos.length>1?[dots]:[]));
+      if(detailPhotos.length>1)detailGalleryDots=dots;
+      photo.append(track);
       photo.append(el('div',{className:'usta-detail-view-count',textContent:'◉ '+compactCount(Number(item.view_count||0))}));
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
@@ -2074,7 +2083,7 @@
       const countResult=await window.USTA_AUTH.client.rpc('get_listing_like_count',{p_listing_id:item.id});
       const count=Number(countResult.error?0:(countResult.data||0));likeCount.dataset.count=String(count);likeCount.textContent=compactCount(count);
     } else {likeCount.dataset.count='0';likeCount.textContent='0';}
-    likeRow.append(likeButton,likeCount);
+    likeRow.append(likeButton,likeCount,...(detailGalleryDots?[detailGalleryDots]:[]));
     info.append(likeRow,metadata);
     if (item.status === 'pending_payment' && window.USTA_AUTH && window.USTA_AUTH.profile && item.user_id === window.USTA_AUTH.profile.id) {
       info.append(el('p',{className:'usta-muted',textContent:'Для публикации на 7 дней требуется оплата 10 сомони. Подписка USTA на 3 месяца также откроет публикацию.'}));
