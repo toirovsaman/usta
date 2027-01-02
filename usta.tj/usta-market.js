@@ -111,10 +111,15 @@
   }
   window.USTA_TRANSLATE=translateValue;
   function drawThemeOrbs(dark){
+    const orbit=document.querySelector('.usta-theme-orbit');
     const sun=document.querySelector('.usta-theme-orb[data-theme-choice="light"]');
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
-    if(!sun||!moon)return;
+    if(!orbit||!sun||!moon)return;
+    orbit.classList.toggle('is-night',!!dark);
+    orbit.classList.toggle('is-day',!dark);
     [[sun,!dark],[moon,!!dark]].forEach(([button,active])=>{
+      // Keep legacy inline values for older browser/test compatibility;
+      // v86 CSS !important rules control the animated sky positions.
       button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
       button.style.top='50%';
       button.style.transform='translate(-50%,-50%)';
