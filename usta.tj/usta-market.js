@@ -591,6 +591,7 @@
   }
 
   async function renderCommunity(communityId) {
+    clearPrivateChatMediaUrls();
     const auth=window.USTA_AUTH;
     const client=auth&&auth.client;
     if(!client){app().replaceChildren(emptyState('Сообщества недоступны','Подключение к базе данных не настроено.'));return;}
@@ -621,7 +622,7 @@
     if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
     const rows=posts||[];
     const mediaUrlMap=new Map();
-    await Promise.all(rows.flatMap(post=>(post.media_paths||[]).map(async path=>{const signed=await client.storage.from('community-media').createSignedUrl(path,3600);if(!signed.error&&signed.data)mediaUrlMap.set(path,signed.data.signedUrl);} )));
+    await Promise.all(rows.flatMap(post=>(post.media_paths||[]).map(async path=>{const url=await downloadPrivateChatFile(client,'community-media',path);if(url)mediaUrlMap.set(path,url);} )));
     const authorIds=[...new Set(rows.map(post=>post.author_id))];
     const profileResult=authorIds.length?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',authorIds):{data:[]};
     const profileMap=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
@@ -917,8 +918,7 @@
       const bubble=el('div',{className:'usta-message-bubble'});
       if(message.body&&message.body.trim())bubble.append(el('p',{textContent:message.body}));
       if(message.media_path){
-        const signed=await client.storage.from('chat-media').createSignedUrl(message.media_path,3600);
-        const url=signed.data&&signed.data.signedUrl;
+        const url=await downloadPrivateChatFile(client,'chat-media',message.media_path);
         if(url&&message.media_type==='image')bubble.append(el('img',{className:'usta-chat-attachment-image',src:url,alt:'Фото',loading:'lazy'}));
         else if(url&&message.media_type==='video')bubble.append(el('video',{className:'usta-chat-attachment-video',src:url,controls:true,playsInline:true,preload:'metadata'}));
         else if(url&&message.media_type==='audio')bubble.append(el('audio',{className:'usta-chat-attachment-audio',src:url,controls:true,preload:'metadata'}));
@@ -1049,6 +1049,19 @@
       (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
       (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
+  }
+
+  const privateChatMediaUrls=new Set();
+  function clearPrivateChatMediaUrls(){
+    for(const url of privateChatMediaUrls)URL.revokeObjectURL(url);
+    privateChatMediaUrls.clear();
+  }
+  async function downloadPrivateChatFile(client,bucket,path){
+    const result=await client.storage.from(bucket).download(path);
+    if(result.error||!result.data)return '';
+    const url=URL.createObjectURL(result.data);
+    privateChatMediaUrls.add(url);
+    return url;
   }
 
   async function uploadPrivateChatFile(bucket,path,file,signal){
