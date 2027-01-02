@@ -136,7 +136,7 @@
     const paths={
       call:['M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.28-1.28a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z'],
       whatsapp:['M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z','M9 9a5 5 0 0 0 6 6l1-1-2-2-1 1a3 3 0 0 1-2-2l1-1-2-2z'],
-      message:['M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z']
+      message:['M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5z','M8 11h8','M8 14h5']
     };
     (paths[kind]||paths.message).forEach(d=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);svg.append(p);});
     return svg;
@@ -1886,9 +1886,9 @@
       info.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Оплатить 10 сомони и опубликовать',onclick:()=>openPayment('listing',item)}));
     }
     const signedInUserId = window.USTA_AUTH && window.USTA_AUTH.session && window.USTA_AUTH.session.user.id;
+    const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
     if (item.phone) {
       const digits = item.phone.replace(/\D/g,'');
-      const contactActions = el('div', { className: 'usta-detail-actions usta-contact-actions' });
       const call = el('a', { href: `tel:+${digits}`, className:'usta-contact-button usta-call-button' },
         el('span',{className:'usta-contact-icon'},contactIcon('call')),
         el('span',{textContent:'Позвонить'}));
@@ -1896,22 +1896,27 @@
         el('span',{className:'usta-contact-icon usta-whatsapp-icon'},contactIcon('whatsapp')),
         el('span',{textContent:'Написать в WhatsApp'}));
       contactActions.append(call,whatsapp);
-      info.append(contactActions);
     }
+    const isOwnListing=!!(signedInUserId&&item.user_id===signedInUserId);
+    const ustaMessage=el('button',{type:'button',className:'usta-contact-button usta-detail-usta-message'+(isOwnListing?' is-own-listing':''),disabled:isOwnListing,textContent:isOwnListing?'Это ваше объявление':'Написать в Usta',onclick:()=>{if(isOwnListing){toast('Это ваше объявление.');return;}if(!window.USTA_AUTH?.session){window.USTA_AUTH?.showAuthModal();return;}startConversation(item);}});
+    ustaMessage.prepend(el('span',{className:'usta-contact-icon'},contactIcon('message')));
+    contactActions.append(ustaMessage);
+    info.append(contactActions);
     if (signedInUserId && item.user_id === signedInUserId) {
-      const ownerActions = el('div', { className: 'usta-detail-actions' });
       if (item.status !== 'pending_payment') {
-        ownerActions.append(el('button',{type:'button',className:'usta-primary-button',textContent:'Продлить / открыть публикацию',onclick:()=>openPayment('listing',item)}));
+        info.append(el('div',{className:'usta-detail-actions usta-owner-renew-actions'},
+          el('button',{type:'button',className:'usta-primary-button',textContent:'Продлить / открыть публикацию',onclick:()=>openPayment('listing',item)})));
       }
+      const ownerActions = el('div', { className: 'usta-detail-actions usta-owner-management-actions' });
       const ownerAction=(symbol,label,handler,extra='')=>el('button',{type:'button',className:'usta-owner-action '+extra,onclick:handler},el('span',{className:'usta-owner-action-icon','aria-hidden':'true',textContent:symbol}),el('span',{textContent:label}));
       ownerActions.append(
-        ownerAction('✎','Изменить цену',()=>editListingPrice(item),'is-edit'),
-        ownerAction(item.is_paused?'▶':'Ⅱ',item.is_paused?'Продолжить':'На паузу',async event=>{
+        ownerAction('✎','Цена',()=>editListingPrice(item),'is-edit'),
+        ownerAction(item.is_paused?'▶':'Ⅱ',item.is_paused?'Продолжить':'Пауза',async event=>{
           const button=event.currentTarget;button.disabled=true;
           try{if(item.is_paused)await window.USTA_AUTH.resumeListing(item.id);else await window.USTA_AUTH.pauseListing(item.id);await loadListings();const refreshed=listings.find(row=>row.id===item.id)||item;await openListing(refreshed);}
           catch(error){toast(error.message||'Не удалось изменить статус объявления.');button.disabled=false;}
         },'is-pause'),
-        ownerAction('×','Удалить объявление',async()=>{
+        ownerAction('×','Удалить',async()=>{
           if(!confirm('Удалить объявление?')) return;
           try { await window.USTA_AUTH.deleteListing(item.id); await loadListings(); route='mine'; render(); }
           catch(error) { toast(error.message || 'Не удалось удалить объявление.'); }
