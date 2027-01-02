@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v67/);
+  assert.match(sw, /usta-shell-v68/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -910,4 +910,15 @@ test('search provides live people/category/listing suggestions and a round submi
   assert.match(market, /usta-search-round-button/);
   assert.match(market, /addEventListener\('input'/);
   assert.match(styles, /\.usta-search-round-button/);
+});
+
+
+test('v68 restores document scrolling and keeps listing/profile media uncropped', async () => {
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(styles, /html,body\{[\s\S]*overflow-y:auto!important/);
+  assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
+  assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
+  assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=68/);
 });
