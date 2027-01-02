@@ -9,6 +9,7 @@
   let session = null;
   let profile = null;
   let authModal = null;
+  let authModalKeyHandler = null;
 
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -69,6 +70,8 @@
   function closeAuthModal() {
     if (authModal) authModal.remove();
     authModal = null;
+    if (authModalKeyHandler) document.removeEventListener('keydown', authModalKeyHandler);
+    authModalKeyHandler = null;
   }
 
   function showAuthModal(mode = 'login') {
@@ -76,6 +79,8 @@
     const backdrop=el('div',{className:'usta-modal-backdrop'});
     const card=el('section',{className:'usta-auth-card usta-auth-clean',role:'dialog','aria-modal':'true','aria-label':'Вход в USTA'});
     const title=el('h2',{className:'usta-auth-title',textContent:'USTA'});
+    const closeButton=el('button',{type:'button',className:'usta-auth-close',textContent:'×','aria-label':'Закрыть окно входа',onclick:closeAuthModal});
+    const heading=el('div',{className:'usta-auth-heading'},title,closeButton);
     const tabs=el('nav',{className:'usta-tabs usta-auth-tabs','aria-label':'Авторизация'});
     const error=el('p',{className:'usta-error','aria-live':'polite'});
     const formArea=el('div',{className:'usta-auth-form-area'});
@@ -134,7 +139,7 @@
     function loginView(){
       clearError();setTab('login');
       formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),emailChoice());
-      card.replaceChildren(title,tabs,formArea,error);
+      card.replaceChildren(heading,tabs,formArea,error);
     }
     function emailLoginView(){
       clearError();setTab('login');
@@ -165,7 +170,7 @@
         finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Войти';}
       };
       formArea.replaceChildren(identifier,password,forgot,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:loginView}));
-      card.replaceChildren(title,tabs,formArea,error);
+      card.replaceChildren(heading,tabs,formArea,error);
       identifier.focus();
     }
     function registerView(){
@@ -196,7 +201,7 @@
         finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Создать аккаунт';}
       };
       formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),username,email,password,hint,confirm,privacyLabel,submit);
-      card.replaceChildren(title,tabs,formArea,error);
+      card.replaceChildren(heading,tabs,formArea,error);
     }
     function resetView(){
       clearError();setTab('login');
@@ -208,12 +213,16 @@
         if(resetError)fail(email,messageFromError(resetError));else success('Ссылка отправлена на Email.');
       };
       formArea.replaceChildren(email,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:emailLoginView}));
-      card.replaceChildren(title,tabs,formArea,error);
+      card.replaceChildren(heading,tabs,formArea,error);
     }
     if(!config.url||!config.anonKey){
-      card.append(title,el('p',{className:'usta-error',textContent:'Авторизация не настроена.'}),el('button',{type:'button',textContent:'Закрыть',onclick:closeAuthModal}));
+      card.append(heading,el('p',{className:'usta-error',textContent:'Авторизация не настроена.'}));
     }else loginView();
     backdrop.append(card);document.body.append(backdrop);authModal=backdrop;
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)closeAuthModal();});
+    authModalKeyHandler=event=>{if(event.key==='Escape'&&authModal===backdrop){event.preventDefault();closeAuthModal();}};
+    document.addEventListener('keydown',authModalKeyHandler);
+    closeButton.focus();
   }
 
     async function showPasswordRecovery() {
