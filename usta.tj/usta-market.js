@@ -3094,13 +3094,12 @@
     list.replaceChildren();
     if(result.error){list.append(el('p',{className:'usta-error',textContent:'Не удалось загрузить уведомления.'}));return;}
     const rows=result.data||[];
-    const markAll=el('button',{type:'button',className:'usta-notifications-mark-all',textContent:'Отметить все как прочитанные',onclick:async()=>{
+    // Opening this screen marks notifications as read but keeps every record saved.
+    if(rows.some(row=>!row.is_read)){
       const marked=await db.from('user_notifications').update({is_read:true}).eq('recipient_id',userId).eq('is_read',false);
-      if(marked.error){toast('Не удалось обновить уведомления.');return;}
-      rows.forEach(row=>{row.is_read=true;});
-      await refreshNotificationBadge();renderNotificationsPage();
-    }});
-    if(rows.some(row=>!row.is_read))page.insertBefore(markAll,list);
+      if(!marked.error)rows.forEach(row=>{row.is_read=true;});
+      await refreshNotificationBadge();
+    }
     const ids=[...new Set(rows.filter(row=>row.type!=='system').map(row=>row.actor_id).filter(Boolean))];
     const profiles=ids.length?await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids):{data:[]};
     const people=new Map((profiles.data||[]).map(person=>[person.id,person]));
