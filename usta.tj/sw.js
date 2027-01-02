@@ -2,6 +2,7 @@ const CACHE_NAME = "usta-shell-v89";
 const APP_SHELL = [
   "./", "./index.html?v=79&rev=89", "./privacy-policy.html?v=79",
   "./usta-market.css?v=79&rev=89", "./usta-auth.css?v=79&rev=89",
+  "./usta-chat-screen.css?v=79",
   "./usta-redesign.css?v=79&rev=89", "./usta-visual-v2.css?v=79&rev=89",
   "./usta-blue-theme.css?v=79&rev=89", "./usta-features.css?v=79&rev=89",
   "./usta-glass.css?v=79&rev=89", "./usta-pro.css?v=79&rev=89",
