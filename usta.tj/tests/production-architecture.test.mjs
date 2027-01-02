@@ -806,6 +806,7 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   const styles = await readFile(new URL('usta-social.css', root), 'utf8');
   const migration = await readFile(new URL('supabase/migrations/20270102092937_story_music_audio.sql', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
+  const serviceWorker = await readFile(new URL('sw.js', root), 'utf8');
   assert.match(market, /music_url:musicUrl/);
   assert.match(market, /♫ Добавить музыку/);
   assert.match(market, /Музыка включена/);
