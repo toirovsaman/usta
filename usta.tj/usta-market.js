@@ -231,7 +231,9 @@
   }
 
   function listingShareUrl(item) {
-    return new URL('/listing/'+encodeURIComponent(String(item.public_id))+'/', location.origin).toString();
+    const url=new URL('/listing/'+encodeURIComponent(String(item.public_id))+'/', location.origin);
+    url.searchParams.set('listing',String(item.public_id));
+    return url.toString();
   }
 
   function setSeoMeta({title,description,image,url,type='website'}) {
