@@ -1116,6 +1116,7 @@
     };
     composer.addEventListener('submit',sendMessage);
     const field=el('div',{className:'usta-chat-input-field'},emoji,attach,attachMenu,input,send);
+    input.addEventListener('input',()=>{input.style.height='48px';input.style.height=Math.min(input.scrollHeight,120)+'px';});
     const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;activeSend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
     const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,cancelUpload);
     composer.append(toolRow,field);
