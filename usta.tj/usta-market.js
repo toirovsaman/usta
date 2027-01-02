@@ -3142,20 +3142,14 @@
     }
     const routeAtRender=route;
     if(route!=='admin'&&!listingsLoadedAt){
-      // Never keep the entire application on its startup screen while Supabase is slow.
-      // Render the shell after a short wait, then refresh the current route if data arrives.
+      // Start data loading in the background. Never await Supabase before drawing
+      // the page: the header, navigation, drawer and current route must be usable
+      // immediately, even on a slow or offline connection.
       const initialLoad=loadListings();
-      let startupTimedOut=false;
-      await Promise.race([
-        initialLoad.catch(()=>{}),
-        new Promise(resolve=>setTimeout(()=>{startupTimedOut=true;resolve();},4500))
-      ]);
-      if(startupTimedOut&&!listingsLoadedAt){
-        initialLoad.then(()=>{
-          if(route!==routeAtRender)return;
-          render();
-        }).catch(()=>{});
-      }
+      initialLoad.then(()=>{
+        if(route!==routeAtRender)return;
+        render();
+      }).catch(()=>{});
     }
     else if(route!=='admin'&&Date.now()-listingsLoadedAt>=15000){
       loadListings().then(()=>{
