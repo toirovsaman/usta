@@ -1840,25 +1840,24 @@
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
-      let activePhotoIndex=0;
-      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
-      const applyDetailMediaPosition=()=>{const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[activePhotoIndex]);photo.style.setProperty('--usta-media-x',pos.x+'%');photo.style.setProperty('--usta-media-y',pos.y+'%');};
-      applyDetailMediaPosition();
+      const track=el('div',{className:'usta-card-gallery-track usta-detail-gallery-track','aria-label':'Фото и видео публикации'});
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
-      const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
-      const showPhoto=index=>{
-        if(!detailPhotos.length)return;
-        activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
-        const url=detailPhotos[activePhotoIndex];
-        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
-        mainImage.replaceWith(next);mainImage=next;applyDetailMediaPosition();
-        dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
-      };
-      let swipeStartX=0;
-      photo.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
-      photo.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
-      photo.append(mainImage);
-      if(detailPhotos.length>1){dots.append(...dotNodes);photo.append(dots);}
+      const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать слайд '+(index+1),onclick:()=>track.scrollTo({left:index*Math.max(1,track.clientWidth),behavior:'smooth'})}));
+      detailPhotos.forEach((url,index)=>{
+        const frame=el('div',{className:'usta-card-gallery-frame usta-detail-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
+        const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[index]);
+        frame.style.setProperty('--usta-media-x',pos.x+'%');frame.style.setProperty('--usta-media-y',pos.y+'%');
+        const media=isVideoMedia(url)
+          ?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'})
+          :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
+        media.style.objectFit='contain';media.style.objectPosition=pos.x+'% '+pos.y+'%';
+        frame.append(media);track.append(frame);
+      });
+      if(detailPhotos.length>1){
+        dots.append(...dotNodes);
+        attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
+      }else dots.hidden=true;
+      photo.append(track,...(detailPhotos.length>1?[dots]:[]));
       photo.append(el('div',{className:'usta-detail-view-count',textContent:'◉ '+compactCount(Number(item.view_count||0))}));
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
