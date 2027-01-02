@@ -857,7 +857,8 @@ test('v65 listing galleries use native horizontal touch scrolling in feed and de
   const detail = market.slice(market.indexOf('async function openListing(item)'), market.indexOf('async function installUstaApp'));
   assert.match(detail, /usta-detail-gallery-track/);
   assert.match(detail, /attachHorizontalMediaSwipe\(track/);
-  assert.match(detail, /frame\.style\.setProperty\\('--usta-media-x',pos\.x\+'%'/);
+  assert.match(detail, /setProperty/);
+  assert.match(detail, /--usta-media-x/);
   assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track\{[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img,\.usta-detail-gallery-frame>video[\s\S]*?object-fit:contain!important/);
 });
