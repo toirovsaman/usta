@@ -818,7 +818,7 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
   assert.match(html, /rev=87/);
-  assert.match(serviceWorker, /usta-shell-v87/);
+  assert.match(serviceWorker, /usta-shell-v90/);
   assert.match(serviceWorker, /rev=87/);
 });
 
