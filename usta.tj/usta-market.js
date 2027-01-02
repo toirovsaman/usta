@@ -3141,7 +3141,22 @@
       window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
     const routeAtRender=route;
-    if(route!=='admin'&&!listingsLoadedAt)await loadListings();
+    if(route!=='admin'&&!listingsLoadedAt){
+      // Never keep the entire application on its startup screen while Supabase is slow.
+      // Render the shell after a short wait, then refresh the current route if data arrives.
+      const initialLoad=loadListings();
+      let startupTimedOut=false;
+      await Promise.race([
+        initialLoad.catch(()=>{}),
+        new Promise(resolve=>setTimeout(()=>{startupTimedOut=true;resolve();},4500))
+      ]);
+      if(startupTimedOut&&!listingsLoadedAt){
+        initialLoad.then(()=>{
+          if(route!==routeAtRender)return;
+          render();
+        }).catch(()=>{});
+      }
+    }
     else if(route!=='admin'&&Date.now()-listingsLoadedAt>=15000){
       loadListings().then(()=>{
         if(route!==routeAtRender)return;
