@@ -922,3 +922,14 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
   assert.match(html, /usta-v38-glass-social\.css\?v=68/);
 });
+
+
+test('v69 home search opens the live searchable page on focus', async () => {
+  const source = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(source, /input\.addEventListener\('focus',[\s\S]*route = 'search'[\s\S]*usta-search-page-input/);
+  assert.match(source, /Поиск публикаций, пользователей и категорий/);
+  assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
+  assert.match(html, /usta-market\.js\?v=69/);
+});
