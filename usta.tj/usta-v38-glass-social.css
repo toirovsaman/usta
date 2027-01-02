@@ -1853,3 +1853,27 @@ body:not(.usta-chat-mode) .usta-profile-post img,body:not(.usta-chat-mode) .usta
 .usta-hero-panel.usta-pro-search-panel .usta-search input{position:relative!important;z-index:6!important;display:block!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;touch-action:manipulation!important;caret-color:#171717!important}
 .usta-hero-panel.usta-pro-search-panel .usta-search button{position:relative!important;z-index:6!important;pointer-events:auto!important;touch-action:manipulation!important}
 html.usta-dark .usta-hero-panel.usta-pro-search-panel .usta-search input{caret-color:#f5f7fa!important}
+
+
+/* USTA v70: keep listing media measurable and allow horizontal touch gestures */
+.usta-detail>.usta-detail-photo.has-gallery{
+  position:relative!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;height:min(66svh,620px)!important;min-height:320px!important;
+  max-height:66svh!important;aspect-ratio:auto!important;box-sizing:border-box!important;
+  overflow:hidden!important;touch-action:pan-x pan-y!important;background:#080a0e!important;
+}
+.usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track{
+  display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;
+  min-height:0!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;
+  touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important;
+  scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;
+}
+.usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track>.usta-detail-gallery-frame{
+  flex:0 0 100%!important;width:100%!important;min-width:100%!important;height:100%!important;
+  min-height:0!important;scroll-snap-align:start!important;display:grid!important;place-items:center!important;
+}
+.usta-detail>.usta-detail-photo.has-gallery .usta-detail-gallery-frame>img,
+.usta-detail>.usta-detail-photo.has-gallery .usta-detail-gallery-frame>video{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center!important;background:#080a0e!important;
+}
