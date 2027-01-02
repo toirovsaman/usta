@@ -528,6 +528,8 @@
   }
 
   async function signOut() {
+    const signedOutUserId=session&&session.user&&session.user.id;
+    if(window.USTA_CLEAR_CHAT_OFFLINE&&signedOutUserId)await window.USTA_CLEAR_CHAT_OFFLINE(signedOutUserId);
     if (client) await client.auth.signOut();
     session = null;
     profile = null;
