@@ -870,9 +870,12 @@ test('v65 direct and community chats support attachment menu, author cancellatio
   assert.match(market, /usta-chat-attach-menu/);
   assert.match(market, /chooseCommunityFiles\('Файл'/);
   assert.match(market, /media_names:mediaNames/);
+  assert.match(market, /message\.media_type==='file'/);
+  assert.match(market, /usta-community-chat-composer/);
   assert.match(market, /conversation_messages'\)\.delete\(\)\.eq\('id',message\.id\)/);
   assert.match(market, /community_posts'\)\.delete\(\)\.eq\('id',post\.id\)/);
   assert.match(styles, /\.usta-chat-mode \.usta-bottom-nav\{display:none!important\}/);
+  assert.match(styles, /\.usta-chat-mode \.usta-community-page\.is-telegram-channel/);
   assert.match(styles, /\.usta-chat-input-field>textarea[\s\S]*?min-width:0!important/);
   assert.match(styles, /\.usta-chat-input-field>\.usta-chat-send[\s\S]*?width:44px!important/);
   assert.match(migration, /conversation_messages_sender_delete/);
