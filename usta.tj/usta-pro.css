@@ -109,3 +109,54 @@ html.usta-dark .usta-pro-categories .usta-category{background:rgba(255,255,255,.
 .usta-pro-categories .usta-category{flex:0 0 auto!important}
 .usta-pro-categories .usta-category.is-custom{border-style:dashed!important;border-color:#9ab8df!important;background:#f2f7ff!important;color:#175eaa!important}
 html.usta-dark .usta-pro-categories .usta-category.is-custom{background:#142b45!important;color:#a8d0ff!important;border-color:#315b83!important}
+
+
+/* USTA ADMIN — responsive control center */
+.usta-admin-dashboard{max-width:1180px;margin:18px auto 36px;padding:0 14px;color:#17263b;animation:ustaAdminEnter .35s ease both}
+.usta-admin-topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;margin-bottom:14px;border:1px solid rgba(140,160,185,.18);border-radius:20px;background:rgba(255,255,255,.82);box-shadow:0 8px 28px rgba(20,40,70,.055);backdrop-filter:blur(18px)}
+.usta-admin-brand,.usta-admin-top-actions{display:flex;align-items:center;gap:11px}
+.usta-admin-brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:#f5c842;color:#1d2b40;font-weight:900;font-size:21px}
+.usta-admin-brand strong,.usta-admin-brand small{display:block}.usta-admin-brand strong{font-size:15px}.usta-admin-brand small{margin-top:2px;color:#8390a2;font-size:11px}
+.usta-admin-secure{font-size:11px;color:#27845d;background:#eaf8f0;border-radius:99px;padding:7px 10px}
+.usta-admin-refresh,.usta-admin-retry{display:inline-grid;place-items:center;border:0;border-radius:12px;background:#f0f4fa;color:#263b55;min-width:40px;height:40px;cursor:pointer}
+.usta-admin-icon{width:21px;height:21px;display:grid;place-items:center;flex:0 0 21px}
+.usta-admin-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.usta-admin-layout{display:grid;grid-template-columns:204px minmax(0,1fr);gap:14px;align-items:start}
+.usta-admin-sidebar{position:sticky;top:14px;display:grid;gap:6px;padding:10px;border:1px solid rgba(140,160,185,.18);border-radius:20px;background:rgba(255,255,255,.88);box-shadow:0 8px 28px rgba(20,40,70,.045)}
+.usta-admin-nav{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:13px;background:transparent;color:#66758a;text-align:left;font-size:13px;font-weight:650;cursor:pointer;transition:background .2s ease,color .2s ease,transform .2s ease}
+.usta-admin-nav:hover{background:#f3f6fb;color:#263b55;transform:translateX(2px)}
+.usta-admin-nav.is-active{background:#fff5d7;color:#765400;box-shadow:inset 3px 0 #efbd35}
+.usta-admin-main{min-width:0;padding:18px;border:1px solid rgba(140,160,185,.18);border-radius:20px;background:rgba(255,255,255,.88);box-shadow:0 8px 28px rgba(20,40,70,.045)}
+.usta-admin-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.usta-admin-page-heading h1{margin:0;font-size:23px;letter-spacing:-.6px}.usta-admin-page-heading p{margin:5px 0 0;color:#8290a3;font-size:12px}
+.usta-admin-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:99px;background:#eff8f2;color:#27845d;font-size:11px;white-space:nowrap}
+.usta-admin-live i{width:7px;height:7px;border-radius:50%;background:#2fb477;box-shadow:0 0 0 4px rgba(47,180,119,.12)}
+.usta-admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.usta-admin-metric{position:relative;min-width:0;min-height:96px;padding:14px;border:1px solid #edf0f5;border-radius:16px;background:linear-gradient(145deg,#fff,#f9fbfe);overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.usta-admin-metric:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,40,70,.07)}
+.usta-admin-metric small{display:block;color:#8290a3;font-size:11px;line-height:1.35}.usta-admin-metric strong{display:block;margin-top:12px;color:#17263b;font-size:25px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.usta-admin-metric-index{position:absolute;right:12px;top:10px;color:#d5dce6;font-size:10px;font-weight:800}
+.usta-admin-section{margin-top:14px;padding:16px;border:1px solid #edf0f5;border-radius:16px;background:#fff}
+.usta-admin-section h2{margin:0 0 15px;font-size:14px}
+.usta-admin-chart{display:flex;align-items:flex-end;gap:clamp(5px,1.5vw,14px);min-height:160px;padding:12px 4px 0;overflow-x:auto}
+.usta-admin-day{display:flex;flex:1 0 25px;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:25px;height:150px}
+.usta-admin-day strong{font-size:10px;color:#78869a}.usta-admin-bar{display:block;width:min(100%,26px);min-height:4px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#f5cf5a,#e9a91c);animation:ustaAdminBar .55s ease both;transform-origin:bottom}.usta-admin-day small{font-size:9px;color:#8b98a9}
+.usta-admin-routes{display:grid;gap:8px}.usta-admin-route,.usta-admin-activity-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;background:#f7f9fc;font-size:12px}.usta-admin-route strong{font-variant-numeric:tabular-nums}
+.usta-admin-activity{display:grid;gap:7px}.usta-admin-activity-row time{color:#8a97a8;font-size:11px;white-space:nowrap}.usta-admin-updated{margin:15px 2px 0;color:#97a2b1;font-size:10px}
+.usta-admin-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:180px;flex-wrap:wrap;color:#78869a;font-size:13px}.usta-admin-loading strong{width:100%;text-align:center;color:#263b55}.usta-admin-loading>span:not(.usta-admin-loader){width:100%;text-align:center}
+.usta-admin-loader{width:23px;height:23px;border:2px solid #e7edf5;border-top-color:#e6b42f;border-radius:50%;animation:ustaAdminSpin .8s linear infinite}
+.usta-admin-loading .usta-admin-retry{grid-column:1/-1;margin:0 auto;padding:0 15px;background:#fff4d3;color:#705300}
+.usta-admin-panel[hidden]{display:none!important}
+html.usta-dark .usta-admin-dashboard{color:#e9f0fa}
+html.usta-dark .usta-admin-topbar,html.usta-dark .usta-admin-sidebar,html.usta-dark .usta-admin-main{background:rgba(13,27,45,.94);border-color:#263852}
+html.usta-dark .usta-admin-brand small,html.usta-dark .usta-admin-page-heading p,html.usta-dark .usta-admin-metric small,html.usta-dark .usta-admin-day strong,html.usta-dark .usta-admin-day small{color:#9aabc1}
+html.usta-dark .usta-admin-page-heading h1,html.usta-dark .usta-admin-metric strong{color:#edf4ff}
+html.usta-dark .usta-admin-nav{color:#a8b8cc}html.usta-dark .usta-admin-nav:hover{background:#192d46;color:#fff}html.usta-dark .usta-admin-nav.is-active{background:#3c321b;color:#ffdc79;box-shadow:inset 3px 0 #e9b82d}
+html.usta-dark .usta-admin-metric,html.usta-dark .usta-admin-section{background:#111f33;border-color:#263852}
+html.usta-dark .usta-admin-route,html.usta-dark .usta-admin-activity-row,html.usta-dark .usta-admin-refresh{background:#1b2d45;color:#e5edf8}
+html.usta-dark .usta-admin-loading strong{color:#edf4ff}
+@keyframes ustaAdminEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ustaAdminBar{from{transform:scaleY(.08);opacity:.4}to{transform:scaleY(1);opacity:1}}
+@keyframes ustaAdminSpin{to{transform:rotate(360deg)}}
+@media(max-width:720px){.usta-admin-dashboard{padding:0 9px;margin:10px auto 24px}.usta-admin-layout{grid-template-columns:1fr;gap:9px}.usta-admin-sidebar{position:static;display:flex;gap:5px;padding:6px;overflow-x:auto;scrollbar-width:none}.usta-admin-sidebar::-webkit-scrollbar{display:none}.usta-admin-nav{flex:1 0 auto;width:auto;min-height:43px;padding:0 10px;justify-content:center;font-size:11px}.usta-admin-nav .usta-admin-icon{width:17px;height:17px;flex-basis:17px}.usta-admin-nav .usta-admin-icon svg{width:17px;height:17px}.usta-admin-main{padding:13px}.usta-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.usta-admin-metric{min-height:83px;padding:11px}.usta-admin-metric strong{font-size:22px;margin-top:9px}.usta-admin-page-heading h1{font-size:20px}.usta-admin-secure{display:none}.usta-admin-topbar{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.usta-admin-dashboard,.usta-admin-nav,.usta-admin-metric,.usta-admin-bar,.usta-admin-loader{animation:none!important;transition:none!important}}

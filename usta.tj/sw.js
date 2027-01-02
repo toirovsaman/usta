@@ -1,14 +1,14 @@
 const CACHE_NAME = "usta-shell-v77";
 const APP_SHELL = [
-  "./", "./index.html?v=77&rev=81", "./privacy-policy.html?v=77",
-  "./usta-market.css?v=77&rev=81", "./usta-auth.css?v=77&rev=81",
-  "./usta-redesign.css?v=77&rev=81", "./usta-visual-v2.css?v=77&rev=81",
-  "./usta-blue-theme.css?v=77&rev=81", "./usta-features.css?v=77&rev=81",
-  "./usta-glass.css?v=77&rev=81", "./usta-pro.css?v=77&rev=81",
-  "./usta-listing-gallery.css?v=77&rev=81", "./usta-social.css?v=77&rev=81",
-  "./usta-reference-redesign.css?v=77&rev=81", "./usta-v38-glass-social.css?v=77&rev=81",
-  "./config.js?v=77&rev=81", "./usta-auth.js?v=77&rev=81",
-  "./usta-market.js?v=77&rev=81", "./usta-social.js?v=77&rev=81",
+  "./", "./index.html?v=77&rev=82", "./privacy-policy.html?v=77",
+  "./usta-market.css?v=77&rev=82", "./usta-auth.css?v=77&rev=82",
+  "./usta-redesign.css?v=77&rev=82", "./usta-visual-v2.css?v=77&rev=82",
+  "./usta-blue-theme.css?v=77&rev=82", "./usta-features.css?v=77&rev=82",
+  "./usta-glass.css?v=77&rev=82", "./usta-pro.css?v=77&rev=82",
+  "./usta-listing-gallery.css?v=77&rev=82", "./usta-social.css?v=77&rev=82",
+  "./usta-reference-redesign.css?v=77&rev=82", "./usta-v38-glass-social.css?v=77&rev=82",
+  "./config.js?v=77&rev=82", "./usta-auth.js?v=77&rev=82",
+  "./usta-market.js?v=77&rev=82", "./usta-social.js?v=77&rev=82",
   "./manifest.webmanifest?v=77", "./icon.svg?v=77",
   "./assets/categories/cement.svg?v=77", "./assets/categories/bricks.svg?v=77",
   "./assets/categories/tools.svg?v=77", "./assets/categories/furniture.svg?v=77"
@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
     });
     event.waitUntil(network.then(() => undefined).catch(() => undefined));
     event.respondWith(caches.match(request).then(cached =>
-      cached || network.catch(() => caches.match("./index.html?v=77&rev=81")).then(fallback => fallback || Response.error())
+      cached || network.catch(() => caches.match("./index.html?v=77&rev=82")).then(fallback => fallback || Response.error())
     ));
     return;
   }
