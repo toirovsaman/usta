@@ -1115,3 +1115,31 @@ test('direct messages persist a bounded per-user offline history in IndexedDB', 
   assert.match(market, /usta-chat-offline-status/);
   assert.match(market, /clearChatOfflineData/);
 });
+
+
+test('USTA registration records explicit personal-data consent and uses the production confirmation redirect', async () => {
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.match(auth, /usta-consent-check/);
+  assert.match(auth, /privacy_consent_version/);
+  assert.match(auth, /personal_data_consents/);
+  assert.match(auth, /emailRedirectTo:SITE_URL/);
+  assert.match(auth, /redirectTo:SITE_URL/);
+  assert.match(auth, /https:\\/\\/toirovsaman\\.github\\.io\\/usta\\//);
+});
+
+test('USTA system notifications are admin-only and database accepts the system type', async () => {
+  const migration = await readFile(new URL('supabase/migrations/20270102090000_usta_system_notifications.sql', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.match(migration, /user_notifications_type_check[\\s\\S]*'system'/);
+  assert.match(migration, /admin_broadcast_notification/);
+  assert.match(migration, /role = 'admin'/);
+  assert.match(auth, /admin_broadcast_notification/);
+});
+
+test('USTA confirmation email template has a wide blue button with white text and branded mark', async () => {
+  const template = await readFile(new URL('supabase/templates/confirmation.html', root), 'utf8');
+  assert.match(template, /background:#173b72/);
+  assert.match(template, /color:#ffffff/);
+  assert.match(template, /{{ \\.ConfirmationURL }}/);
+  assert.match(template, /Подтвердить Email/);
+});
