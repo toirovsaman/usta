@@ -1,4 +1,4 @@
-const CACHE_NAME = "usta-shell-v80";
+const CACHE_NAME = "usta-shell-v77";
 const APP_SHELL = [
   "./", "./index.html?v=77&rev=80", "./privacy-policy.html?v=77",
   "./usta-market.css?v=77&rev=80", "./usta-auth.css?v=77&rev=80",
