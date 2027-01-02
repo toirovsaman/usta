@@ -915,6 +915,7 @@
         if(url&&message.media_type==='image')bubble.append(el('img',{className:'usta-chat-attachment-image',src:url,alt:'Фото',loading:'lazy'}));
         else if(url&&message.media_type==='video')bubble.append(el('video',{className:'usta-chat-attachment-video',src:url,controls:true,playsInline:true,preload:'metadata'}));
         else if(url&&message.media_type==='audio')bubble.append(el('audio',{className:'usta-chat-attachment-audio',src:url,controls:true,preload:'metadata'}));
+        else if(url&&message.media_type==='file')bubble.append(el('a',{className:'usta-chat-attachment-file',href:url,target:'_blank',rel:'noopener noreferrer',download:message.media_name||'',textContent:'📎 '+(message.media_name||'Открыть файл')}));
       }
       if(message.latitude!=null&&message.longitude!=null){
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
