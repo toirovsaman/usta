@@ -1056,7 +1056,7 @@
     const token=window.USTA_AUTH&&window.USTA_AUTH.session&&window.USTA_AUTH.session.access_token;
     if(!config.url||!config.anonKey||!token)throw new Error('Сессия истекла. Войдите снова.');
     const objectPath=String(path).split('/').map(encodeURIComponent).join('/');
-    const endpoint=config.url.replace(/\\/$/,'')+'/storage/v1/object/'+encodeURIComponent(bucket)+'/'+objectPath;
+    const endpoint=config.url.replace(/\/$/,'')+'/storage/v1/object/'+encodeURIComponent(bucket)+'/'+objectPath;
     const response=await fetch(endpoint,{
       method:'POST',
       headers:{apikey:config.anonKey,Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},
