@@ -1095,3 +1095,23 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
   assert.match(index, /usta-market\.js\?v=77/);
 });
+
+
+test('direct messages persist a bounded per-user offline history in IndexedDB', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /const CHAT_OFFLINE_MAX_MESSAGES\s*=\s*200/);
+  assert.match(market, /function openChatOfflineDb/);
+  assert.match(market, /function saveChatOfflineSnapshot/);
+  assert.match(market, /function loadChatOfflineSnapshot/);
+  assert.match(market, /function saveChatOfflineIndex/);
+  assert.match(market, /function loadChatOfflineIndex/);
+  assert.match(market, /indexedDB\.open\(['"]usta-chat-offline['"]/);
+  assert.match(market, /sender_id/);
+  assert.match(market, /offlineCached/);
+  assert.match(market, /Без подключения к интернету/);
+  assert.match(market, /navigator\.onLine/);
+  assert.match(market, /addEventListener\(['"]online['"]/);
+  assert.match(market, /addEventListener\(['"]offline['"]/);
+  assert.match(market, /usta-chat-offline-status/);
+  assert.match(market, /clearChatOfflineData/);
+});
