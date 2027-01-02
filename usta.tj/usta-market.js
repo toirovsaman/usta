@@ -587,13 +587,17 @@
     }
     const joined=new Set((members||[]).map(row=>row.community_id));
     const avatarUrls=new Map();
-    await Promise.all((communities||[]).filter(item=>item.avatar_path).map(async item=>{const signed=await client.storage.from('community-media').createSignedUrl(item.avatar_path,3600);if(!signed.error&&signed.data)avatarUrls.set(item.id,signed.data.signedUrl);}));
+    const avatarPaths=[...new Set((communities||[]).map(item=>item.avatar_path).filter(Boolean))];
+    if(avatarPaths.length){
+      const signed=await client.storage.from('community-media').createSignedUrls(avatarPaths,3600);
+      if(!signed.error)(signed.data||[]).forEach(row=>{if(row.path&&row.signedUrl)avatarUrls.set(row.path,row.signedUrl);});
+    }
     const list=el('div',{className:'usta-community-list'});
     (communities||[]).filter(item=>!kind||item.kind===kind).forEach(item=>{
       const own=item.owner_id===userId, isJoined=joined.has(item.id);
       const tile=el('article',{className:'usta-community-card',role:'button',tabIndex:0,onclick:()=>openCommunity(item.id),onkeydown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommunity(item.id);}}});tile.dataset.search=(item.name+' '+(item.username||'')+' '+(item.description||'')).toLowerCase();
       const communityAvatar=el('span',{className:'usta-community-avatar'});
-      const avatarUrl=avatarUrls.get(item.id);
+      const avatarUrl=avatarUrls.get(item.avatar_path);
       if(avatarUrl)communityAvatar.append(el('img',{src:avatarUrl,alt:'',loading:'lazy'}));else communityAvatar.textContent=item.kind==='group'?'👥':'📢';
       tile.append(
         communityAvatar,
