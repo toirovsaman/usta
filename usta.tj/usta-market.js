@@ -881,7 +881,7 @@
       }).subscribe();
   }
 
-  async function renderMessages(conversationId) {
+  async function renderMessages(conversationId,conversationIds) {
     clearPrivateChatMediaUrls();
     currentConversationId=conversationId||null;
     document.body.classList.toggle('usta-chat-mode',!!conversationId);
@@ -959,7 +959,10 @@
     const peerId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
     const {data:peerRows,error:peerRowsError}=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
     if(peerRowsError){app().replaceChildren(emptyState('Не удалось загрузить переписку',peerRowsError.message));return;}
-    const activeConversationIds=[...new Set([conversationId,...(conversationIds||[]),...(peerRows||[]).filter(row=>(row.buyer_id===userId?row.seller_id:row.buyer_id)===peerId).map(row=>row.id)])];
+    const hiddenForPeer=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
+    if(hiddenForPeer.error){app().replaceChildren(emptyState('Не удалось загрузить переписку',hiddenForPeer.error.message));return;}
+    const hiddenPeerIds=new Set((hiddenForPeer.data||[]).map(row=>row.conversation_id));
+    const activeConversationIds=[...new Set([conversationId,...(conversationIds||[]),...(peerRows||[]).filter(row=>(row.buyer_id===userId?row.seller_id:row.buyer_id)===peerId).map(row=>row.id)])].filter(id=>!hiddenPeerIds.has(id));
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
     const {data:messages,error}=await client.from('conversation_messages')
       .select('id,conversation_id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude,edited_at')
