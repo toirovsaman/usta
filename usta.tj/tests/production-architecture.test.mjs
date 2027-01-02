@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v75/);
+  assert.match(sw, /usta-shell-v76/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -921,7 +921,7 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
-  assert.match(html, /usta-v38-glass-social\.css\?v=75/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=76/);
 });
 
 
@@ -934,7 +934,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=75/);
+  assert.match(html, /usta-market\.js\?v=76/);
 });
 
 
@@ -946,7 +946,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=75/);
+  assert.match(html, /usta-market\.js\?v=76/);
 });
 
 
@@ -960,7 +960,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=75/);
+  assert.match(index, /usta-market\.js\?v=76/);
 });
 
 
@@ -1031,4 +1031,20 @@ test('v75 sun and moon remain separately visible side by side in both themes', a
   assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
+});
+
+
+test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe listing and post media horizontally', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const detail = market.slice(market.indexOf('async function openListing(item)'), market.indexOf('async function installUstaApp'));
+  assert.match(detail, /if\(isVideoMedia\(url\)\)observeInstagramVideo\(media\)/);
+  assert.match(styles, /v76 — fix the touch-action cascade/);
+  assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail\{touch-action:pan-x pan-y!important\}/);
+  assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery\{touch-action:pan-x pan-y!important\}/);
+  assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(html, /usta-market\.js\?v=76/);
 });
