@@ -679,7 +679,7 @@
       }});
       attachMenu.append(chooseCommunityFiles('Фото','image/*'),chooseCommunityFiles('Видео','video/*'),chooseCommunityFiles('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
       const submit=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':community.kind==='group'?'Отправить':'Опубликовать'});
-      const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeCommunitySend){activeCommunitySend.cancelled=true;cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
+      const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeCommunitySend){activeCommunitySend.cancelled=true;activeCommunitySend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
       const field=el('div',{className:'usta-chat-input-field usta-community-composer-field'},addMedia,input,submit);
       composer.append(field,el('div',{className:'usta-composer-actions'},photoHint,photoPicker,attachMenu,cancelUpload));
       composer.onsubmit=async event=>{
@@ -687,11 +687,18 @@
         if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
         const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3','application/pdf':'pdf','text/plain':'txt','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.ms-excel':'xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.ms-powerpoint':'ppt','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx','application/zip':'zip'};
         if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:file.type.startsWith('audio/')?25:12)*1024*1024)){toast('Фото и файлы до 12 МБ, видео до 100 МБ, аудио до 25 МБ.');return;}
-        submit.disabled=true;const paths=[],mediaTypes=[],mediaNames=[];activeCommunitySend={cancelled:false};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
+        submit.disabled=true;const paths=[],mediaTypes=[],mediaNames=[];activeCommunitySend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
         for(const file of files){
           const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
-          const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
-          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
+          try{
+            await uploadPrivateChatFile('community-media',path,file,activeCommunitySend.controller.signal);
+          }catch(uploadError){
+            const wasCancelled=activeCommunitySend?.cancelled||uploadError.name==='AbortError';
+            if(paths.length)await client.storage.from('community-media').remove(paths);
+            if(wasCancelled)await client.storage.from('community-media').remove([path]);
+            submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
+            toast(wasCancelled?'Отправка отменена.':uploadError.message||'Не удалось загрузить медиа.');return;
+          }
           paths.push(path);mediaTypes.push(file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file');mediaNames.push(file.name);
           if(activeCommunitySend.cancelled){await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
         }
@@ -965,7 +972,7 @@
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
-      send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
+      send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
       if(pendingFile){
         const file=pendingFile,ext=(file.name.split('.').pop()||'bin').toLowerCase();
         const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3','pdf','txt','doc','docx','xls','xlsx','ppt','pptx','zip'];
@@ -974,9 +981,15 @@
         if(!mediaType){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Выберите фото, видео или файл.');return;}
         mediaPath=conversationId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
         activeSend.mediaPath=mediaPath;
-        const upload=await client.storage.from('chat-media').upload(mediaPath,file,{contentType:file.type||'application/octet-stream',upsert:false});
-        if(activeSend?.cancelled){if(!upload.error)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;toast('Отправка отменена.');return;}
-        if(upload.error){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast(upload.error.message||'Не удалось загрузить файл.');return;}
+        try{
+          await uploadPrivateChatFile('chat-media',mediaPath,file,activeSend.controller.signal);
+        }catch(uploadError){
+          const wasCancelled=activeSend?.cancelled||uploadError.name==='AbortError';
+          if(wasCancelled)await client.storage.from('chat-media').remove([mediaPath]);
+          send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
+          toast(wasCancelled?'Отправка отменена.':uploadError.message||'Не удалось загрузить файл.');return;
+        }
+        if(activeSend?.cancelled){await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;toast('Отправка отменена.');return;}
       }
       if(activeSend?.cancelled){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
       const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,media_name:pendingFile?.name||null,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
@@ -988,7 +1001,7 @@
     };
     composer.addEventListener('submit',sendMessage);
     const field=el('div',{className:'usta-chat-input-field'},attach,attachMenu,input,send);
-    const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
+    const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;activeSend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
     const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,cancelUpload);
     composer.append(toolRow,field);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
@@ -1036,6 +1049,22 @@
       (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
       (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
+  }
+
+  async function uploadPrivateChatFile(bucket,path,file,signal){
+    const config=window.USTA_SUPABASE_CONFIG||{};
+    const token=window.USTA_AUTH&&window.USTA_AUTH.session&&window.USTA_AUTH.session.access_token;
+    if(!config.url||!config.anonKey||!token)throw new Error('Сессия истекла. Войдите снова.');
+    const objectPath=String(path).split('/').map(encodeURIComponent).join('/');
+    const endpoint=config.url.replace(/\\/$/,'')+'/storage/v1/object/'+encodeURIComponent(bucket)+'/'+objectPath;
+    const response=await fetch(endpoint,{
+      method:'POST',
+      headers:{apikey:config.anonKey,Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},
+      body:file,signal
+    });
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(payload&&(payload.message||payload.error)||'Не удалось загрузить файл.');
+    return payload;
   }
 
   function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
