@@ -3072,7 +3072,7 @@
     const items=[
       ['home','Главная','home'],['plus','Подать объявление','form'],['list','Мои объявления','mine'],
       ['message','Сообщения','messages'],['user','Профиль','profile'],['camera','Добавить историю','add-story'],['heart','Избранное','favorites'],
-      ['search','Поиск','search'],['star','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Админ-панель','admin']]:[])
+      ['search','Поиск','search'],['star','Нужен мастер','services'],['star','Выйти в топ','top'],...(auth&&auth.profile&&auth.profile.role==='admin'?[['shield','Дашборд','admin']]:[])
     ];
     const drawerIcons={
       home:'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6',
