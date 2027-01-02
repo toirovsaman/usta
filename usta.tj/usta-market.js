@@ -250,7 +250,7 @@
     const targets=el('div',{className:'usta-share-targets'});
     const status=el('p',{className:'usta-share-status','aria-live':'polite'});
     const sendButton=el('button',{type:'button',className:'usta-share-send',textContent:'Отправить',hidden:true});
-    const shareText='Объявление USTA: '+title+'\\n'+url;
+    const shareText='Объявление USTA: '+title+'\n'+url;
     const iconButton=(label,svg,handler,extra='')=>el('button',{type:'button',className:'usta-share-icon-button '+extra,'aria-label':label,title:label,innerHTML:svg,onclick:handler});
     const iconSvg=(body)=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+body+'</svg>';
     const external=el('div',{className:'usta-share-external'},
