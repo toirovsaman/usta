@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v69/);
+  assert.match(sw, /usta-shell-v70/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -940,8 +940,8 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const html = await readFile(new URL('index.html', root), 'utf8');
   assert.match(market, /photo\.classList\.add\('has-gallery'\)/);
-  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\\s\\S]*height:min\\(66svh,620px\\)!important/);
-  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\\s\\S]*touch-action:pan-x pan-y!important/);
-  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\\s\\S]*overflow-x:auto!important/);
+  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\\(66svh,620px\\)!important/);
+  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*touch-action:pan-x pan-y!important/);
+  assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
   assert.match(html, /usta-market\\.js\\?v=70/);
 });
