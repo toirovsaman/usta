@@ -1020,7 +1020,7 @@ test('v75 galleries use native horizontal touch scrolling rather than custom tou
   assert.match(styles, /\.usta-detail-gallery-track img,[\s\S]*?touch-action:pan-x pan-y!important/);
 });
 
-ort test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
