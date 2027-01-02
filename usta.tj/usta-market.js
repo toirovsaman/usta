@@ -1601,7 +1601,7 @@
     const auth=window.USTA_AUTH;
     if(!auth||!auth.client)return;
     const {data:stories,error}=await auth.client.from('user_stories')
-      .select('id,user_id,media_url,caption,created_at,expires_at')
+      .select('id,user_id,media_url,caption,music_url,created_at,expires_at')
       .gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(30);
     if(error||!stories||!stories.length)return;
     const ids=[...new Set(stories.map(story=>story.user_id))];
@@ -2745,7 +2745,7 @@
     const [followers,following,storiesResult]=await Promise.all([
       auth.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',targetId),
       auth.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',targetId),
-      auth.client.from('user_stories').select('id,user_id,media_url,caption,created_at,expires_at').eq('user_id',targetId).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
+      auth.client.from('user_stories').select('id,user_id,media_url,caption,music_url,created_at,expires_at').eq('user_id',targetId).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(40)
     ]);
     const followingState=!ownProfile?await auth.client.from('user_follows').select('follower_id').eq('follower_id',userId).eq('followed_id',targetId).maybeSingle():{data:null};
     let isFollowing=!!followingState.data;
