@@ -2087,3 +2087,73 @@ html.usta-dark .usta-media-placeholder{
   .usta-loading-skeleton .usta-skeleton-time,
   .usta-media-placeholder{animation:usta-skeleton-shimmer-v81 1.35s linear infinite!important}
 }
+
+
+/* USTA feed media controls — square media, top pagination and Instagram-style sound */
+body:not(.usta-chat-mode) .usta-pro-feed .usta-card-gallery,
+body:not(.usta-chat-mode) .usta-home-feed .usta-card-gallery,
+body:not(.usta-chat-mode) .usta-pro-feed .usta-card-gallery-frame,
+body:not(.usta-chat-mode) .usta-home-feed .usta-card-gallery-frame{
+  border-radius:0!important;
+}
+body:not(.usta-chat-mode) .usta-pro-feed .usta-card-gallery,
+body:not(.usta-chat-mode) .usta-home-feed .usta-card-gallery{overflow:hidden!important}
+body:not(.usta-chat-mode) .usta-card-gallery-dots-inline{
+  position:absolute!important;
+  top:12px!important;
+  bottom:auto!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  z-index:8!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  width:max-content!important;
+  max-width:calc(100% - 90px)!important;
+  margin:0!important;
+  padding:6px 9px!important;
+  border-radius:20px!important;
+  background:rgba(0,0,0,.38)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+body:not(.usta-chat-mode) .usta-card-gallery-dots-inline .usta-card-gallery-dot{
+  flex:0 0 6px!important;
+  width:6px!important;
+  height:6px!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.62)!important;
+  box-shadow:none!important;
+}
+body:not(.usta-chat-mode) .usta-card-gallery-dots-inline .usta-card-gallery-dot.active{
+  flex-basis:16px!important;
+  width:16px!important;
+  height:6px!important;
+  border-radius:8px!important;
+  background:#f4c52e!important;
+}
+.usta-video-sound-toggle{
+  position:absolute!important;
+  top:12px!important;
+  right:12px!important;
+  z-index:10!important;
+  display:grid!important;
+  place-items:center!important;
+  width:38px!important;
+  height:38px!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.2)!important;
+  border-radius:50%!important;
+  color:#fff!important;
+  background:rgba(0,0,0,.48)!important;
+  box-shadow:0 3px 14px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  cursor:pointer!important;
+  transition:transform .18s ease,background .18s ease!important;
+}
+.usta-video-sound-toggle:active{transform:scale(.92)!important}
+.usta-video-sound-toggle svg{display:block;width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(prefers-reduced-motion:reduce){.usta-video-sound-toggle{transition:none!important}}

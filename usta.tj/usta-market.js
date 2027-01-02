@@ -1396,12 +1396,25 @@
         frame.style.setProperty('--usta-media-x',mediaPosition.x+'%');frame.style.setProperty('--usta-media-y',mediaPosition.y+'%');
         const mediaPlaceholder=el('span',{className:'usta-media-placeholder','aria-hidden':'true'});
         if(isVideoMedia(url)){
-          const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1),onclick:event=>{event.stopPropagation();video.muted=!video.muted;video.play().catch(()=>{});}});
+          const video=el('video',{src:url,controls:false,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':item.title+' — видео '+(index+1)});
+          const soundButton=el('button',{type:'button',className:'usta-video-sound-toggle is-muted','aria-label':'Включить звук','title':'Включить звук',onclick:event=>{
+            event.preventDefault();event.stopPropagation();
+            video.muted=!video.muted;
+            const muted=video.muted;
+            soundButton.classList.toggle('is-muted',muted);
+            soundButton.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');
+            soundButton.title=muted?'Включить звук':'Выключить звук';
+            soundButton.innerHTML=muted
+              ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'
+              :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg>';
+            video.play().catch(()=>{});
+          }});
+          soundButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>';
           observeInstagramVideo(video);
           video.addEventListener('loadedmetadata',()=>{mediaPlaceholder.remove();},{once:true});
           video.addEventListener('loadeddata',()=>mediaPlaceholder.remove(),{once:true});
           video.addEventListener('error',()=>mediaPlaceholder.classList.add('is-error'),{once:true});
-          frame.append(mediaPlaceholder,video);
+          frame.append(mediaPlaceholder,video,soundButton);
         }else{
           const photo=el('img',{src:url,alt:item.title+' — фото '+(index+1),loading:'lazy',decoding:'async',fetchPriority:'low',draggable:false});
           photo.addEventListener('load',()=>{mediaPlaceholder.remove();},{once:true});
@@ -1413,7 +1426,7 @@
       galleryDots.append(...dotNodes);
       if(cardPhotos.length>1)attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
       else galleryDots.hidden=true;
-      gallery.append(track);
+      gallery.append(track);if(cardPhotos.length>1)gallery.append(galleryDots);
     } else {
       gallery.classList.add('is-empty');
       gallery.append(textNode(categoryLabel(item.cat)));
@@ -1443,7 +1456,7 @@
     const topRank = topRanks.get(item.id);
     if (topRank) card.append(el('span',{className:'usta-top-badge',textContent:topRank===1?'★ ТОП-1':'▲ ТОП · '+topRank,'aria-label':'Место в топе: '+topRank}));
     const engagement=el('div',{className:'usta-post-actions'});
-    if(cardPhotos.length>1&&galleryDots)engagement.append(galleryDots);
+
     const like=el('button',{type:'button',className:'usta-post-like'+(favoriteIds.has(item.id)?' is-liked':''),'aria-label':'Лайк',title:'Лайк'});
     like.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>';
     like.onclick=event=>{event.stopPropagation();toggleFavorite(item,like,likeCount);};
