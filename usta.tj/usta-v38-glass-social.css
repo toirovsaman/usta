@@ -1890,3 +1890,22 @@ html.usta-dark .usta-hero-panel.usta-pro-search-panel .usta-search input{caret-c
 .usta-theme-orb:focus-visible{outline:2px solid #f5c542!important;outline-offset:1px!important}
 html.usta-dark .usta-theme-orb{background:transparent!important;box-shadow:none!important}
 @media(prefers-reduced-motion:reduce){.usta-theme-orb,.usta-theme-orb .usta-orb-halo{transition:none!important;animation:none!important}}
+
+
+/* v73 — top-positioned sun/moon and reliable pointer-driven media swipes */
+.usta-theme-orbit{height:104px!important;width:220px!important}
+.usta-theme-orb{width:82px!important;height:82px!important;top:26px!important}
+.usta-theme-orb.is-active{filter:drop-shadow(0 0 9px rgba(255,205,70,.38))}
+.usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track,
+.usta-card-gallery>.usta-card-gallery-track,
+.usta-community-post-media>.usta-community-post-track{
+  touch-action:pan-y!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scroll-snap-type:x mandatory!important;
+}
+.usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track>.usta-detail-gallery-frame,
+.usta-card-gallery>.usta-card-gallery-track>.usta-card-gallery-frame,
+.usta-community-post-track>.usta-community-media-frame{scroll-snap-align:start!important}
