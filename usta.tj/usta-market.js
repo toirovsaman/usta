@@ -118,7 +118,7 @@
       button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
       button.style.top='50%';
       button.style.transform='translate(-50%,-50%)';
-      button.style.opacity='1';
+      button.style.opacity=active?'1':'.38';
       button.style.transition='filter 220ms ease,transform 220ms ease';
       button.classList.toggle('is-active',active);
       button.setAttribute('aria-pressed',String(active));
@@ -437,6 +437,7 @@
     if (!auth.client) { toast('База данных не подключена.'); return; }
     const { data, error } = await auth.client.rpc('get_or_create_conversation', { p_listing_id: item.id });
     if (error) { toast(error.message || 'Не удалось открыть чат.'); return; }
+    await auth.client.from('chat_hidden_conversations').delete().eq('user_id',auth.session.user.id).eq('conversation_id',data);
     currentConversationId = data;
     route = 'messages';
     await renderMessages(currentConversationId);
@@ -448,6 +449,7 @@
     if(!auth.client||!recipientId||recipientId===auth.session.user.id)return;
     const {data,error}=await auth.client.rpc('get_or_create_direct_conversation',{p_recipient_id:recipientId});
     if(error){toast(error.message||'Не удалось начать переписку.');return;}
+    await auth.client.from('chat_hidden_conversations').delete().eq('user_id',auth.session.user.id).eq('conversation_id',data);
     currentConversationId=data;messageListCache=null;route='messages';currentProfileId=null;persistNavigationState();await renderMessages(data);updateBottomNav();
   }
 
@@ -881,7 +883,7 @@
       }).subscribe();
   }
 
-  async function renderMessages(conversationId) {
+  async function renderMessages(conversationId,conversationIds) {
     clearPrivateChatMediaUrls();
     currentConversationId=conversationId||null;
     document.body.classList.toggle('usta-chat-mode',!!conversationId);
@@ -906,7 +908,12 @@
         const {data,error}=await client.from('conversations').select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
           .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false});
         if(error){app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message));return;}
-        rows=data||[];const ids=rows.map(row=>row.id);
+        rows=data||[];
+        const hiddenResult=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
+        if(hiddenResult.error){app().replaceChildren(emptyState('Не удалось загрузить чаты',hiddenResult.error.message));return;}
+        const hiddenIds=new Set((hiddenResult.data||[]).map(row=>row.conversation_id));
+        rows=rows.filter(row=>!hiddenIds.has(row.id));
+        const ids=rows.map(row=>row.id);
         const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
         const [unreadResult,peopleResult,lastResult]=await Promise.all([
           client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
@@ -918,21 +925,25 @@
         lastMessages=new Map();(lastResult.data||[]).forEach(message=>{if(!lastMessages.has(message.conversation_id))lastMessages.set(message.conversation_id,message);});
         messageListCache={userId,rows,unreadCounts:{...unreadCounts},people:[...people.entries()],lastMessages:[...lastMessages.entries()],at:Date.now()};
       }
+      const grouped=new Map();
+      rows.forEach(row=>{const peer=row.buyer_id===userId?row.seller_id:row.buyer_id;if(!grouped.has(peer))grouped.set(peer,{peer,rows:[],last:null,unread:0,canonical:row});const g=grouped.get(peer);g.rows.push(row);g.unread+=unreadCounts[row.id]||0;const lm=lastMessages.get(row.id);if(lm&&(!g.last||new Date(lm.created_at)>new Date(g.last.created_at)))g.last=lm;if(new Date(row.updated_at)>new Date(g.canonical.updated_at))g.canonical=row;});
       const list=el('section',{className:'usta-conversation-list'});
       const searchBox=el('input',{type:'search',className:'usta-message-search',placeholder:'Поиск…'});
-      rows.forEach(conversation=>{
-        const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id,person=people.get(otherId)||{},last=lastMessages.get(conversation.id);
+      [...grouped.values()].forEach(group=>{
+        const conversation=group.canonical;const allIds=group.rows.map(row=>row.id);const last=group.last;
+        const otherId=group.peer,person=people.get(otherId)||{};
         const title=person.full_name||(person.username?'@'+person.username:(conversation.listing_title||'Сообщение'));
         const preview=last?(last.sender_id===userId?'Вы: ':'')+(last.media_type==='audio'?'Голосовое сообщение':last.media_type==='image'?'Фото':last.media_type==='video'?'Видео':last.latitude!=null?'Местоположение':last.body||'Вложение'):(conversation.listing_title==='Личное сообщение'?'Начните переписку':'Переписка по объявлению');
         const avatar=el('span',{className:'usta-conversation-avatar'});if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=title.trim().charAt(0).toUpperCase()||'U';
         const card=el('button',{type:'button',className:'usta-conversation-card',onclick:async event=>{
-          event.preventDefault();event.stopPropagation();route='messages';currentConversationId=conversation.id;messageListCache=null;persistNavigationState();updateBottomNav();app().replaceChildren(renderLoadingSkeleton('messages',6));try{await renderMessages(conversation.id);}catch(error){app().replaceChildren(emptyState('Не удалось открыть чат',error.message||'Попробуйте открыть переписку ещё раз.'));}
+          event.preventDefault();event.stopPropagation();route='messages';currentConversationId=conversation.id;messageListCache=null;persistNavigationState();updateBottomNav();app().replaceChildren(renderLoadingSkeleton('messages',6));try{await renderMessages(conversation.id,allIds);}catch(error){app().replaceChildren(emptyState('Не удалось открыть чат',error.message||'Попробуйте открыть переписку ещё раз.'));}
         }});
-        card.dataset.conversationId=conversation.id;card.dataset.search=(title+' '+preview+' '+(conversation.listing_title||'')).toLowerCase();
+        card.dataset.conversationId=conversation.id;card.dataset.conversationIds=JSON.stringify(allIds);card.dataset.search=(title+' '+preview+' '+(conversation.listing_title||'')).toLowerCase();
         card.append(avatar,el('span',{className:'usta-conversation-copy'},el('strong',{textContent:title}),el('small',{textContent:preview})),
-          ...(unreadCounts[conversation.id]?[el('span',{className:'usta-unread-badge',textContent:String(unreadCounts[conversation.id])})]:[]),
+          ...(group.unread?[el('span',{className:'usta-unread-badge',textContent:String(group.unread)})]:[]),
           el('time',{className:'usta-conversation-time',textContent:last?new Date(last.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'short'}):''}));
-        list.append(card);
+        const remove=el('button',{type:'button',className:'usta-conversation-delete',textContent:'×',title:'Удалить чат','aria-label':'Удалить чат',onclick:async event=>{event.preventDefault();event.stopPropagation();if(!confirm('Удалить чат из вашего списка? У собеседника он останется.'))return;const result=await client.from('chat_hidden_conversations').upsert(allIds.map(id=>({user_id:userId,conversation_id:id})),{onConflict:'user_id,conversation_id',ignoreDuplicates:true});if(result.error){toast(result.error.message||'Не удалось удалить чат.');return;}messageListCache=null;await renderMessages(null);}});
+        list.append(el('div',{className:'usta-conversation-item'},card,remove));
       });
       const fuzzyMatch=(query,target)=>{if(!query)return true;const q=query.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),t=target.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');if(!q)return true;if(t.includes(q))return true;let qi=0;for(const ch of t){if(ch===q[qi])qi++;if(qi===q.length)return true;}return false;};
       const actions=el('div',{className:'usta-message-actions'},el('button',{type:'button',className:'usta-social-create-button',title:'Создать','aria-label':'Создать группу или канал',onclick:showCommunityCreationMenu},el('span',{className:'usta-social-create-icon',textContent:'＋'})));
@@ -951,12 +962,19 @@
       .eq('id',conversationId).maybeSingle();
     if(conversationError||!conversation){app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.'));return;}
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
+    const peerId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
+    const {data:peerRows,error:peerRowsError}=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
+    if(peerRowsError){app().replaceChildren(emptyState('Не удалось загрузить переписку',peerRowsError.message));return;}
+    const hiddenForPeer=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
+    if(hiddenForPeer.error){app().replaceChildren(emptyState('Не удалось загрузить переписку',hiddenForPeer.error.message));return;}
+    const hiddenPeerIds=new Set((hiddenForPeer.data||[]).map(row=>row.conversation_id));
+    const activeConversationIds=[...new Set([conversationId,...(conversationIds||[]),...(peerRows||[]).filter(row=>(row.buyer_id===userId?row.seller_id:row.buyer_id)===peerId).map(row=>row.id)])].filter(id=>!hiddenPeerIds.has(id));
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
     const {data:messages,error}=await client.from('conversation_messages')
-      .select('id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude')
-      .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
+      .select('id,conversation_id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude,edited_at')
+      .in('conversation_id',activeConversationIds).order('created_at',{ascending:true}).limit(500);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message));return;}
-    await client.from('conversation_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
+    await client.from('conversation_messages').update({read_at:new Date().toISOString()}).in('conversation_id',activeConversationIds).neq('sender_id',userId).is('read_at',null);
     await refreshUnreadCount();updateBottomNav();
     const back=el('button',{type:'button',className:'usta-community-back',textContent:'‹','aria-label':'Назад к чатам',onclick:()=>{currentConversationId=null;messageListCache=null;renderMessages(null);}});
     const thread=el('div',{className:'usta-message-thread'});
@@ -982,21 +1000,14 @@
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
         bubble.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));
       }
-      bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}));
+      bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(message.edited_at?' · изменено':'')}));
       const row=el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble);
       if(message.sender_id===userId){
-        let holdTimer=null,holdTriggered=false;
-        const cancelOwnMessage=async()=>{
-          if(!confirm('Отменить отправку? Сообщение и вложение будут удалены у всех участников.'))return;
-          row.classList.add('is-removing');
-          if(message.media_path){const fileRemoval=await client.storage.from('chat-media').remove([message.media_path]);if(fileRemoval.error){row.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложение.');return;}}
-          const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);
-          if(removed.error){row.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
-          row.remove();messageListCache=null;
-        };
-        row.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelOwnMessage();},560);},{passive:true});
-        ['pointerup','pointercancel','pointerleave'].forEach(name=>row.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
-        row.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelOwnMessage();});
+        const controls=el('div',{className:'usta-message-own-actions'});
+        controls.append(
+          el('button',{type:'button',textContent:'Изменить',onclick:async()=>{const next=prompt('Изменить сообщение',message.body||'');if(next===null)return;const value=next.trim();if(!value||value.length>4000){toast('Текст должен содержать от 1 до 4000 символов.');return;}const changed=await client.from('conversation_messages').update({body:value,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',userId);if(changed.error){toast(changed.error.message||'Не удалось изменить сообщение.');return;}messageListCache=null;await renderMessages(conversationId,activeConversationIds);}}),
+          el('button',{type:'button',textContent:'Удалить',onclick:async()=>{if(!confirm('Удалить это сообщение у всех участников?'))return;if(message.media_path){const fileResult=await client.storage.from('chat-media').remove([message.media_path]);if(fileResult.error){toast(fileResult.error.message||'Не удалось удалить вложение.');return;}}const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);if(removed.error){toast(removed.error.message||'Не удалось удалить сообщение.');return;}row.remove();messageListCache=null;}})
+        );row.append(controls);
       }
       thread.append(row);
     };
@@ -1061,9 +1072,9 @@
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
-    messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+    messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
       messageListCache=null;
-      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&payload.new.sender_id!==userId)renderMessages(conversationId);
+      if(route==='messages'&&currentConversationId===conversationId&&payload.new&&payload.new.sender_id!==userId&&activeConversationIds.includes(payload.new.conversation_id))renderMessages(conversationId,activeConversationIds);
     }).subscribe();
   }
 

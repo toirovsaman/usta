@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v76/);
+  assert.match(sw, /usta-shell-v77/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -921,7 +921,7 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
-  assert.match(html, /usta-v38-glass-social\.css\?v=76/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=77/);
 });
 
 
@@ -934,7 +934,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
 });
 
 
@@ -946,7 +946,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
 });
 
 
@@ -960,7 +960,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=76/);
+  assert.match(index, /usta-market\.js\?v=77/);
 });
 
 
@@ -988,8 +988,8 @@ test('theme selector keeps sun and moon as separate visible controls', async () 
   assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
-  assert.ok(draw.includes("button.style.opacity='1'"));
-  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
+  assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24'));
 });
 
 
@@ -1027,8 +1027,8 @@ test('v75 sun and moon remain separately visible side by side in both themes', a
   assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
-  assert.ok(draw.includes("button.style.opacity='1'"));
-  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
+  assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24'));
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
 });
@@ -1046,5 +1046,30 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
+});
+
+
+test('v77 merges direct conversations by participant and opens a combined message history', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020006_merged_direct_chats_message_editing.sql', root), 'utf8');
+  assert.match(market, /const grouped=new Map\(\)/);
+  assert.match(market, /group\.rows\.map\(row=>row\.id\)/);
+  assert.match(market, /\.in\('conversation_id',activeConversationIds\)/);
+  assert.match(market, /chat_hidden_conversations/);
+  assert.match(migration, /create table if not exists public\.chat_hidden_conversations/);
+  assert.match(migration, /conversation_messages_sender_edit/);
+});
+
+test('v77 own messages can be edited or deleted and theme inactive orb is translucent', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const index = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(market, /textContent:'Изменить'/);
+  assert.match(market, /textContent:'Удалить'/);
+  assert.match(market, /edited_at:new Date\(\)\.toISOString\(\)/);
+  assert.match(styles, /\.usta-theme-orb:not\(\.is-active\)\{opacity:\.38!important/);
+  assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
+  assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
+  assert.match(index, /usta-market\.js\?v=77/);
 });
