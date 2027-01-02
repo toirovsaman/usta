@@ -921,7 +921,7 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
-  assert.match(html, /usta-v38-glass-social\.css\?v=76/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=77/);
 });
 
 
@@ -934,7 +934,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
 });
 
 
@@ -946,7 +946,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
 });
 
 
@@ -960,7 +960,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=76/);
+  assert.match(index, /usta-market\.js\?v=77/);
 });
 
 
@@ -988,7 +988,7 @@ test('theme selector keeps sun and moon as separate visible controls', async () 
   assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
-  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
   assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
 });
 
@@ -1027,7 +1027,7 @@ test('v75 sun and moon remain separately visible side by side in both themes', a
   assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
-  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
   assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
@@ -1046,5 +1046,5 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
-  assert.match(html, /usta-market\.js\?v=76/);
+  assert.match(html, /usta-market\.js\?v=77/);
 });
