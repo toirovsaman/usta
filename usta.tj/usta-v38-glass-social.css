@@ -1654,3 +1654,34 @@ html.usta-dark .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-cre
 .usta-drawer-theme-button[data-theme-choice="light"] svg path{stroke:#e6a900!important;stroke-width:1.8!important;}
 .usta-drawer-theme-button[data-theme-choice="dark"] svg{filter:drop-shadow(0 0 4px rgba(185,205,255,.65))!important;}
 .usta-drawer-theme-button[data-theme-choice="dark"] svg path{fill:#dbe7ff!important;stroke:#8fa8d8!important;stroke-width:.8!important;}
+
+/* USTA v64: listing contact actions, compact owner controls, heart and theme glow */
+.usta-detail .usta-contact-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;width:100%!important;min-width:0!important}
+.usta-detail .usta-contact-actions .usta-contact-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:48px!important;box-sizing:border-box!important;border-radius:13px!important;text-decoration:none!important;font-weight:750!important;white-space:normal!important}
+.usta-detail .usta-whatsapp-button,.usta-detail .usta-whatsapp-button:hover,.usta-detail .usta-whatsapp-button:focus{background:#25D366!important;border:1px solid #25D366!important;color:#fff!important}
+.usta-detail .usta-whatsapp-button .usta-contact-icon{display:grid!important;place-items:center!important;color:#fff!important}
+.usta-detail .usta-whatsapp-button .usta-contact-icon svg{width:23px!important;height:23px!important;fill:currentColor!important;stroke:none!important}
+.usta-detail .usta-whatsapp-button .usta-contact-icon svg path{fill:currentColor!important;stroke:none!important}
+.usta-detail .usta-whatsapp-button .usta-contact-icon svg .usta-whatsapp-bubble{fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}
+.usta-detail .usta-whatsapp-button .usta-contact-icon svg .usta-whatsapp-handset{fill:currentColor!important;stroke:none!important}
+.usta-detail .usta-detail-usta-message{background:var(--usta-primary,#17212f)!important;border:1px solid var(--usta-primary,#17212f)!important;color:#fff!important}
+.usta-detail .usta-detail-usta-message .usta-contact-icon svg{width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
+.usta-detail .usta-detail-usta-message .usta-contact-icon svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.usta-detail .usta-detail-usta-message.is-own-listing{background:rgba(130,140,155,.13)!important;border-color:rgba(130,140,155,.2)!important;color:var(--usta-muted,#8a929e)!important;opacity:1!important;cursor:default!important}
+.usta-owner-management-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;gap:7px!important;width:100%!important;min-width:0!important;max-width:100%!important;flex-wrap:nowrap!important;overflow:hidden!important}
+.usta-owner-management-actions>.usta-owner-action{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:43px!important;padding:7px 4px!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(10px,2.8vw,13px)!important}
+.usta-owner-management-actions .usta-owner-action-icon{flex:0 0 auto!important;font-size:14px!important}
+.usta-owner-management-actions .usta-owner-action>span:last-child{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.usta-detail-like{background:transparent!important;background-color:transparent!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important;color:#e5484d!important;outline:0!important}
+.usta-detail-like:active,.usta-detail-like:focus,.usta-detail-like:focus-visible{background:transparent!important;background-color:transparent!important;box-shadow:none!important;outline:none!important}
+.usta-detail-like svg{fill:none!important;stroke:#e5484d!important;stroke-width:1.8!important}
+.usta-detail-like svg path{fill:transparent!important;stroke:#e5484d!important;stroke-width:1.8!important;transition:fill .16s ease!important}
+.usta-detail-like.is-liked svg,.usta-detail-like.is-liked svg path{fill:#e5484d!important;stroke:#e5484d!important}
+.usta-drawer-theme-button[data-theme-choice="light"] svg,.usta-drawer-theme-button[data-theme-choice="dark"] svg{transition:filter .22s ease,transform .22s ease!important}
+.usta-drawer-theme-button[data-theme-choice="light"] svg,.usta-drawer-theme-button[data-theme-choice="dark"] svg{filter:none!important}
+.usta-drawer-theme-button.is-active[data-theme-choice="light"] svg{filter:drop-shadow(0 0 3px #ffd43b) drop-shadow(0 0 8px rgba(255,196,0,.95)) drop-shadow(0 0 15px rgba(255,170,0,.72))!important;transform:scale(1.08)!important}
+.usta-drawer-theme-button.is-active[data-theme-choice="light"] svg circle{fill:#ffe15a!important;stroke:#f4a900!important;stroke-width:1.5!important}
+.usta-drawer-theme-button.is-active[data-theme-choice="light"] svg path{stroke:#ffb900!important;stroke-width:2.2!important}
+.usta-drawer-theme-button.is-active[data-theme-choice="dark"] svg{filter:drop-shadow(0 0 3px #e5efff) drop-shadow(0 0 8px rgba(176,205,255,.95)) drop-shadow(0 0 15px rgba(125,165,255,.7))!important;transform:scale(1.08)!important}
+.usta-drawer-theme-button.is-active[data-theme-choice="dark"] svg path{fill:#f3f7ff!important;stroke:#a9c5ff!important;stroke-width:1.1!important}
+@media(max-width:420px){.usta-owner-management-actions{gap:5px!important}.usta-owner-management-actions>.usta-owner-action{gap:3px!important;padding-inline:3px!important;font-size:11px!important}}
