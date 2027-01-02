@@ -906,7 +906,12 @@
         const {data,error}=await client.from('conversations').select('id,listing_id,buyer_id,seller_id,listing_title,listing_photo_url,updated_at')
           .or('buyer_id.eq.'+userId+',seller_id.eq.'+userId).order('updated_at',{ascending:false});
         if(error){app().replaceChildren(emptyState('Не удалось загрузить чаты',error.message));return;}
-        rows=data||[];const ids=rows.map(row=>row.id);
+        rows=data||[];
+        const hiddenResult=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
+        if(hiddenResult.error){app().replaceChildren(emptyState('Не удалось загрузить чаты',hiddenResult.error.message));return;}
+        const hiddenIds=new Set((hiddenResult.data||[]).map(row=>row.conversation_id));
+        rows=rows.filter(row=>!hiddenIds.has(row.id));
+        const ids=rows.map(row=>row.id);
         const counterpartIds=[...new Set(rows.map(row=>row.buyer_id===userId?row.seller_id:row.buyer_id))];
         const [unreadResult,peopleResult,lastResult]=await Promise.all([
           client.from('conversation_messages').select('conversation_id').neq('sender_id',userId).is('read_at',null),
