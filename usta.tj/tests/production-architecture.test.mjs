@@ -966,3 +966,21 @@ test('theme orbs are initialized only after the drawer controls are attached', a
   assert.match(market, /content\.append\(menu,settings\);\s*setTheme\(document\.documentElement\.classList\.contains\('usta-dark'\)\);/);
   assert.doesNotMatch(market, /appearance\.append\(orbit\);\s*setTheme\(/);
 });
+
+
+test('listing gallery supports horizontal touch and pointer swipes while preserving vertical page scroll', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  assert.match(market, /event\.pointerType!=='touch'/);
+  assert.match(market, /pointer\.horizontal=true/);
+  assert.match(market, /track\.scrollLeft=pointer\.left-dx/);
+  assert.match(market, /track\.style\.touchAction='pan-y'/);
+  assert.match(styles, /v73 — top-positioned sun\/moon and reliable pointer-driven media swipes/);
+  assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-y!important/);
+});
+
+test('theme selector places the active sun or moon at the upper position and moves the inactive orb away', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /sun:\{x:-4,y:72,s:\.62,o:\.24\},moon:\{x:30,y:26,s:1\.16,o:1\}/);
+  assert.match(market, /sun:\{x:30,y:26,s:1\.16,o:1\},moon:\{x:86,y:72,s:\.62,o:\.38\}/);
+});
