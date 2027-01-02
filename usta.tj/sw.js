@@ -26,31 +26,22 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith((async () => {
-      const cached = await caches.match(request);
-      const refresh = fetch(new Request(request, {cache:"no-store"})).then(response => {
-        if (response && response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
-        return response;
-      }).catch(() => cached || caches.match("./index.html?v=77&rev=78") || Response.error());
-      if (cached) {
-        event.waitUntil(refresh.then(() => undefined));
-        return cached;
-      }
-      return refresh;
-    })());
+    const network = fetch(new Request(request, {cache:"no-store"})).then(response => {
+      if (response && response.ok) return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).then(() => response);
+      return response;
+    });
+    event.waitUntil(network.then(() => undefined).catch(() => undefined));
+    event.respondWith(caches.match(request).then(cached =>
+      cached || network.catch(() => caches.match("./index.html?v=77&rev=78")).then(fallback => fallback || Response.error())
+    ));
     return;
   }
   if (!["style","script","image","font"].includes(request.destination)) return;
-  event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) {
-      event.waitUntil(fetch(request).then(response => {
-        if (response && response.ok) return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
-      }).catch(() => {}));
-      return cached;
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    if (response && response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
     }
-    const response = await fetch(request);
-    if (response && response.ok) event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())));
     return response;
-  })());
+  })));
 });
