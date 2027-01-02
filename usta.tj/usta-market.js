@@ -3024,7 +3024,7 @@
     }
     const routeAtRender=route;
     if(route!=='admin'&&!listingsLoadedAt)await loadListings();
-    else if(Date.now()-listingsLoadedAt>=15000){
+    else if(route!=='admin'&&Date.now()-listingsLoadedAt>=15000){
       loadListings().then(()=>{
         if(route!==routeAtRender)return;
         if(route==='home')renderHome();else if(route==='search')renderSearch();else if(route==='mine')renderMine();else if(route==='favorites')renderFavorites();
