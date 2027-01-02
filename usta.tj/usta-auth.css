@@ -98,3 +98,10 @@ html.usta-dark .usta-consent-label a{color:#f2c62e}
 html.usta-dark .usta-email-confirm-card{background:#17263a;border-color:#30445d}
 html.usta-dark .usta-email-confirm-card h3{color:#f2c62e}
 html.usta-dark .usta-email-confirm-card p{color:#dbe6f5}
+
+
+/* Accessible close control for the sign-in / registration dialog. */
+.usta-auth-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.usta-auth-heading .usta-auth-title{margin:0}
+.usta-auth-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(23,59,114,.08);color:inherit;font-size:28px;line-height:1;cursor:pointer}
+.usta-auth-close:focus-visible{outline:3px solid #3979d9;outline-offset:3px}
