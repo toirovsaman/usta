@@ -10,8 +10,15 @@ const safeUrl = value => {
   try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; }
 };
 
-const template = await readFile(path.join(root, 'index.html'), 'utf8');
+let template = await readFile(path.join(root, 'index.html'), 'utf8');
+template = template.replace('__USTA_GOOGLE_SITE_VERIFICATION__', esc(googleVerification)).replace('<!-- USTA_YANDEX_METRIKA -->', metrikaSnippet);
+await writeFile(path.join(root, 'index.html'), template);
 const fallbackImage = site + '/og-cover.jpg';
+const googleVerification = process.env.USTA_GOOGLE_SITE_VERIFICATION || '__USTA_GOOGLE_SITE_VERIFICATION__';
+const metrikaId = process.env.USTA_YANDEX_METRIKA_ID || '';
+const metrikaSnippet = /^\\d+$/.test(metrikaId)
+  ? '<script type="text/javascript">(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r)return}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id='+metrikaId+'","ym");ym('+metrikaId+',"init",{ssr:true,webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>'
+  : '<!-- Set USTA_YANDEX_METRIKA_ID repository secret to enable Yandex Metrica -->';
 let listings = [];
 
 if (supabaseUrl && anonKey) {
