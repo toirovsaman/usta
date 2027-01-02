@@ -3141,7 +3141,16 @@
       window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
     const routeAtRender=route;
-    if(route!=='admin'&&!listingsLoadedAt)await loadListings();
+    if(route!=='admin'&&!listingsLoadedAt){
+      // Start data loading in the background. Never await Supabase before drawing
+      // the page: the header, navigation, drawer and current route must be usable
+      // immediately, even on a slow or offline connection.
+      const initialLoad=loadListings();
+      initialLoad.then(()=>{
+        if(route!==routeAtRender)return;
+        render();
+      }).catch(()=>{});
+    }
     else if(route!=='admin'&&Date.now()-listingsLoadedAt>=15000){
       loadListings().then(()=>{
         if(route!==routeAtRender)return;
