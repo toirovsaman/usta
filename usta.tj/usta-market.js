@@ -1366,9 +1366,9 @@
     if(isStoryVideo){
       media.addEventListener('timeupdate',()=>{
         if(!activeProgress||!Number.isFinite(media.duration)||media.duration<=0)return;
-        activeProgress.style.transform='scaleX('+Math.max(0,Math.min(1,media.currentTime/media.duration))+')';
+        activeProgress.style.setProperty('transform','scaleX('+Math.max(0,Math.min(1,media.currentTime/media.duration))+')','important');
       });
-      media.addEventListener('ended',()=>{if(overlay.isConnected)close();});
+      media.addEventListener('ended',()=>{if(!overlay.isConnected)return;if(storyGroup&&storyIndex<storyGroup.length-1){const next=storyGroup[storyIndex+1];close();openStoryViewer(next,person,null,storyGroup,storyIndex+1);}else close();});
     }else{
       const duration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7));
       if(activeProgress){activeProgress.style.animationDuration=duration+'s';activeProgress.classList.add('is-animating');}
