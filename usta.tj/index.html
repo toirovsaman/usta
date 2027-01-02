@@ -98,6 +98,6 @@
     </button>
   </nav>
   <div id="toast" class="usta-toast" role="status" aria-live="polite"></div>
-  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register(new URL("sw.js", document.baseURI), {updateViaCache:"none"}).then(registration => registration.update().catch(() => {})).catch(() => {}));</script>
+  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register(new URL("sw.js?v=90", document.baseURI), {updateViaCache:"none"}).then(registration => registration.update().catch(() => {})).catch(() => {}));</script>
 </body>
 </html>

@@ -655,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v87/);
+  assert.match(sw, /usta-shell-v90/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -818,7 +818,7 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
   assert.match(html, /rev=87/);
-  assert.match(serviceWorker, /usta-shell-v87/);
+  assert.match(serviceWorker, /usta-shell-v90/);
   assert.match(serviceWorker, /rev=87/);
 });
 
@@ -1094,4 +1094,24 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
   assert.match(index, /usta-market\.js\?v=77/);
+});
+
+
+test('direct messages persist a bounded per-user offline history in IndexedDB', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /const CHAT_OFFLINE_MAX_MESSAGES\s*=\s*200/);
+  assert.match(market, /function openChatOfflineDb/);
+  assert.match(market, /function saveChatOfflineSnapshot/);
+  assert.match(market, /function loadChatOfflineSnapshot/);
+  assert.match(market, /function saveChatOfflineIndex/);
+  assert.match(market, /function loadChatOfflineIndex/);
+  assert.match(market, /indexedDB\.open\(['"]usta-chat-offline['"]/);
+  assert.match(market, /sender_id/);
+  assert.match(market, /Нет сохранённых сообщений/);
+  assert.match(market, /Нет подключения к интернету/);
+  assert.match(market, /navigator\.onLine/);
+  assert.match(market, /addEventListener\(['"]online['"]/);
+  assert.match(market, /addEventListener\(['"]offline['"]/);
+  assert.match(market, /usta-chat-offline-status/);
+  assert.match(market, /clearChatOfflineData/);
 });
