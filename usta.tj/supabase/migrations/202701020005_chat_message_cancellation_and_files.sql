@@ -38,14 +38,15 @@ using (
 
 drop policy if exists community_media_member_read on storage.objects;
 create policy community_media_member_read on storage.objects
-for select to authenticated
+for select to anon, authenticated
 using (
   bucket_id = 'community-media'
   and exists (
     select 1 from public.communities c
     where c.id::text = (storage.foldername(name))[1]
       and (
-        c.owner_id = (select auth.uid())
+        (split_part(name, '/', 3) like 'avatar-%' and c.visibility = 'public')
+        or c.owner_id = (select auth.uid())
         or exists (
           select 1 from public.community_members cm
           where cm.community_id = c.id and cm.user_id = (select auth.uid())
