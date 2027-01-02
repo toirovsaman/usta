@@ -1216,8 +1216,10 @@
       const seen=await db.from('user_story_views').upsert({story_id:story.id,viewer_id:viewerId},{onConflict:'story_id,viewer_id',ignoreDuplicates:true});
     }
     const overlay=el('div',{className:'usta-story-viewer','data-story-id':story.id,'data-user-id':story.user_id,'data-created-at':story.created_at,onclick:event=>{if(event.target===overlay)close();}});
-    const close=()=>{const video=overlay.querySelector('video');if(video)video.pause();overlay.remove();if(onClose)onClose();};
-    const progress=el('div',{className:'usta-story-progress'},el('span'));
+    const close=()=>{const video=overlay.querySelector('video');if(video)video.pause();const audio=overlay.querySelector('audio.usta-story-audio');if(audio){audio.pause();audio.currentTime=0;}overlay.remove();if(onClose)onClose();};
+    const progressCount=storyGroup&&storyGroup.length?storyGroup.length:1;
+    const progressParts=Array.from({length:progressCount},(_,index)=>el('span',{className:'usta-story-progress-segment'+(index<storyIndex?' is-complete':index===storyIndex?' is-current':'')},el('i')));
+    const progress=el('div',{className:'usta-story-progress'},...progressParts);
     const avatar=el('span',{className:'usta-story-viewer-avatar'});
     if(person.avatar_url)avatar.append(el('img',{src:person.avatar_url,alt:''}));else avatar.textContent=(person.full_name||person.username||'U').slice(0,1).toUpperCase();
     const share=el('button',{type:'button',className:'usta-story-share',textContent:'➤',title:'Поделиться историей',onclick:async()=>{
@@ -1225,11 +1227,41 @@
       if(navigator.share){try{await navigator.share({title:'История USTA',text:'Посмотри историю в USTA',url:url.toString()});return;}catch(error){if(error&&error.name==='AbortError')return;}}
       await copyText(url.toString(),'Ссылка на профиль с историей скопирована.');
     }});
+    const soundButton=el('button',{type:'button',className:'usta-story-sound-button is-unavailable',textContent:'×','aria-label':'Нет звука',title:'В этой истории нет звука',disabled:true});
     const head=el('div',{className:'usta-story-viewer-head'},avatar,
       el('strong',{textContent:person.username?'@'+person.username:(person.full_name||'Пользователь')}),
-      el('time',{textContent:storyAge(story.created_at)}),
+      el('time',{textContent:storyAge(story.created_at)}),soundButton,
       el('button',{type:'button',className:'usta-story-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
-    const media=isVideoMedia(story.media_url)?el('video',{src:story.media_url,controls:true,autoplay:true,muted:true,loop:true,playsInline:true,preload:'auto'}):el('img',{src:story.media_url,alt:story.caption||'История'});
+    const isStoryVideo=isVideoMedia(story.media_url);
+    const media=isStoryVideo?el('video',{src:story.media_url,autoplay:true,muted:true,loop:true,playsInline:true,preload:'auto'}):el('img',{src:story.media_url,alt:story.caption||'История'});
+    const musicAudio=story.music_url?el('audio',{className:'usta-story-audio',src:story.music_url,preload:'auto',loop:true}):null;
+    let soundAvailable=!!story.music_url;
+    const updateSoundButton=()=>{
+      const muted=soundAvailable&&((musicAudio&&musicAudio.paused)||(!musicAudio&&isStoryVideo&&media.muted));
+      soundButton.disabled=!soundAvailable;
+      soundButton.classList.toggle('is-unavailable',!soundAvailable);
+      soundButton.classList.toggle('is-muted',!!muted);
+      soundButton.textContent=soundAvailable?(muted?'🔇':'🔊'):'×';
+      soundButton.setAttribute('aria-label',soundAvailable?(muted?'Включить звук':'Выключить звук'):'Нет звука');
+      soundButton.title=soundAvailable?soundButton.getAttribute('aria-label'):'В этой истории нет звука';
+    };
+    const enableSound=()=>{
+      if(soundAvailable)return;
+      const tracks=media.audioTracks,decoded=Number(media.webkitAudioDecodedByteCount||0);
+      if((tracks&&tracks.length>0)||media.mozHasAudio===true||decoded>0){soundAvailable=true;updateSoundButton();}
+    };
+    if(isStoryVideo&&!story.music_url){
+      media.addEventListener('loadedmetadata',enableSound);
+      media.addEventListener('loadeddata',enableSound);
+      media.addEventListener('timeupdate',enableSound);
+    }
+    soundButton.onclick=()=>{
+      if(!soundAvailable)return;
+      if(musicAudio){
+        if(musicAudio.paused)musicAudio.play().then(updateSoundButton).catch(()=>{});else{musicAudio.pause();updateSoundButton();}
+      }else if(isStoryVideo){media.muted=!media.muted;updateSoundButton();if(!media.muted)media.play().catch(()=>{});}
+    };
+    updateSoundButton();
     const content=el('div',{className:'usta-story-engagement'});
     const views=el('div',{className:'usta-story-view-count',textContent:''});
     const insights=el('div',{className:'usta-story-insights','aria-label':'Статистика истории'});
@@ -1328,9 +1360,21 @@
       const next=el('button',{type:'button',className:'usta-story-nav-button',textContent:'›', 'aria-label':'Следующая история',disabled:storyIndex>=storyGroup.length-1,onclick:()=>{close();openStoryViewer(storyGroup[storyIndex+1],person,null,storyGroup,storyIndex+1);}});
       controls.append(previous,next);overlay.append(controls);
     }
-    overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]),content);
+    overlay.append(progress,head,media,...(story.caption?[el('p',{textContent:story.caption})]:[]),content,...(musicAudio?[musicAudio]:[]));
     document.body.append(overlay);
-    if(!isVideoMedia(story.media_url)){const bar=progress.firstElementChild;bar.style.animationDuration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7))+'s';setTimeout(()=>{if(overlay.isConnected)close();},7000);}
+    const activeProgress=progressParts[storyIndex]&&progressParts[storyIndex].firstElementChild;
+    if(isStoryVideo){
+      media.addEventListener('timeupdate',()=>{
+        if(!activeProgress||!Number.isFinite(media.duration)||media.duration<=0)return;
+        activeProgress.style.transform='scaleX('+Math.max(0,Math.min(1,media.currentTime/media.duration))+')';
+      });
+      media.addEventListener('ended',()=>{if(overlay.isConnected)close();});
+    }else{
+      const duration=Math.max(1,Math.min(15,Number(story.duration_seconds)||7));
+      if(activeProgress){activeProgress.style.animationDuration=duration+'s';activeProgress.classList.add('is-animating');}
+      setTimeout(()=>{if(overlay.isConnected)close();},duration*1000);
+    }
+    if(musicAudio)musicAudio.play().then(updateSoundButton).catch(updateSoundButton);
     return overlay;
   }
 
@@ -2586,21 +2630,42 @@
     const close=el('button',{type:'button',className:'usta-camera-close',textContent:'×','aria-label':'Закрыть'});
     const status=el('p',{className:'usta-camera-status',textContent:'Подготовка камеры…'});
     const picker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v',hidden:true});
-    let stream=null,facing='environment',selectedFile=null;
+    const musicPicker=el('input',{type:'file',accept:'audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/x-m4a',hidden:true});
+    const musicChoose=el('button',{type:'button',className:'usta-story-music-choose',textContent:'♫ Добавить музыку'});
+    const musicToggle=el('button',{type:'button',className:'usta-story-music-toggle',textContent:'Музыка выключена',disabled:true});
+    const musicPreview=el('audio',{className:'usta-story-music-preview',controls:true,hidden:true});
+    const musicControls=el('div',{className:'usta-story-music-controls'},musicChoose,musicToggle,musicPreview);
+    let stream=null,facing='environment',selectedFile=null,selectedMusicFile=null,musicEnabled=false,mediaPreviewUrl='',musicPreviewUrl='';
     const stop=()=>{if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;};
-    const cleanup=()=>{stop();overlay.remove();picker.remove();};
+    const cleanup=()=>{stop();if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);overlay.remove();picker.remove();musicPicker.remove();};
     const publish=async file=>{
       const allowed=/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime|x-m4v))$/.test(file.type);
       if(!allowed){status.textContent='Выберите фото или видео поддерживаемого формата.';return;}
       if(file.size>(file.type.startsWith('video/')?50:8)*1024*1024){status.textContent=file.type.startsWith('video/')?'Видео до 50 МБ.':'Фото до 8 МБ.';return;}
-      stop();status.textContent='Публикуем историю…';capture.disabled=true;gallery.disabled=true;flip.disabled=true;
+      if(musicEnabled&&selectedMusicFile&&selectedMusicFile.size>15*1024*1024){status.textContent='Музыкальный файл должен быть не больше 15 МБ.';return;}
+      stop();status.textContent='Публикуем историю…';capture.disabled=true;gallery.disabled=true;flip.disabled=true;musicChoose.disabled=true;musicToggle.disabled=true;
       const userId=auth.session.user.id,ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-m4v':'m4v'}[file.type]||'jpg'),path=userId+'/'+crypto.randomUUID()+'.'+ext;
-      const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
-      if(uploaded.error){status.textContent=uploaded.error.message||'Не удалось загрузить историю.';capture.disabled=false;gallery.disabled=false;flip.disabled=false;return;}
-      const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
-      const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption:caption.value.trim()});
-      if(saved.error){await auth.client.storage.from('usta-stories').remove([path]);status.textContent=saved.error.message||'Не удалось опубликовать.';capture.disabled=false;gallery.disabled=false;flip.disabled=false;return;}
-      cleanup();toast('История опубликована на 24 часа.');if(route==='profile')await renderProfile();else await render();
+      let musicPath='';
+      try{
+        const uploaded=await auth.client.storage.from('usta-stories').upload(path,file,{contentType:file.type,upsert:false});
+        if(uploaded.error)throw uploaded.error;
+        const url=auth.client.storage.from('usta-stories').getPublicUrl(path).data.publicUrl;
+        let musicUrl=null;
+        if(musicEnabled&&selectedMusicFile){
+          const musicExt=({'audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac','audio/wav':'wav','audio/ogg':'ogg','audio/x-m4a':'m4a'}[selectedMusicFile.type]||'mp3');
+          musicPath=userId+'/'+crypto.randomUUID()+'.'+musicExt;
+          const musicUpload=await auth.client.storage.from('usta-stories').upload(musicPath,selectedMusicFile,{contentType:selectedMusicFile.type,upsert:false});
+          if(musicUpload.error)throw musicUpload.error;
+          musicUrl=auth.client.storage.from('usta-stories').getPublicUrl(musicPath).data.publicUrl;
+        }
+        const saved=await auth.client.from('user_stories').insert({user_id:userId,media_url:url,caption:caption.value.trim(),music_url:musicUrl});
+        if(saved.error)throw saved.error;
+        cleanup();toast('История опубликована на 24 часа.');if(route==='profile')await renderProfile();else await render();
+      }catch(error){
+        await auth.client.storage.from('usta-stories').remove([path,...(musicPath?[musicPath]:[])]);
+        status.textContent=error.message||'Не удалось опубликовать историю.';
+        capture.disabled=false;gallery.disabled=false;flip.disabled=false;musicChoose.disabled=false;musicToggle.disabled=!selectedMusicFile;
+      }
     };
     const start=async()=>{
       stop();
@@ -2614,18 +2679,30 @@
       }
     };
     gallery.onclick=()=>picker.click();
-    picker.onchange=async()=>{const file=picker.files?.[0];if(file){selectedFile=file;const url=URL.createObjectURL(file);preview.replaceChildren(isVideoMedia(file.name)?el('video',{src:url,controls:true,playsInline:true}):el('img',{src:url,alt:'Предпросмотр'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Предпросмотр из галереи';}};
+    picker.onchange=()=>{const file=picker.files&&picker.files[0];if(!file)return;selectedFile=file;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);mediaPreviewUrl=URL.createObjectURL(file);preview.replaceChildren(isVideoMedia(file.name)?el('video',{src:mediaPreviewUrl,controls:true,playsInline:true}):el('img',{src:mediaPreviewUrl,alt:'Предпросмотр'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Предпросмотр из галереи';};
+    musicChoose.onclick=()=>musicPicker.click();
+    musicPicker.onchange=()=>{
+      const file=musicPicker.files&&musicPicker.files[0];if(!file)return;
+      if(!/^audio\/(mpeg|mp4|aac|wav|ogg|x-m4a)$/.test(file.type)){status.textContent='Выберите MP3, M4A, AAC, WAV или OGG.';return;}
+      if(file.size>15*1024*1024){status.textContent='Музыкальный файл должен быть не больше 15 МБ.';return;}
+      selectedMusicFile=file;musicEnabled=true;
+      if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);
+      musicPreviewUrl=URL.createObjectURL(file);musicPreview.src=musicPreviewUrl;musicPreview.hidden=false;musicPreview.load();
+      musicToggle.disabled=false;musicToggle.textContent='Музыка включена';musicToggle.classList.add('is-on');
+      status.textContent='Музыка добавлена: '+file.name;
+    };
+    musicToggle.onclick=()=>{if(!selectedMusicFile)return;musicEnabled=!musicEnabled;musicToggle.textContent=musicEnabled?'Музыка включена':'Музыка выключена';musicToggle.classList.toggle('is-on',musicEnabled);if(musicEnabled)musicPreview.play().catch(()=>{});else musicPreview.pause();};
     capture.onclick=()=>{
       if(selectedFile){publish(selectedFile);return;}
       if(!stream||!video.videoWidth){status.textContent='Камера ещё не готова.';return;}
       const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);
-      canvas.toBlob(file=>{if(file){selectedFile=new File([file],'usta-story.jpg',{type:'image/jpeg'});const url=URL.createObjectURL(selectedFile);preview.replaceChildren(el('img',{src:url,alt:'Снимок'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Фото готово к публикации.';}},'image/jpeg',.9);
+      canvas.toBlob(file=>{if(file){selectedFile=new File([file],'usta-story.jpg',{type:'image/jpeg'});if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);mediaPreviewUrl=URL.createObjectURL(selectedFile);preview.replaceChildren(el('img',{src:mediaPreviewUrl,alt:'Снимок'}));capture.textContent='Опубликовать';capture.onclick=()=>publish(selectedFile);status.textContent='Фото готово к публикации.';}},'image/jpeg',.9);
     };
     flip.onclick=async()=>{facing=facing==='environment'?'user':'environment';await start();};
     close.onclick=cleanup;
     controls.append(gallery,capture,flip);
-    overlay.append(close,preview,status,caption,controls);
-    document.body.append(overlay,picker);
+    overlay.append(close,preview,status,caption,musicControls,controls);
+    document.body.append(overlay,picker,musicPicker);
     await start();
   }
   function showProfileEdit(profile) {
