@@ -295,3 +295,19 @@ html.usta-dark .usta-media-placeholder{
 .usta-community-copy{min-width:0!important;gap:0!important}
 .usta-community-copy strong,.usta-community-copy small{font-size:11px!important;line-height:13px!important}
 .usta-community-copy p,.usta-community-card-actions{display:none!important}
+
+/* v87 — story music selection, Instagram-style sound control and segmented progress. */
+.usta-story-music-controls{width:min(100%,480px)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;flex-wrap:wrap!important;margin:2px 0 8px!important}
+.usta-story-music-choose,.usta-story-music-toggle{min-height:38px!important;padding:0 13px!important;border:1px solid #ffffff35!important;border-radius:12px!important;background:#20242b!important;color:#fff!important;font-size:12px!important;font-weight:650!important}
+.usta-story-music-toggle:disabled{opacity:.45!important}
+.usta-story-music-toggle.is-on{background:#f5d34b!important;color:#171717!important;border-color:#f5d34b!important}
+.usta-story-music-preview{width:min(100%,360px)!important;height:34px!important}
+.usta-story-viewer-head .usta-story-sound-button{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;border:0!important;border-radius:50%!important;background:#ffffff24!important;color:#fff!important;font-size:17px!important;line-height:1!important}
+.usta-story-viewer-head .usta-story-sound-button:disabled{opacity:.55!important;background:#ffffff12!important;cursor:not-allowed!important}
+.usta-story-viewer-head .usta-story-sound-button.is-unavailable{font-size:22px!important}
+.usta-story-audio{display:none!important}
+.usta-story-progress{display:flex!important;gap:4px!important;background:transparent!important;overflow:visible!important}
+.usta-story-progress .usta-story-progress-segment{display:block!important;position:relative!important;flex:1 1 0!important;min-width:0!important;height:3px!important;border-radius:8px!important;overflow:hidden!important;background:#ffffff55!important}
+.usta-story-progress .usta-story-progress-segment i{display:block!important;width:100%!important;height:100%!important;background:#fff!important;transform:scaleX(0)!important;transform-origin:left!important}
+.usta-story-progress .usta-story-progress-segment.is-complete i{transform:scaleX(1)!important}
+.usta-story-progress .usta-story-progress-segment.is-current i.is-animating{animation:usta-story-progress linear forwards!important}
