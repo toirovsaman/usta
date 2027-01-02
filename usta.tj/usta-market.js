@@ -111,15 +111,13 @@
   }
   window.USTA_TRANSLATE=translateValue;
   function drawThemeOrbs(dark){
+    const orbit=document.querySelector('.usta-theme-orbit');
     const sun=document.querySelector('.usta-theme-orb[data-theme-choice="light"]');
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
-    if(!sun||!moon)return;
+    if(!orbit||!sun||!moon)return;
+    orbit.classList.toggle('is-night',!!dark);
+    orbit.classList.toggle('is-day',!dark);
     [[sun,!dark],[moon,!!dark]].forEach(([button,active])=>{
-      button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
-      button.style.top='50%';
-      button.style.transform='translate(-50%,-50%)';
-      button.style.opacity=active?'1':'.38';
-      button.style.transition='filter 220ms ease,transform 220ms ease';
       button.classList.toggle('is-active',active);
       button.setAttribute('aria-pressed',active?'true':'false');
       button.setAttribute('aria-label',button.dataset.themeChoice==='light'?'Светлая тема':'Тёмная тема');
