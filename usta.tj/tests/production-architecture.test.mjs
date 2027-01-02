@@ -655,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v90/);
+  assert.match(sw, /usta-shell-v91/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -817,9 +817,9 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(styles, /usta-story-sound-button/);
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
-  assert.match(html, /rev=87/);
-  assert.match(serviceWorker, /usta-shell-v90/);
-  assert.match(serviceWorker, /rev=87/);
+  assert.match(html, /rev=88/);
+  assert.match(serviceWorker, /usta-shell-v91/);
+  assert.match(serviceWorker, /rev=88/);
 });
 
 test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
@@ -943,7 +943,7 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
-  assert.match(html, /usta-v38-glass-social\.css\?v=77/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=78/);
 });
 
 
@@ -956,7 +956,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=77/);
+  assert.match(html, /usta-market\.js\?v=78/);
 });
 
 
@@ -968,7 +968,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=77/);
+  assert.match(html, /usta-market\.js\?v=78/);
 });
 
 
@@ -982,7 +982,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=77/);
+  assert.match(index, /usta-market\.js\?v=78/);
 });
 
 
@@ -1068,7 +1068,7 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
-  assert.match(html, /usta-market\.js\?v=77/);
+  assert.match(html, /usta-market\.js\?v=78/);
 });
 
 
@@ -1093,7 +1093,7 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /\.usta-theme-orb:not\(\.is-active\)\{opacity:\.38!important/);
   assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
-  assert.match(index, /usta-market\.js\?v=77/);
+  assert.match(index, /usta-market\.js\?v=78/);
 });
 
 
