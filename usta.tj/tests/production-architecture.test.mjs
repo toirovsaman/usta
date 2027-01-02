@@ -1152,3 +1152,13 @@ test('admin dashboard renders the system notification broadcast composer', async
   assert.match(auth, /card\.append\(broadcastWrap,search/);
   assert.match(auth, /admin_broadcast_notification/);
 });
+
+test('authentication dialog can be dismissed by close button, backdrop and Escape', async () => {
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-auth.css', root), 'utf8');
+  assert.match(auth, /className:'usta-auth-close'/);
+  assert.match(auth, /event\.key==='Escape'/);
+  assert.match(auth, /event\.target===backdrop/);
+  assert.match(auth, /removeEventListener\('keydown', authModalKeyHandler\)/);
+  assert.match(styles, /\.usta-auth-close:focus-visible/);
+});
