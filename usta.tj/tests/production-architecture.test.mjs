@@ -1174,3 +1174,11 @@ test('auth modal close-control assets are refreshed in the HTML and service-work
   assert.match(html, /sw\.js\?v=95/);
   assert.match(sw, /usta-shell-v95/);
 });
+
+test('service worker prefers fresh navigation HTML and falls back to cache offline', async () => {
+  const sw = await readFile(new URL('sw.js', root), 'utf8');
+  assert.match(sw, /event\.respondWith\(network\.catch\(/);
+  assert.match(sw, /caches\.match\(request\)\.then\(cached/);
+  assert.match(sw, /caches\.match\("\.\/index\.html\?v=82&rev=92"\)/);
+  assert.doesNotMatch(sw, /event\.respondWith\(caches\.match\(request\)\.then\(cached\s*=>\s*cached\s*\|\|\s*network/);
+});
