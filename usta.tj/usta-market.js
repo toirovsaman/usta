@@ -822,7 +822,7 @@
 
   async function renderMessages(conversationId) {
     currentConversationId=conversationId||null;
-    document.body.classList.add('usta-chat-mode');
+    document.body.classList.toggle('usta-chat-mode',!!conversationId);
     trackPageView();persistNavigationState();
     const auth=window.USTA_AUTH;
     if(!auth||!auth.session){
@@ -2745,7 +2745,7 @@
   }
 
   async function render() {
-    document.body.classList.toggle('usta-chat-mode',route==='messages'||route==='community');
+    document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
     startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
