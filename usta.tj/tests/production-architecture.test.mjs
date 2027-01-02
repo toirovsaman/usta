@@ -1107,8 +1107,8 @@ test('direct messages persist a bounded per-user offline history in IndexedDB', 
   assert.match(market, /function loadChatOfflineIndex/);
   assert.match(market, /indexedDB\.open\(['"]usta-chat-offline['"]/);
   assert.match(market, /sender_id/);
-  assert.match(market, /offlineCached/);
-  assert.match(market, /Без подключения к интернету/);
+  assert.match(market, /Нет сохранённых сообщений/);
+  assert.match(market, /Нет подключения к интернету/);
   assert.match(market, /navigator\.onLine/);
   assert.match(market, /addEventListener\(['"]online['"]/);
   assert.match(market, /addEventListener\(['"]offline['"]/);
