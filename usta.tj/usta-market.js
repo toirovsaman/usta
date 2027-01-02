@@ -680,8 +680,8 @@
       attachMenu.append(chooseCommunityFiles('Фото','image/*'),chooseCommunityFiles('Видео','video/*'),chooseCommunityFiles('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
       const submit=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':community.kind==='group'?'Отправить':'Опубликовать'});
       const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeCommunitySend){activeCommunitySend.cancelled=true;activeCommunitySend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
-      const field=el('div',{className:'usta-chat-input-field usta-community-composer-field'},addMedia,input,submit);
-      composer.append(field,el('div',{className:'usta-composer-actions'},photoHint,photoPicker,attachMenu,cancelUpload));
+      const field=el('div',{className:'usta-chat-input-field usta-community-composer-field'},addMedia,attachMenu,input,submit);
+      composer.append(field,el('div',{className:'usta-composer-actions'},photoHint,photoPicker,cancelUpload));
       composer.onsubmit=async event=>{
         event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body&&!files.length&&!pendingLocation)return;
         if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
