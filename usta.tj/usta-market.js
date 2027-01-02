@@ -869,7 +869,7 @@
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
     const {data:messages,error}=await client.from('conversation_messages')
-      .select('id,sender_id,body,created_at,read_at,media_path,media_type,latitude,longitude')
+      .select('id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude')
       .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message));return;}
     await client.from('conversation_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
@@ -908,18 +908,22 @@
     const chatAvatar=el('span',{className:'usta-conversation-avatar'});if(otherProfile?.avatar_url)chatAvatar.append(el('img',{src:otherProfile.avatar_url,alt:'',loading:'lazy'}));else chatAvatar.textContent=chatName.trim().charAt(0).toUpperCase()||'U';
     const composer=el('form',{className:'usta-message-composer usta-telegram-composer'});
     const input=el('textarea',{rows:1,maxLength:4000,placeholder:'Сообщение…'});
-    const fileInput=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',className:'usta-chat-file-input'});
+    const fileInput=el('input',{type:'file',accept:'image/*,video/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',className:'usta-chat-file-input'});
     const preview=el('small',{className:'usta-chat-attachment-preview'});
-    let pendingFile=null,pendingLocation=null,recorder=null,recordChunks=[];
+    let pendingFile=null,pendingLocation=null,recorder=null,recordChunks=[],activeSend=null;
     const send=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':'Отправить'});
-    const attach=el('button',{type:'button',className:'usta-chat-tool',textContent:'＋','aria-label':'Прикрепить фото или видео',onclick:()=>fileInput.click()});
-    const locationButton=el('button',{type:'button',className:'usta-chat-tool',textContent:'⌖','aria-label':'Отправить местоположение',onclick:()=>{
+    const attach=el('button',{type:'button',className:'usta-chat-tool usta-chat-attach',textContent:'＋','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
+    const attachMenu=el('div',{className:'usta-chat-attach-menu',hidden:true});
+    const chooseAttachment=(label,accept)=>el('button',{type:'button',textContent:label,onclick:()=>{fileInput.accept=accept;attachMenu.hidden=true;fileInput.click();}});
+    const locationChoice=el('button',{type:'button',textContent:'Местоположение',onclick:()=>{
+      attachMenu.hidden=true;
       if(!navigator.geolocation){toast('Геолокация не поддерживается.');return;}
-      locationButton.disabled=true;navigator.geolocation.getCurrentPosition(position=>{
+      locationChoice.disabled=true;navigator.geolocation.getCurrentPosition(position=>{
         pendingLocation={latitude:position.coords.latitude,longitude:position.coords.longitude};pendingFile=null;fileInput.value='';
-        preview.textContent='Местоположение готово к отправке';locationButton.disabled=false;
-      },()=>{locationButton.disabled=false;toast('Не удалось получить местоположение. Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
+        preview.textContent='Местоположение готово к отправке';locationChoice.disabled=false;
+      },()=>{locationChoice.disabled=false;toast('Не удалось получить местоположение. Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
     }});
+    attachMenu.append(chooseAttachment('Фото','image/*'),chooseAttachment('Видео','video/*'),chooseAttachment('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
     const voiceButton=el('button',{type:'button',className:'usta-chat-tool usta-chat-voice',textContent:'●','aria-label':'Записать голосовое',onclick:async()=>{
       if(recorder&&recorder.state==='recording'){recorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='●';return;}
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись голосовых не поддерживается этим браузером.');return;}
@@ -935,27 +939,32 @@
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
-      send.disabled=true;let mediaPath=null,mediaType=null;
+      send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
       if(pendingFile){
         const file=pendingFile,ext=(file.name.split('.').pop()||'bin').toLowerCase();
-        const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3'];
+        const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3','pdf','txt','doc','docx','xls','xlsx','ppt','pptx','zip'];
         if(!allowed.includes(ext)){send.disabled=false;toast('Формат файла не поддерживается.');return;}
-        mediaType=file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':null;
-        if(!mediaType){send.disabled=false;toast('Выберите фото, видео или голосовое сообщение.');return;}
+        mediaType=file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file';
+        if(!mediaType){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Выберите фото, видео или файл.');return;}
         mediaPath=conversationId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
-        const upload=await client.storage.from('chat-media').upload(mediaPath,file,{contentType:file.type,upsert:false});
-        if(upload.error){send.disabled=false;toast(upload.error.message||'Не удалось загрузить файл.');return;}
+        activeSend.mediaPath=mediaPath;
+        const upload=await client.storage.from('chat-media').upload(mediaPath,file,{contentType:file.type||'application/octet-stream',upsert:false});
+        if(activeSend?.cancelled){if(!upload.error)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;toast('Отправка отменена.');return;}
+        if(upload.error){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast(upload.error.message||'Не удалось загрузить файл.');return;}
       }
-      const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
+      if(activeSend?.cancelled){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
+      const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,media_name:pendingFile?.name||null,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
       const {data:sent,error:sendError}=await client.from('conversation_messages').insert(payload).select('id,sender_id,body,created_at,media_path,media_type,latitude,longitude').single();
-      send.disabled=false;
+      send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
       if(sendError){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);toast(sendError.message||'Не удалось отправить сообщение.');return;}
       messageListCache=null;input.value='';fileInput.value='';pendingFile=null;pendingLocation=null;preview.textContent='';
       await appendMessage(sent);thread.scrollTop=thread.scrollHeight;
     };
     composer.addEventListener('submit',sendMessage);
-    const toolRow=el('div',{className:'usta-chat-tool-row'},attach,voiceButton,locationButton,fileInput,preview);
-    composer.append(toolRow,input,send);
+    const field=el('div',{className:'usta-chat-input-field'},attach,input,send);
+    const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
+    const toolRow=el('div',{className:'usta-chat-tool-row'},voiceButton,preview,fileInput,attachMenu,cancelUpload);
+    composer.append(toolRow,field);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
