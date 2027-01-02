@@ -2016,3 +2016,10 @@ html.usta-dark .usta-share-icon-button.copy{background:#293548!important}
 .usta-detail-gallery-dots-inline{position:static!important;display:flex!important;align-items:center!important;gap:5px!important;margin-left:auto!important}
 .usta-detail-gallery-dots-inline .usta-detail-gallery-dot{width:5px!important;height:5px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#aab3c0!important;box-shadow:none!important}
 .usta-detail-gallery-dots-inline .usta-detail-gallery-dot.active{width:15px!important;border-radius:8px!important;background:#f2c400!important}
+
+/* Final alignment: recipient labels sit directly under circular avatars */
+.usta-share-sheet{overflow-y:auto!important;overflow-x:hidden!important}
+.usta-share-target{display:inline-flex!important;flex:0 0 76px!important;align-self:flex-start!important}
+.usta-share-target>span:nth-child(2),.usta-share-target-name{flex:0 0 auto!important;min-height:0!important;align-self:stretch!important}
+.usta-share-target-name{display:inline-block!important;line-height:1.25!important}
+.usta-share-heading button{margin-left:auto!important}
