@@ -33,8 +33,10 @@ self.addEventListener("fetch", event => {
       return response;
     });
     event.waitUntil(network.then(() => undefined).catch(() => undefined));
-    event.respondWith(caches.match(request).then(cached =>
-      cached || network.catch(() => caches.match("./index.html?v=81&rev=91")).then(fallback => fallback || Response.error())
+    event.respondWith(network.catch(() =>
+      caches.match(request).then(cached =>
+        cached || caches.match("./index.html?v=82&rev=92").then(fallback => fallback || Response.error())
+      )
     ));
     return;
   }
