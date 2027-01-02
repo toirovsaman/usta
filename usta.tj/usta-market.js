@@ -899,7 +899,22 @@
         bubble.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));
       }
       bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}));
-      thread.append(el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble));
+      const row=el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble);
+      if(message.sender_id===userId){
+        let holdTimer=null,holdTriggered=false;
+        const cancelOwnMessage=async()=>{
+          if(!confirm('Отменить отправку? Сообщение и вложение будут удалены у всех участников.'))return;
+          row.classList.add('is-removing');
+          if(message.media_path)await client.storage.from('chat-media').remove([message.media_path]);
+          const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);
+          if(removed.error){row.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
+          row.remove();messageListCache=null;
+        };
+        row.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelOwnMessage();},560);},{passive:true});
+        ['pointerup','pointercancel','pointerleave'].forEach(name=>row.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
+        row.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelOwnMessage();});
+      }
+      thread.append(row);
     };
     for(const message of messages||[])await appendMessage(message);
     const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
