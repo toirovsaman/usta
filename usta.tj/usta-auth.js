@@ -102,7 +102,7 @@
       button.onclick=async()=>{
         if(button.disabled)return;
         clearError();button.disabled=true;button.setAttribute('aria-busy','true');
-        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\\/?$/,'')}});if(oauthError)fail(null,messageFromError(oauthError));}
+        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\/?$/,'')}});if(oauthError)fail(null,messageFromError(oauthError));}
         catch(error){fail(null,messageFromError(error));}
         finally{button.disabled=false;button.removeAttribute('aria-busy');}
       };
@@ -139,7 +139,7 @@
         if(submit.disabled)return;
         clearError();const value=identifier.value.trim();
         if(!value){fail(identifier,'Введите Email или имя пользователя.');return;}
-        if(value.includes('@')&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){fail(identifier,'Проверьте адрес Email.');return;}
+        if(value.includes('@')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){fail(identifier,'Проверьте адрес Email.');return;}
         if(!password.value){fail(password,'Введите пароль.');return;}
         submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Входим…';
         try{
@@ -173,7 +173,7 @@
         if(submit.disabled)return;
         clearError();const name=username.value.trim().replace(/^@/,'').toLowerCase(),em=email.value.trim().toLowerCase();
         if(!/^[a-z0-9_]{3,32}$/.test(name)){fail(username,'Имя: 3–32 символа, латинские буквы, цифры и _.');return;}
-        if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
         if(!strongPassword(password.value)){fail(password,'Пароль недостаточно надёжный. Используйте все указанные требования.');return;}
         if(password.value!==confirm.value){fail(confirm,'Пароли не совпадают.');return;}
         submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Создаём аккаунт…';
