@@ -886,3 +886,15 @@ test('v65 direct and community chats support attachment menu, author cancellatio
   assert.match(migration, /community_media_member_read/);
   assert.match(migration, /chat_media_sender_delete/);
 });
+
+
+test('v66 listing likes update counts optimistically and reconcile without resetting existing likes', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const toggle = market.slice(market.indexOf('async function toggleFavorite'), market.indexOf('function renderFavorites'));
+  assert.match(toggle, /const previousCount = countNode \? Math\.max\(0,Number\(countNode\.dataset\.count\|\|0\)\) : 0/);
+  assert.match(toggle, /countNode\.dataset\.count=String\(nextCount\)/);
+  assert.match(toggle, /const countResult=await auth\.client\.rpc\('get_listing_like_count'/);
+  assert.match(toggle, /if \(result\.error\)/);
+  assert.match(market, /likeCount\.dataset\.count='0';likeCount\.dataset\.version='0'/);
+  assert.match(market, /if\(Number\(likeCount\.dataset\.version\|\|0\)!==countVersion\)return/);
+});
