@@ -3085,30 +3085,34 @@
     const heading=el('header',{className:'usta-notifications-page-heading'},el('button',{type:'button',className:'usta-community-back',textContent:'‹','aria-label':'Назад',onclick:()=>{route='home';render();}}),el('h1',{textContent:'Уведомления'}));
     const list=el('div',{className:'usta-notifications-list'},el('p',{className:'usta-muted',textContent:'Загрузка…'}));
     page.append(heading,list);app().replaceChildren(page);
-    const result=await db.from('user_notifications').select('id,actor_id,type,entity_id,created_at,is_read').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100);
+    const result=await db.from('user_notifications').select('*').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100);
     list.replaceChildren();
     if(result.error){list.append(el('p',{className:'usta-error',textContent:'Не удалось загрузить уведомления.'}));return;}
     const rows=result.data||[];
-    // Opening this screen marks notifications as read but keeps every record saved.
-    if(rows.some(row=>!row.is_read)){
+    const markAll=el('button',{type:'button',className:'usta-notifications-mark-all',textContent:'Отметить все как прочитанные',onclick:async()=>{
       const marked=await db.from('user_notifications').update({is_read:true}).eq('recipient_id',userId).eq('is_read',false);
-      if(!marked.error)rows.forEach(row=>{row.is_read=true;});
-      await refreshNotificationBadge();
-    }
-    const ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
+      if(marked.error){toast('Не удалось обновить уведомления.');return;}
+      rows.forEach(row=>{row.is_read=true;});
+      await refreshNotificationBadge();renderNotificationsPage();
+    }});
+    if(rows.some(row=>!row.is_read))page.insertBefore(markAll,list);
+    const ids=[...new Set(rows.filter(row=>row.type!=='system').map(row=>row.actor_id).filter(Boolean))];
     const profiles=ids.length?await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids):{data:[]};
     const people=new Map((profiles.data||[]).map(person=>[person.id,person]));
-    if(!rows.length)list.append(el('div',{className:'usta-notifications-empty'},el('span',{textContent:'♧'}),el('strong',{textContent:'Пока нет уведомлений'})));
+    if(!rows.length)list.append(el('div',{className:'usta-notifications-empty'},el('span',{className:'usta-notification-brand-mark',textContent:'U'}),el('strong',{textContent:'Пока нет уведомлений'})));
     rows.forEach(row=>{
-      const actor=people.get(row.actor_id)||{},name=actor.username?'@'+actor.username:(actor.full_name||'Пользователь');
-      const message=row.type==='story_like'?'поставил(а) лайк вашей истории':row.type==='story_comment'?'прокомментировал(а) вашу историю':'подписался(ась) на вас';
-      const item=el('button',{type:'button',className:'usta-notification-item'+(row.is_read?'':' is-unread'),onclick:async()=>{
-        if(!row.is_read){await db.from('user_notifications').update({is_read:true}).eq('id',row.id).eq('recipient_id',userId);await refreshNotificationBadge();}
+      const system=row.type==='system';
+      const actor=people.get(row.actor_id)||{},name=system?'USTA':(actor.username?'@'+actor.username:(actor.full_name||'Пользователь'));
+      const message=system?(row.body||row.message||'Системное уведомление'):row.type==='story_like'?'поставил(а) лайк вашей истории':row.type==='story_comment'?'прокомментировал(а) вашу историю':'подписался(ась) на вас';
+      const title=system?(row.title||'Уведомление USTA'):name;
+      const item=el('button',{type:'button',className:'usta-notification-item'+(row.is_read?'':' is-unread')+(system?' is-system':''),onclick:async()=>{
+        if(!row.is_read){await db.from('user_notifications').update({is_read:true}).eq('id',row.id).eq('recipient_id',userId);await refreshNotificationBadge();row.is_read=true;item.classList.remove('is-unread');}
+        if(system){if(row.target_url)location.assign(row.target_url);return;}
         if(row.type==='follow'){openUserProfile(row.actor_id);return;}
         const storyResult=await db.from('user_stories').select('*').eq('id',row.entity_id).maybeSingle();
         if(storyResult.data){const storyOwner=storyResult.data.user_id===actor.id?actor:(await db.from('public_profiles').select('id,username,full_name,avatar_url').eq('id',storyResult.data.user_id).maybeSingle()).data||{};openStoryViewer(storyResult.data,storyOwner,null);}
-      }},actor.avatar_url?el('img',{src:actor.avatar_url,alt:'',loading:'lazy'}):el('span',{className:'usta-notification-avatar',textContent:name.slice(0,1).toUpperCase()}),
-      el('span',{className:'usta-notification-copy'},el('strong',{textContent:name}),document.createTextNode(' '+message),el('time',{textContent:storyAge(row.created_at)})));
+      }},system?el('span',{className:'usta-notification-brand-mark',textContent:'U'}):(actor.avatar_url?el('img',{src:actor.avatar_url,alt:'',loading:'lazy'}):el('span',{className:'usta-notification-avatar',textContent:name.slice(0,1).toUpperCase()})),
+      el('span',{className:'usta-notification-copy'},el('strong',{textContent:title}),document.createTextNode(system?'':(' '+message)),system?el('span',{className:'usta-notification-body',textContent:message}):null,el('time',{textContent:storyAge(row.created_at)})));
       list.append(item);
     });
   }
