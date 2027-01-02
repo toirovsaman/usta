@@ -829,3 +829,21 @@ test('v62 active navigation icons remain dark in light theme and sun/moon have d
  assert.match(styles,/data-theme-choice="light"\] svg\{filter:drop-shadow/);
  assert.match(styles,/data-theme-choice="dark"\] svg\{filter:drop-shadow/);
 });
+
+
+test('v64 listing detail offers in-app chat under WhatsApp and avoids self-chat', async () => {
+ const market=await readFile(new URL('usta-market.js',root),'utf8');
+ assert.match(market,/textContent:isOwnListing\?'Это ваше объявление':'Написать в Usta'/);
+ assert.match(market,/startConversation\(item\)/);
+ assert.match(market,/M20 11\.5a7\.5 7\.5 0 0 1-7\.5 7\.5H6/);
+ assert.match(market,/M20\.52 3\.48A11\.8 11\.8 0 0 0 1\.9 17\.7/);
+});
+
+test('v64 WhatsApp, owner actions, heart fill and active theme glow have dedicated styles', async () => {
+ const styles=await readFile(new URL('usta-v38-glass-social.css',root),'utf8');
+ assert.match(styles,/background:#25D366!important;color:#fff!important/);
+ assert.match(styles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(styles,/\.usta-detail-like\.is-liked svg path\{fill:#e5484d!important/);
+ assert.match(styles,/\.usta-drawer-theme-button\.is-active\[data-theme-choice="light"\] svg\{filter:drop-shadow/);
+ assert.match(styles,/\.usta-drawer-theme-button\.is-active\[data-theme-choice="dark"\] svg\{filter:drop-shadow/);
+});
