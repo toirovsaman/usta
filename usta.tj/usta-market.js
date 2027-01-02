@@ -2014,8 +2014,9 @@
         const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[index]);
         frame.style.setProperty('--usta-media-x',pos.x+'%');frame.style.setProperty('--usta-media-y',pos.y+'%');
         const media=isVideoMedia(url)
-          ?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'})
+          ?el('video',{src:url,controls:true,muted:true,playsInline:true,preload:'metadata'})
           :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',decoding:'async',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
+        if(isVideoMedia(url))observeInstagramVideo(media);
         if(!isVideoMedia(url)){
           media.addEventListener('error',()=>{frame.classList.add('is-media-error');frame.setAttribute('aria-label','Фото не удалось загрузить');},{once:true});
           media.addEventListener('load',()=>{frame.classList.remove('is-media-error');},{once:true});
