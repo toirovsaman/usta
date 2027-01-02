@@ -898,3 +898,16 @@ test('v66 listing likes update counts optimistically and reconcile without reset
   assert.match(market, /likeCount\.dataset\.count='0';likeCount\.dataset\.version='0'/);
   assert.match(market, /if\(Number\(likeCount\.dataset\.version\|\|0\)!==countVersion\)return/);
 });
+
+
+test('search provides live people/category/listing suggestions and a round submit control', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-market.css', root), 'utf8');
+  assert.match(market, /public_profiles.*username\.ilike/);
+  assert.match(market, /Пользователи/);
+  assert.match(market, /Категории/);
+  assert.match(market, /Объявления/);
+  assert.match(market, /usta-search-round-button/);
+  assert.match(market, /addEventListener\('input'/);
+  assert.match(styles, /\.usta-search-round-button/);
+});
