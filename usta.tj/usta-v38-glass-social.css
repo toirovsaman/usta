@@ -1685,3 +1685,134 @@ html.usta-dark .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-cre
 .usta-drawer-theme-button.is-active[data-theme-choice="dark"] svg{filter:drop-shadow(0 0 3px #e5efff) drop-shadow(0 0 8px rgba(176,205,255,.95)) drop-shadow(0 0 15px rgba(125,165,255,.7))!important;transform:scale(1.08)!important}
 .usta-drawer-theme-button.is-active[data-theme-choice="dark"] svg path{fill:#f3f7ff!important;stroke:#a9c5ff!important;stroke-width:1.1!important}
 @media(max-width:420px){.usta-owner-management-actions{gap:5px!important}.usta-owner-management-actions>.usta-owner-action{gap:3px!important;padding-inline:3px!important;font-size:11px!important}}
+
+
+/* USTA v65: shared media gallery gesture and chat layout corrections */
+.usta-card-gallery-track,.usta-community-post-track{
+  touch-action:pan-x pan-y!important;
+  overscroll-behavior-x:contain!important;
+}
+.usta-detail>.usta-detail-photo{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;height:min(66svh,620px)!important;min-height:0!important;
+  max-height:66svh!important;aspect-ratio:9/16!important;overflow:hidden!important;
+  background:#080a0e!important;border-radius:14px!important;
+}
+.usta-detail-gallery-track{
+  flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;display:flex!important;
+  scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
+  touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-x:contain!important;scrollbar-width:none!important;
+}
+.usta-detail-gallery-track::-webkit-scrollbar{display:none!important}
+.usta-detail-gallery-track>.usta-detail-gallery-frame{
+  flex:0 0 100%!important;width:100%!important;min-width:100%!important;height:100%!important;
+  min-height:0!important;scroll-snap-align:start!important;display:grid!important;place-items:center!important;
+  overflow:hidden!important;background:#080a0e!important;
+}
+.usta-detail-gallery-frame>img,.usta-detail-gallery-frame>video{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;background:#080a0e!important;
+}
+.usta-detail-gallery-dots{
+  position:absolute!important;left:50%!important;bottom:10px!important;z-index:4!important;
+  transform:translateX(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:6px!important;padding:5px 9px!important;border-radius:20px!important;background:rgba(0,0,0,.38)!important;
+}
+.usta-detail-gallery-dot{width:6px!important;height:6px!important;min-width:6px!important;padding:0!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.48)!important}
+.usta-detail-gallery-dot.active{background:#fff!important;transform:scale(1.25)!important}
+.usta-chat-mode .usta-bottom-nav{display:none!important}
+.usta-chat-mode #app{padding-bottom:0!important}
+.usta-chat-mode .usta-telegram-chat{
+  display:flex!important;flex-direction:column!important;width:100%!important;max-width:760px!important;
+  height:calc(100dvh - 62px)!important;min-height:0!important;max-height:calc(100dvh - 62px)!important;
+  margin:0 auto!important;overflow:hidden!important;
+}
+.usta-chat-mode .usta-telegram-chat-header{flex:0 0 auto!important;position:relative!important;top:auto!important}
+.usta-chat-mode .usta-message-thread{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:12px 8px 18px!important;
+}
+.usta-chat-mode .usta-telegram-composer{
+  position:sticky!important;bottom:0!important;flex:0 0 auto!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  padding:7px 8px max(8px,env(safe-area-inset-bottom))!important;
+  background:var(--usta-bg,#fff)!important;border-top:1px solid rgba(120,130,145,.14)!important;
+}
+.usta-chat-tool-row{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;min-height:0!important}
+.usta-chat-input-field{
+  position:relative!important;display:flex!important;align-items:flex-end!important;gap:5px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+  padding:4px!important;border-radius:25px!important;background:rgba(120,130,145,.11)!important;
+}
+.usta-chat-input-field>textarea{
+  display:block!important;flex:1 1 auto!important;width:0!important;min-width:0!important;max-width:100%!important;
+  min-height:42px!important;max-height:120px!important;box-sizing:border-box!important;margin:0!important;
+  padding:10px 7px!important;border:0!important;border-radius:18px!important;background:transparent!important;
+  resize:none!important;overflow-y:auto!important;
+}
+.usta-chat-input-field>.usta-chat-attach{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;
+  margin:0!important;background:transparent!important;font-size:25px!important;
+}
+.usta-chat-input-field>.usta-chat-send{
+  flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+  display:grid!important;place-items:center!important;font-size:19px!important;line-height:1!important;
+}
+.usta-chat-attach-menu{
+  position:absolute!important;left:0!important;bottom:calc(100% + 9px)!important;z-index:30!important;
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;
+  width:min(260px,calc(100vw - 32px))!important;padding:8px!important;border-radius:16px!important;
+  background:var(--usta-bg,#fff)!important;color:var(--usta-text,#17212f)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.2)!important;border:1px solid rgba(120,130,145,.2)!important;
+}
+.usta-chat-attach-menu[hidden]{display:none!important}
+.usta-chat-attach-menu>button{
+  min-height:42px!important;padding:8px!important;border:0!important;border-radius:10px!important;
+  background:rgba(120,130,145,.1)!important;color:inherit!important;text-align:left!important;font-size:13px!important;
+}
+.usta-chat-file-input,.usta-community-photo-picker{display:none!important}
+.usta-chat-attachment-file,.usta-community-file-link{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;max-width:100%!important;
+  padding:10px 12px!important;border-radius:12px!important;background:rgba(120,130,145,.13)!important;
+  color:inherit!important;text-decoration:none!important;overflow-wrap:anywhere!important;
+}
+.usta-chat-cancel-upload{
+  flex:0 0 auto!important;min-height:32px!important;padding:5px 10px!important;border:0!important;
+  border-radius:9px!important;background:rgba(220,38,38,.1)!important;color:#c62828!important;font-size:12px!important;
+}
+.usta-chat-cancel-upload[hidden]{display:none!important}
+.usta-chat-mode .usta-community-page{min-height:calc(100dvh - 62px)!important}
+.usta-chat-mode .usta-community-page.is-group-chat{display:flex!important;flex-direction:column!important}
+.usta-chat-mode .usta-community-page.is-group-chat .usta-community-feed{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding-bottom:12px!important;
+}
+.usta-chat-mode .usta-group-composer{
+  position:sticky!important;bottom:0!important;z-index:10!important;display:flex!important;flex-direction:column!important;
+  gap:5px!important;width:100%!important;min-width:0!important;margin-top:auto!important;
+  padding:7px 8px max(8px,env(safe-area-inset-bottom))!important;background:var(--usta-bg,#fff)!important;
+}
+.usta-community-composer-field{
+  position:relative!important;display:flex!important;align-items:flex-end!important;gap:5px!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px!important;
+  border-radius:24px!important;background:rgba(120,130,145,.11)!important;
+}
+.usta-community-composer-field>textarea{
+  flex:1 1 auto!important;width:0!important;min-width:0!important;max-width:100%!important;
+  min-height:42px!important;max-height:120px!important;box-sizing:border-box!important;margin:0!important;
+  padding:10px 7px!important;border:0!important;border-radius:18px!important;background:transparent!important;resize:none!important;
+}
+.usta-community-composer-field>.usta-add-media-button{flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;margin:0!important}
+.usta-community-composer-field>.usta-chat-send{flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;margin:0!important;padding:0!important;border-radius:50%!important}
+.usta-community-attach-menu{bottom:calc(100% + 8px)!important}
+.usta-community-file-link{min-height:48px!important}
+.usta-message-row.is-removing,.usta-group-message.is-removing{opacity:.35!important;pointer-events:none!important}
+@media(max-width:420px){
+  .usta-detail>.usta-detail-photo{height:66svh!important;max-height:66svh!important}
+  .usta-chat-input-field{gap:2px!important;padding:3px!important}
+  .usta-chat-input-field>.usta-chat-send{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important}
+}
