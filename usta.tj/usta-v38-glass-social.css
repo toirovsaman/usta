@@ -2366,3 +2366,9 @@ html.usta-dark .usta-drawer-appearance{background:#101a37!important;border-color
 @media(prefers-reduced-motion:reduce){
   .usta-theme-orbit,.usta-theme-orb,.usta-theme-orbit:before,.usta-theme-orbit:after{animation:none!important;transition:none!important}
 }
+
+/* Telegram-like offline chat state */
+.usta-chat-offline-status{padding:6px 14px;text-align:center;font-size:12px;color:var(--usta-muted,#667085);background:var(--usta-surface,#f7f8fa);border-bottom:1px solid var(--usta-border,#e7eaf0)}
+.usta-chat-offline-status.is-offline{color:#9a6700;background:#fff7df}
+.usta-chat-offline-status.is-online{display:none}
+.usta-chat-offline-status[hidden]{display:none}
