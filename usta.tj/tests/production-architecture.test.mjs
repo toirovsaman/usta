@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v73/);
+  assert.match(sw, /usta-shell-v74/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -983,4 +983,21 @@ test('theme selector places the active sun or moon at the upper position and mov
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   assert.match(market, /sun:\{x:-4,y:72,s:\.62,o:\.24\},moon:\{x:30,y:26,s:1\.16,o:1\}/);
   assert.match(market, /sun:\{x:30,y:26,s:1\.16,o:1\},moon:\{x:86,y:72,s:\.62,o:\.38\}/);
+});
+
+
+test('v74 keeps homepage search editable and uses touch listeners for horizontal galleries', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const hero = market.slice(market.indexOf('function hero()'), market.indexOf('async function loadHomeStories'));
+  const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
+  assert.match(hero, /input\.addEventListener\('input'/);
+  assert.doesNotMatch(hero, /input\.addEventListener\('focus'[\s\S]*?route = 'search'/);
+  assert.match(swipe, /touchstart/);
+  assert.match(swipe, /touchmove/);
+  assert.match(swipe, /event\.preventDefault\(\)/);
+  assert.doesNotMatch(swipe, /setPointerCapture/);
+  assert.match(styles, /v74 — reliable mobile page scroll/);
+  assert.match(styles, /overflow-y:auto!important/);
+  assert.match(styles, /object-fit:contain!important/);
 });
