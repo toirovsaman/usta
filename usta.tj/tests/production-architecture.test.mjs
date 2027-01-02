@@ -637,7 +637,7 @@ test('listing card and detail preserve media offsets from the listing record', a
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
   assert.match(market, /item\.photoPositions&&item\.photoPositions\[index\]/);
-  assert.match(market, /item\.photoPositions&&item\.photoPositions\[activePhotoIndex\]/);
+  assert.match(market, /item\.photoPositions&&item\.photoPositions\[index\]/);
   assert.match(auth, /photo_positions: Array\.isArray\(ad\.photoPositions\)/);
   assert.match(auth, /photoPositions: Array\.isArray\(row\.photo_positions\)/);
 });
@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v64/);
+  assert.match(sw, /usta-shell-v65/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -735,7 +735,7 @@ test('v59 media swipes use one pointer-driven handler for touch and mouse withou
   assert.match(swipe, /setPointerCapture/);
   assert.match(swipe, /track\.scrollLeft=pointer\.left-dx/);
   assert.doesNotMatch(swipe, /pointerType==='touch'/);
-  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-y!important/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
 });
 
 test('v59 story likes, notifications, and story navigation are wired to persistent database tables', async () => {
@@ -771,7 +771,13 @@ test('v60 direct chats and communities support voice, media, location, and Teleg
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const migration = await readFile(new URL('supabase/migrations/202701020004_username_login_chat_attachments.sql', root), 'utf8');
   assert.match(market, /usta-chat-attachment-audio/);
-  assert.match(market, /getUserMedia/);
+  assert.match(market, /usta-chat-attach-menu/);
+  assert.match(market, /Отменить отправку/);
+  assert.match(market, /uploadPrivateChatFile/);
+  assert.match(market, /downloadPrivateChatFile/);
+  assert.doesNotMatch(market, /createSignedUrl\(message\.media_path/);
+  assert.match(market, /controller\?\.abort\(\)/);
+  assert.match(market, /media_name/);
   assert.match(market, /geolocation\.getCurrentPosition/);
   assert.match(market, /media_types:mediaTypes/);
   assert.match(market, /media_path:mediaPath/);
@@ -847,4 +853,36 @@ test('v64 WhatsApp, owner actions, heart fill and active theme glow have dedicat
  assert.match(styles,/\.usta-detail-like\.is-liked svg path\{fill:#e5484d!important/);
  assert.match(styles,/\.usta-drawer-theme-button\.is-active\[data-theme-choice="light"\] svg\{filter:drop-shadow/);
  assert.match(styles,/\.usta-drawer-theme-button\.is-active\[data-theme-choice="dark"\] svg\{filter:drop-shadow/);
+});
+
+test('v65 listing galleries use native horizontal touch scrolling in feed and detail with aligned media positions', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const detail = market.slice(market.indexOf('async function openListing(item)'), market.indexOf('async function installUstaApp'));
+  assert.match(detail, /usta-detail-gallery-track/);
+  assert.match(detail, /attachHorizontalMediaSwipe\(track/);
+  assert.match(detail, /setProperty/);
+  assert.match(detail, /--usta-media-x/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track\{[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(styles, /\.usta-detail-gallery-frame>img,\.usta-detail-gallery-frame>video[\s\S]*?object-fit:contain!important/);
+});
+
+test('v65 direct and community chats support attachment menu, author cancellation and participant-only storage', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const migration = await readFile(new URL('supabase/migrations/202701020005_chat_message_cancellation_and_files.sql', root), 'utf8');
+  assert.match(market, /usta-chat-attach-menu/);
+  assert.match(market, /chooseCommunityFiles\('Файл'/);
+  assert.match(market, /media_names:mediaNames/);
+  assert.match(market, /message\.media_type==='file'/);
+  assert.match(market, /usta-community-chat-composer/);
+  assert.match(market, /conversation_messages'\)\.delete\(\)\.eq\('id',message\.id\)/);
+  assert.match(market, /community_posts'\)\.delete\(\)\.eq\('id',post\.id\)/);
+  assert.match(styles, /\.usta-chat-mode \.usta-bottom-nav\{display:none!important\}/);
+  assert.match(styles, /\.usta-chat-mode \.usta-community-page\.is-telegram-channel/);
+  assert.match(styles, /\.usta-chat-input-field>textarea[\s\S]*?min-width:0!important/);
+  assert.match(styles, /\.usta-chat-input-field>\.usta-chat-send[\s\S]*?width:44px!important/);
+  assert.match(migration, /conversation_messages_sender_delete/);
+  assert.match(migration, /community_media_member_read/);
+  assert.match(migration, /chat_media_sender_delete/);
 });

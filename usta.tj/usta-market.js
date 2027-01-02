@@ -591,6 +591,7 @@
   }
 
   async function renderCommunity(communityId) {
+    clearPrivateChatMediaUrls();
     const auth=window.USTA_AUTH;
     const client=auth&&auth.client;
     if(!client){app().replaceChildren(emptyState('Сообщества недоступны','Подключение к базе данных не настроено.'));return;}
@@ -616,12 +617,12 @@
       return;
     }
     const {data:posts,error}=await client.from('community_posts')
-      .select('id,community_id,author_id,body,media_paths,media_types,latitude,longitude,created_at,updated_at')
+      .select('id,community_id,author_id,body,media_paths,media_types,media_names,latitude,longitude,created_at,updated_at')
       .eq('community_id',communityId).order('created_at',{ascending:community.kind==='group'}).limit(60);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить ленту',error.message));return;}
     const rows=posts||[];
     const mediaUrlMap=new Map();
-    await Promise.all(rows.flatMap(post=>(post.media_paths||[]).map(async path=>{const signed=await client.storage.from('community-media').createSignedUrl(path,3600);if(!signed.error&&signed.data)mediaUrlMap.set(path,signed.data.signedUrl);} )));
+    await Promise.all(rows.flatMap(post=>(post.media_paths||[]).map(async path=>{const url=await downloadPrivateChatFile(client,'community-media',path);if(url)mediaUrlMap.set(path,url);} )));
     const authorIds=[...new Set(rows.map(post=>post.author_id))];
     const profileResult=authorIds.length?await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',authorIds):{data:[]};
     const profileMap=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
@@ -663,37 +664,50 @@
     const feed=el('section',{className:'usta-community-feed'});
     let communityComposer=null;
     if((community.kind==='group'&&isMember)||(community.kind==='channel'&&isOwner)){
-      const composer=el('form',{className:'usta-post-composer usta-instagram-composer'+(community.kind==='group'?' usta-group-composer':'')});
+      const composer=el('form',{className:'usta-post-composer usta-instagram-composer usta-community-chat-composer'+(community.kind==='group'?' usta-group-composer':'')});
       const input=el('textarea',{rows:2,maxLength:5000,placeholder:'Напишите публикацию…'});
-      const photoPicker=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/webm,audio/mp4,audio/ogg,audio/mpeg',multiple:true,className:'usta-community-photo-picker'});
-      let recordedFile=null,pendingLocation=null,communityRecorder=null,communityChunks=[];
-      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 10 фото или видео.'});
+      const photoPicker=el('input',{type:'file',accept:'image/*,video/*,audio/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',multiple:true,className:'usta-community-photo-picker'});
+      let pendingLocation=null,activeCommunitySend=null;
+      const photoHint=el('small',{className:'usta-muted',textContent:'Можно добавить до 10 файлов.'});
       photoPicker.onchange=()=>{photoHint.textContent=[...(photoPicker.files||[])].length+' из 10 выбрано';};
-      const addMedia=el('button',{type:'button',className:'usta-add-media-button',textContent:'＋',title:'Добавить фото или видео','aria-label':'Добавить фото или видео',onclick:()=>photoPicker.click()});
-      const voiceButton=el('button',{type:'button',className:'usta-community-tool',textContent:'●','aria-label':'Записать голосовое',onclick:async()=>{
-        if(communityRecorder&&communityRecorder.state==='recording'){communityRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='●';return;}
-        if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись голосовых не поддерживается.');return;}
-        try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'audio/mp4';communityRecorder=new MediaRecorder(stream,{mimeType:mime});communityChunks=[];communityRecorder.ondataavailable=e=>{if(e.data&&e.data.size)communityChunks.push(e.data);};communityRecorder.onstop=()=>{const blob=new Blob(communityChunks,{type:communityRecorder.mimeType||mime});recordedFile=new File([blob],'voice-'+Date.now()+'.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});photoHint.textContent='Голосовое готово';stream.getTracks().forEach(t=>t.stop());};communityRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';}catch(_){toast('Разрешите доступ к микрофону.');}
+      const attachMenu=el('div',{className:'usta-chat-attach-menu usta-community-attach-menu',hidden:true});
+      const addMedia=el('button',{type:'button',className:'usta-add-media-button usta-chat-tool',textContent:'＋',title:'Прикрепить','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
+      const chooseCommunityFiles=(label,accept)=>el('button',{type:'button',textContent:label,onclick:()=>{photoPicker.accept=accept;photoPicker.multiple=label!=='Файл';attachMenu.hidden=true;photoPicker.click();}});
+      const locationChoice=el('button',{type:'button',textContent:'Местоположение',onclick:()=>{
+        attachMenu.hidden=true;
+        if(!navigator.geolocation){toast('Геолокация не поддерживается.');return;}
+        locationChoice.disabled=true;navigator.geolocation.getCurrentPosition(pos=>{pendingLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude};photoHint.textContent='Местоположение добавлено';locationChoice.disabled=false;},()=>{locationChoice.disabled=false;toast('Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
       }});
-      const locationButton=el('button',{type:'button',className:'usta-community-tool',textContent:'⌖','aria-label':'Добавить местоположение',onclick:()=>{if(!navigator.geolocation){toast('Геолокация не поддерживается.');return;}navigator.geolocation.getCurrentPosition(pos=>{pendingLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude};photoHint.textContent='Местоположение добавлено';},()=>toast('Разрешите доступ к геолокации.'),{enableHighAccuracy:true,timeout:12000});}});
-      const submit=el('button',{type:'submit',className:'usta-primary-button',textContent:community.kind==='group'?'Отправить':'Опубликовать'});
-      composer.append(input,el('div',{className:'usta-composer-actions'},addMedia,voiceButton,locationButton,photoHint,submit),photoPicker);
+      attachMenu.append(chooseCommunityFiles('Фото','image/*'),chooseCommunityFiles('Видео','video/*'),chooseCommunityFiles('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
+      const submit=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':community.kind==='group'?'Отправить':'Опубликовать'});
+      const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeCommunitySend){activeCommunitySend.cancelled=true;activeCommunitySend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
+      const field=el('div',{className:'usta-chat-input-field usta-community-composer-field'},addMedia,attachMenu,input,submit);
+      composer.append(field,el('div',{className:'usta-composer-actions'},photoHint,photoPicker,cancelUpload));
       composer.onsubmit=async event=>{
-        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[]),...(recordedFile?[recordedFile]:[])];if(!body&&!files.length&&!pendingLocation)return;
+        event.preventDefault();const body=input.value.trim(),files=[...(photoPicker.files||[])];if(!body&&!files.length&&!pendingLocation)return;
         if(files.length>10){toast('Можно добавить не больше 10 фото или видео.');return;}
-        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3'};
-        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:file.type.startsWith('audio/')?25:12)*1024*1024)){toast('Фото до 12 МБ, видео до 100 МБ, аудио до 25 МБ.');return;}
-        submit.disabled=true;const paths=[],mediaTypes=[];
+        const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3','application/pdf':'pdf','text/plain':'txt','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.ms-excel':'xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','application/vnd.ms-powerpoint':'ppt','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx','application/zip':'zip'};
+        if(files.some(file=>!allowed[file.type]||file.size>(file.type.startsWith('video/')?100:file.type.startsWith('audio/')?25:12)*1024*1024)){toast('Фото и файлы до 12 МБ, видео до 100 МБ, аудио до 25 МБ.');return;}
+        submit.disabled=true;const paths=[],mediaTypes=[],mediaNames=[];activeCommunitySend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
         for(const file of files){
           const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
-          const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
-          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
-          paths.push(path);mediaTypes.push(file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':'image');
+          try{
+            await uploadPrivateChatFile('community-media',path,file,activeCommunitySend.controller.signal);
+          }catch(uploadError){
+            const wasCancelled=activeCommunitySend?.cancelled||uploadError.name==='AbortError';
+            if(paths.length)await client.storage.from('community-media').remove(paths);
+            if(wasCancelled)await client.storage.from('community-media').remove([path]);
+            submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
+            toast(wasCancelled?'Отправка отменена.':uploadError.message||'Не удалось загрузить медиа.');return;
+          }
+          paths.push(path);mediaTypes.push(file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file');mediaNames.push(file.name);
+          if(activeCommunitySend.cancelled){await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
         }
-        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths,media_types:mediaTypes,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null});
-        submit.disabled=false;
+        if(activeCommunitySend.cancelled){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
+        const result=await client.from('community_posts').insert({community_id:communityId,author_id:userId,body:body||' ',media_paths:paths,media_types:mediaTypes,media_names:mediaNames,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null});
+        submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
         if(result.error){if(paths.length)await client.storage.from('community-media').remove(paths);toast(result.error.message||'Не удалось опубликовать.');return;}
-        recordedFile=null;pendingLocation=null;photoPicker.value='';toast(community.kind==='group'?'Сообщение отправлено.':'Публикация добавлена.');await renderCommunity(communityId);
+        pendingLocation=null;photoPicker.value='';toast(community.kind==='group'?'Сообщение отправлено.':'Публикация добавлена.');await renderCommunity(communityId);
       };
       communityComposer=composer;feed.append(composer);
     }else if(community.kind==='group'&&!isMember&&community.visibility==='public'){
@@ -708,6 +722,20 @@
       const avatar=el('span',{className:'usta-post-avatar'});
       if(profile.avatar_url)avatar.append(el('img',{src:profile.avatar_url,alt:'',loading:'lazy'}));else avatar.textContent=authorName.slice(0,1).toUpperCase();
       const postCard=el('article',{className:'usta-post-card'+(community.kind==='group'?' usta-group-message'+(post.author_id===userId?' mine':''):'')});
+      if(post.author_id===userId){
+        let holdTimer=null,holdTriggered=false;
+        const cancelCommunityPost=async()=>{
+          if(!confirm('Отменить отправку? Сообщение и вложения будут удалены у всех участников.'))return;
+          postCard.classList.add('is-removing');
+          if(post.media_paths?.length){const fileRemoval=await client.storage.from('community-media').remove(post.media_paths);if(fileRemoval.error){postCard.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложения.');return;}}
+          const removed=await client.from('community_posts').delete().eq('id',post.id).eq('author_id',userId);
+          if(removed.error){postCard.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
+          postCard.remove();
+        };
+        postCard.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelCommunityPost();},560);},{passive:true});
+        ['pointerup','pointercancel','pointerleave'].forEach(name=>postCard.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
+        postCard.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelCommunityPost();});
+      }
       const meta=el('div',{className:'usta-post-author'},avatar,
         el('div',{className:'usta-community-copy'},el('button',{type:'button',className:'usta-post-author-link',textContent:authorName,onclick:()=>openUserProfile(post.author_id)}),
           el('small',{textContent:new Date(post.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})));
@@ -732,6 +760,8 @@
           const video=el('video',{src:url,muted:true,loop:true,playsInline:true,preload:'metadata','aria-label':'Видео публикации '+(index+1)});
           video.addEventListener('click',()=>{video.muted=!video.muted;video.play().catch(()=>{});});
           video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight)frame.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;},{once:true});observeInstagramVideo(video);frame.append(video);
+        }else if(mediaType==='file'){
+          frame.classList.add('is-file');frame.append(el('a',{className:'usta-community-file-link',href:url,target:'_blank',rel:'noopener noreferrer',download:(post.media_names||[])[index]||'',textContent:'📎 '+((post.media_names||[])[index]||'Открыть файл')}));
         }else{const photo=el('img',{src:url,alt:'Фото публикации',loading:'lazy',decoding:'async'});photo.addEventListener('load',()=>{frame.style.aspectRatio=photo.naturalWidth+'/'+photo.naturalHeight;},{once:true});frame.append(photo);}
         mediaTrack.append(frame);
       });
@@ -799,8 +829,9 @@
   }
 
   async function renderMessages(conversationId) {
+    clearPrivateChatMediaUrls();
     currentConversationId=conversationId||null;
-    document.body.classList.add('usta-chat-mode');
+    document.body.classList.toggle('usta-chat-mode',!!conversationId);
     trackPageView();persistNavigationState();
     const auth=window.USTA_AUTH;
     if(!auth||!auth.session){
@@ -869,7 +900,7 @@
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
     if(messageChannel){client.removeChannel(messageChannel);messageChannel=null;}
     const {data:messages,error}=await client.from('conversation_messages')
-      .select('id,sender_id,body,created_at,read_at,media_path,media_type,latitude,longitude')
+      .select('id,sender_id,body,created_at,read_at,media_path,media_type,media_name,latitude,longitude')
       .eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(300);
     if(error){app().replaceChildren(emptyState('Не удалось загрузить сообщения',error.message));return;}
     await client.from('conversation_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',conversationId).neq('sender_id',userId).is('read_at',null);
@@ -888,18 +919,33 @@
       const bubble=el('div',{className:'usta-message-bubble'});
       if(message.body&&message.body.trim())bubble.append(el('p',{textContent:message.body}));
       if(message.media_path){
-        const signed=await client.storage.from('chat-media').createSignedUrl(message.media_path,3600);
-        const url=signed.data&&signed.data.signedUrl;
+        const url=await downloadPrivateChatFile(client,'chat-media',message.media_path);
         if(url&&message.media_type==='image')bubble.append(el('img',{className:'usta-chat-attachment-image',src:url,alt:'Фото',loading:'lazy'}));
         else if(url&&message.media_type==='video')bubble.append(el('video',{className:'usta-chat-attachment-video',src:url,controls:true,playsInline:true,preload:'metadata'}));
         else if(url&&message.media_type==='audio')bubble.append(el('audio',{className:'usta-chat-attachment-audio',src:url,controls:true,preload:'metadata'}));
+        else if(url&&message.media_type==='file')bubble.append(el('a',{className:'usta-chat-attachment-file',href:url,target:'_blank',rel:'noopener noreferrer',download:message.media_name||'',textContent:'📎 '+(message.media_name||'Открыть файл')}));
       }
       if(message.latitude!=null&&message.longitude!=null){
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
         bubble.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));
       }
       bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}));
-      thread.append(el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble));
+      const row=el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble);
+      if(message.sender_id===userId){
+        let holdTimer=null,holdTriggered=false;
+        const cancelOwnMessage=async()=>{
+          if(!confirm('Отменить отправку? Сообщение и вложение будут удалены у всех участников.'))return;
+          row.classList.add('is-removing');
+          if(message.media_path){const fileRemoval=await client.storage.from('chat-media').remove([message.media_path]);if(fileRemoval.error){row.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложение.');return;}}
+          const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);
+          if(removed.error){row.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
+          row.remove();messageListCache=null;
+        };
+        row.addEventListener('pointerdown',()=>{holdTriggered=false;holdTimer=setTimeout(()=>{holdTriggered=true;cancelOwnMessage();},560);},{passive:true});
+        ['pointerup','pointercancel','pointerleave'].forEach(name=>row.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;},{passive:true}));
+        row.addEventListener('contextmenu',event=>{event.preventDefault();if(!holdTriggered)cancelOwnMessage();});
+      }
+      thread.append(row);
     };
     for(const message of messages||[])await appendMessage(message);
     const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
@@ -908,54 +954,57 @@
     const chatAvatar=el('span',{className:'usta-conversation-avatar'});if(otherProfile?.avatar_url)chatAvatar.append(el('img',{src:otherProfile.avatar_url,alt:'',loading:'lazy'}));else chatAvatar.textContent=chatName.trim().charAt(0).toUpperCase()||'U';
     const composer=el('form',{className:'usta-message-composer usta-telegram-composer'});
     const input=el('textarea',{rows:1,maxLength:4000,placeholder:'Сообщение…'});
-    const fileInput=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',className:'usta-chat-file-input'});
+    const fileInput=el('input',{type:'file',accept:'image/*,video/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',className:'usta-chat-file-input'});
     const preview=el('small',{className:'usta-chat-attachment-preview'});
-    let pendingFile=null,pendingLocation=null,recorder=null,recordChunks=[];
+    let pendingFile=null,pendingLocation=null,activeSend=null;
     const send=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':'Отправить'});
-    const attach=el('button',{type:'button',className:'usta-chat-tool',textContent:'＋','aria-label':'Прикрепить фото или видео',onclick:()=>fileInput.click()});
-    const locationButton=el('button',{type:'button',className:'usta-chat-tool',textContent:'⌖','aria-label':'Отправить местоположение',onclick:()=>{
+    const attach=el('button',{type:'button',className:'usta-chat-tool usta-chat-attach',textContent:'＋','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
+    const attachMenu=el('div',{className:'usta-chat-attach-menu',hidden:true});
+    const chooseAttachment=(label,accept)=>el('button',{type:'button',textContent:label,onclick:()=>{fileInput.accept=accept;attachMenu.hidden=true;fileInput.click();}});
+    const locationChoice=el('button',{type:'button',textContent:'Местоположение',onclick:()=>{
+      attachMenu.hidden=true;
       if(!navigator.geolocation){toast('Геолокация не поддерживается.');return;}
-      locationButton.disabled=true;navigator.geolocation.getCurrentPosition(position=>{
+      locationChoice.disabled=true;navigator.geolocation.getCurrentPosition(position=>{
         pendingLocation={latitude:position.coords.latitude,longitude:position.coords.longitude};pendingFile=null;fileInput.value='';
-        preview.textContent='Местоположение готово к отправке';locationButton.disabled=false;
-      },()=>{locationButton.disabled=false;toast('Не удалось получить местоположение. Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
+        preview.textContent='Местоположение готово к отправке';locationChoice.disabled=false;
+      },()=>{locationChoice.disabled=false;toast('Не удалось получить местоположение. Разрешите доступ к геолокации.');},{enableHighAccuracy:true,timeout:12000});
     }});
-    const voiceButton=el('button',{type:'button',className:'usta-chat-tool usta-chat-voice',textContent:'●','aria-label':'Записать голосовое',onclick:async()=>{
-      if(recorder&&recorder.state==='recording'){recorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='●';return;}
-      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись голосовых не поддерживается этим браузером.');return;}
-      try{
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-        const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'audio/mp4';
-        recorder=new MediaRecorder(stream,{mimeType:mime});recordChunks=[];
-        recorder.ondataavailable=event=>{if(event.data&&event.data.size)recordChunks.push(event.data);};
-        recorder.onstop=()=>{const blob=new Blob(recordChunks,{type:recorder.mimeType||mime});pendingFile=new File([blob],'voice-'+Date.now()+'.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});pendingLocation=null;preview.textContent='Голосовое готово к отправке';stream.getTracks().forEach(track=>track.stop());};
-        recorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';
-      }catch(_){toast('Разрешите доступ к микрофону.');}
-    }});
+    attachMenu.append(chooseAttachment('Фото','image/*'),chooseAttachment('Видео','video/*'),chooseAttachment('Файл','application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip'),locationChoice);
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
-      send.disabled=true;let mediaPath=null,mediaType=null;
+      send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
       if(pendingFile){
         const file=pendingFile,ext=(file.name.split('.').pop()||'bin').toLowerCase();
-        const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3'];
-        if(!allowed.includes(ext)){send.disabled=false;toast('Формат файла не поддерживается.');return;}
-        mediaType=file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':null;
-        if(!mediaType){send.disabled=false;toast('Выберите фото, видео или голосовое сообщение.');return;}
+        const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3','pdf','txt','doc','docx','xls','xlsx','ppt','pptx','zip'];
+        if(!allowed.includes(ext)){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Формат файла не поддерживается.');return;}
+        mediaType=file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file';
+        if(!mediaType){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Выберите фото, видео или файл.');return;}
         mediaPath=conversationId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
-        const upload=await client.storage.from('chat-media').upload(mediaPath,file,{contentType:file.type,upsert:false});
-        if(upload.error){send.disabled=false;toast(upload.error.message||'Не удалось загрузить файл.');return;}
+        activeSend.mediaPath=mediaPath;
+        try{
+          await uploadPrivateChatFile('chat-media',mediaPath,file,activeSend.controller.signal);
+        }catch(uploadError){
+          const wasCancelled=activeSend?.cancelled||uploadError.name==='AbortError';
+          if(wasCancelled)await client.storage.from('chat-media').remove([mediaPath]);
+          send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
+          toast(wasCancelled?'Отправка отменена.':uploadError.message||'Не удалось загрузить файл.');return;
+        }
+        if(activeSend?.cancelled){await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;toast('Отправка отменена.');return;}
       }
-      const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
-      const {data:sent,error:sendError}=await client.from('conversation_messages').insert(payload).select('id,sender_id,body,created_at,media_path,media_type,latitude,longitude').single();
-      send.disabled=false;
+      if(activeSend?.cancelled){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
+      const payload={conversation_id:conversationId,sender_id:userId,body:body||' ',media_path:mediaPath,media_type:mediaType,media_name:pendingFile?.name||null,latitude:pendingLocation?.latitude??null,longitude:pendingLocation?.longitude??null};
+      const {data:sent,error:sendError}=await client.from('conversation_messages').insert(payload).select('id,sender_id,body,created_at,media_path,media_type,media_name,latitude,longitude').single();
+      send.disabled=false;activeSend=null;cancelUpload.hidden=true;cancelUpload.disabled=false;
       if(sendError){if(mediaPath)await client.storage.from('chat-media').remove([mediaPath]);toast(sendError.message||'Не удалось отправить сообщение.');return;}
       messageListCache=null;input.value='';fileInput.value='';pendingFile=null;pendingLocation=null;preview.textContent='';
       await appendMessage(sent);thread.scrollTop=thread.scrollHeight;
     };
     composer.addEventListener('submit',sendMessage);
-    const toolRow=el('div',{className:'usta-chat-tool-row'},attach,voiceButton,locationButton,fileInput,preview);
-    composer.append(toolRow,input,send);
+    const field=el('div',{className:'usta-chat-input-field'},attach,attachMenu,input,send);
+    const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;activeSend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
+    const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,cancelUpload);
+    composer.append(toolRow,field);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
@@ -1001,6 +1050,35 @@
       (idSearch || !minPriceFilter || (item.price !== '' && Number(item.price) >= Number(minPriceFilter))) &&
       (idSearch || !maxPriceFilter || (item.price !== '' && Number(item.price) <= Number(maxPriceFilter)))
     );
+  }
+
+  const privateChatMediaUrls=new Set();
+  function clearPrivateChatMediaUrls(){
+    for(const url of privateChatMediaUrls)URL.revokeObjectURL(url);
+    privateChatMediaUrls.clear();
+  }
+  async function downloadPrivateChatFile(client,bucket,path){
+    const result=await client.storage.from(bucket).download(path);
+    if(result.error||!result.data)return '';
+    const url=URL.createObjectURL(result.data);
+    privateChatMediaUrls.add(url);
+    return url;
+  }
+
+  async function uploadPrivateChatFile(bucket,path,file,signal){
+    const config=window.USTA_SUPABASE_CONFIG||{};
+    const token=window.USTA_AUTH&&window.USTA_AUTH.session&&window.USTA_AUTH.session.access_token;
+    if(!config.url||!config.anonKey||!token)throw new Error('Сессия истекла. Войдите снова.');
+    const objectPath=String(path).split('/').map(encodeURIComponent).join('/');
+    const endpoint=config.url.replace(/\/$/,'')+'/storage/v1/object/'+encodeURIComponent(bucket)+'/'+objectPath;
+    const response=await fetch(endpoint,{
+      method:'POST',
+      headers:{apikey:config.anonKey,Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},
+      body:file,signal
+    });
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(payload&&(payload.message||payload.error)||'Не удалось загрузить файл.');
+    return payload;
   }
 
   function isVideoMedia(url) { return /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(String(url||'')); }
@@ -1831,6 +1909,7 @@
   }
 
   async function openListing(item) {
+    clearPrivateChatMediaUrls();
     currentListing = item;
     await trackListingView(item);
     route = 'listing';
@@ -1840,25 +1919,24 @@
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
-      let activePhotoIndex=0;
-      let mainImage = isVideoMedia(detailPhotos[0])?el('video',{src:detailPhotos[0],controls:true,playsInline:true,preload:'metadata'}):el('img',{src:detailPhotos[0],alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
-      const applyDetailMediaPosition=()=>{const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[activePhotoIndex]);photo.style.setProperty('--usta-media-x',pos.x+'%');photo.style.setProperty('--usta-media-y',pos.y+'%');};
-      applyDetailMediaPosition();
+      const track=el('div',{className:'usta-card-gallery-track usta-detail-gallery-track','aria-label':'Фото и видео публикации'});
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
-      const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать фото '+(index+1),onclick:()=>showPhoto(index)}));
-      const showPhoto=index=>{
-        if(!detailPhotos.length)return;
-        activePhotoIndex=(index+detailPhotos.length)%detailPhotos.length;
-        const url=detailPhotos[activePhotoIndex];
-        const next=isVideoMedia(url)?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'}):el('img',{src:url,alt:item.title,draggable:false,onclick:()=>openListingMediaViewer(detailPhotos,activePhotoIndex,item.title,item.photoPositions)});
-        mainImage.replaceWith(next);mainImage=next;applyDetailMediaPosition();
-        dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===activePhotoIndex));
-      };
-      let swipeStartX=0;
-      photo.addEventListener('touchstart',event=>{swipeStartX=event.changedTouches[0].clientX;},{passive:true});
-      photo.addEventListener('touchend',event=>{const delta=event.changedTouches[0].clientX-swipeStartX;if(Math.abs(delta)>35)showPhoto(activePhotoIndex+(delta<0?1:-1));},{passive:true});
-      photo.append(mainImage);
-      if(detailPhotos.length>1){dots.append(...dotNodes);photo.append(dots);}
+      const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать слайд '+(index+1),onclick:()=>track.scrollTo({left:index*Math.max(1,track.clientWidth),behavior:'smooth'})}));
+      detailPhotos.forEach((url,index)=>{
+        const frame=el('div',{className:'usta-card-gallery-frame usta-detail-gallery-frame'+(isVideoMedia(url)?' is-video':'')});
+        const pos=normalizeListingMediaPosition(item.photoPositions&&item.photoPositions[index]);
+        frame.style.setProperty('--usta-media-x',pos.x+'%');frame.style.setProperty('--usta-media-y',pos.y+'%');
+        const media=isVideoMedia(url)
+          ?el('video',{src:url,controls:true,playsInline:true,preload:'metadata'})
+          :el('img',{src:url,alt:item.title+' — фото '+(index+1),draggable:false,loading:index===0?'eager':'lazy',onclick:()=>openListingMediaViewer(detailPhotos,index,item.title,item.photoPositions)});
+        media.style.objectFit='contain';
+        frame.append(media);track.append(frame);
+      });
+      if(detailPhotos.length>1){
+        dots.append(...dotNodes);
+        attachHorizontalMediaSwipe(track,index=>dotNodes.forEach((dot,i)=>dot.classList.toggle('active',i===index)));
+      }else dots.hidden=true;
+      photo.append(track,...(detailPhotos.length>1?[dots]:[]));
       photo.append(el('div',{className:'usta-detail-view-count',textContent:'◉ '+compactCount(Number(item.view_count||0))}));
     } else photo.append(textNode(categoryLabel(item.cat)));
     const info = el('div', { className: 'usta-panel' });
@@ -2712,7 +2790,8 @@
   }
 
   async function render() {
-    document.body.classList.toggle('usta-chat-mode',route==='messages'||route==='community');
+    document.body.classList.toggle('usta-chat-mode',route==='community'||(route==='messages'&&!!currentConversationId));
+    if(route!=='messages'&&route!=='community')clearPrivateChatMediaUrls();
     startNotificationUpdates();
     if (route !== 'messages' && messageChannel && window.USTA_AUTH && window.USTA_AUTH.client) {
       window.USTA_AUTH.client.removeChannel(messageChannel);
