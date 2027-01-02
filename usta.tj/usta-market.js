@@ -2913,7 +2913,7 @@
   }
 
   function persistNavigationState() {
-    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
+    const allowed=['home','messages','community','profile','search','form','mine','favorites','top','listing','admin','notifications'];
     if(!allowed.includes(route)) return;
     try {
       localStorage.setItem('usta_last_route',route);
@@ -2935,7 +2935,7 @@
   }
 
   function restoreNavigationState() {
-    const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
+    const allowed=['home','messages','community','profile','search','form','mine','favorites','top','listing','admin','notifications'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
     if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
