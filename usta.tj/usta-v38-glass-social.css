@@ -1877,3 +1877,16 @@ html.usta-dark .usta-hero-panel.usta-pro-search-panel .usta-search input{caret-c
   display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
   object-fit:contain!important;object-position:center!important;background:#080a0e!important;
 }
+
+
+/* v71 — animated sun and moon theme selector */
+.usta-drawer-appearance{display:flex!important;justify-content:center!important;align-items:center!important;padding:8px 4px 14px!important;min-height:88px!important}
+.usta-theme-orbit{position:relative!important;width:220px!important;height:82px!important;max-width:100%!important;overflow:visible!important}
+.usta-theme-orb{position:absolute!important;top:50%!important;left:25%;width:72px!important;height:72px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:transparent!important;cursor:pointer!important;outline:none!important;transform:translate(-50%,-50%) scale(1);-webkit-tap-highlight-color:transparent!important;touch-action:manipulation!important}
+.usta-theme-orb svg{display:block!important;width:100%!important;height:100%!important;overflow:visible!important}
+.usta-theme-orb .usta-orb-halo{opacity:.52;transform-origin:50% 50%;transition:opacity .8s ease}
+.usta-theme-orb.is-active .usta-orb-halo{opacity:1;animation:usta-orb-shine 3s ease-in-out infinite alternate}
+@keyframes usta-orb-shine{from{transform:scale(1)}to{transform:scale(.86)}}
+.usta-theme-orb:focus-visible{outline:2px solid #f5c542!important;outline-offset:1px!important}
+html.usta-dark .usta-theme-orb{background:transparent!important;box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){.usta-theme-orb,.usta-theme-orb .usta-orb-halo{transition:none!important;animation:none!important}}
