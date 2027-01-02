@@ -655,7 +655,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v91/);
+  assert.match(sw, /usta-shell-v93/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -818,8 +818,8 @@ test('v87 stories support optional music, disabled no-sound controls and segment
   assert.match(migration, /add column if not exists music_url text/);
   assert.match(migration, /audio\/mpeg/);
   assert.match(html, /rev=88/);
-  assert.match(serviceWorker, /usta-shell-v91/);
-  assert.match(serviceWorker, /rev=88/);
+  assert.match(serviceWorker, /usta-shell-v93/);
+  assert.match(serviceWorker, /rev=90/);
 });
 
 test('v61 story replies are sent to a direct conversation and story comment UI is removed', async () => {
@@ -956,7 +956,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=78/);
+  assert.match(html, /usta-market\.js\?v=80/);
 });
 
 
@@ -968,7 +968,7 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=78/);
+  assert.match(html, /usta-market\.js\?v=80/);
 });
 
 
@@ -982,7 +982,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=78/);
+  assert.match(index, /usta-market\.js\?v=80/);
 });
 
 
@@ -1068,7 +1068,7 @@ test('v76 overrides the restrictive v74 pan-y ancestors so Android can swipe lis
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-card-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /body:not\(\.usta-chat-mode\) \.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
-  assert.match(html, /usta-market\.js\?v=78/);
+  assert.match(html, /usta-market\.js\?v=80/);
 });
 
 
@@ -1093,7 +1093,7 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /\.usta-theme-orb:not\(\.is-active\)\{opacity:\.38!important/);
   assert.match(styles, /data-theme-choice="light"\]\.is-active\{filter:drop-shadow/);
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
-  assert.match(index, /usta-market\.js\?v=78/);
+  assert.match(index, /usta-market\.js\?v=80/);
 });
 
 
@@ -1114,4 +1114,33 @@ test('direct messages persist a bounded per-user offline history in IndexedDB', 
   assert.match(market, /addEventListener\(['"]offline['"]/);
   assert.match(market, /usta-chat-offline-status/);
   assert.match(market, /clearChatOfflineData/);
+});
+
+
+test('USTA registration records explicit personal-data consent and uses the production confirmation redirect', async () => {
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.match(auth, /usta-consent-check/);
+  assert.match(auth, /privacy_consent_version/);
+  assert.match(auth, /personal_data_consents/);
+  assert.match(auth, /emailRedirectTo:SITE_URL/);
+  assert.match(auth, /redirectTo:SITE_URL/);
+  assert.ok(auth.includes('https://toirovsaman.github.io/usta/'));
+});
+
+test('USTA system notifications are admin-only and database accepts the system type', async () => {
+  const migration = await readFile(new URL('supabase/migrations/20270102090000_usta_system_notifications.sql', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  assert.ok(migration.includes('user_notifications_type_check'));
+  assert.ok(migration.includes("'system'"));
+  assert.match(migration, /admin_broadcast_notification/);
+  assert.match(migration, /role = 'admin'/);
+  assert.match(auth, /admin_broadcast_notification/);
+});
+
+test('USTA confirmation email template has a wide blue button with white text and branded mark', async () => {
+  const template = await readFile(new URL('supabase/templates/confirmation.html', root), 'utf8');
+  assert.match(template, /background:#173b72/);
+  assert.match(template, /color:#ffffff/);
+  assert.ok(template.includes('{{ .ConfirmationURL }}'));
+  assert.match(template, /Подтвердить Email/);
 });

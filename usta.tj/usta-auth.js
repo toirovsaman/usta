@@ -2,7 +2,9 @@
   'use strict';
 
   const config = window.USTA_SUPABASE_CONFIG || {};
-  const POLICY_VERSION = '1.0';
+  const POLICY_VERSION = '1.2';
+  const PRIVACY_VERSION = '1.0';
+  const SITE_URL = 'https://toirovsaman.github.io/usta/';
   let client = null;
   let session = null;
   let profile = null;
@@ -101,8 +103,13 @@
       button.append(icon('google'),el('span',{textContent:'Войти с Google'}));
       button.onclick=async()=>{
         if(button.disabled)return;
+        if(tabs.querySelector('button.on')&&tabs.querySelector('button.on').textContent==='Регистрация'){
+          const consent=formArea.querySelector('.usta-consent-check');
+          if(!consent||!consent.checked){fail(null,'Для регистрации через Google подтвердите согласие на обработку персональных данных.');return;}
+          localStorage.setItem('usta_pending_privacy_consent',JSON.stringify({version:PRIVACY_VERSION,consentedAt:new Date().toISOString()}));
+        }
         clearError();button.disabled=true;button.setAttribute('aria-busy','true');
-        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\/?$/,'')}});if(oauthError)fail(null,messageFromError(oauthError));}
+        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:SITE_URL}});if(oauthError)fail(null,messageFromError(oauthError));}
         catch(error){fail(null,messageFromError(error));}
         finally{button.disabled=false;button.removeAttribute('aria-busy');}
       };
@@ -168,6 +175,8 @@
       const password=field('Надёжный пароль','password','password','new-password');
       const confirm=field('Повторите пароль','password','confirm','new-password');
       const hint=el('small',{className:'usta-password-hint',textContent:'От 10 символов: заглавная и строчная буква, цифра и символ.'});
+      const privacyConsent=el('input',{type:'checkbox',className:'usta-consent-check'});
+      const privacyLabel=el('label',{className:'usta-consent-label'},privacyConsent,el('span',{},'Я согласен(на) на обработку персональных данных согласно ',el('a',{href:SITE_URL+'privacy-policy.html',target:'_blank',rel:'noopener',textContent:'Политике конфиденциальности'})));
       const submit=el('button',{type:'button',className:'main usta-full',textContent:'Создать аккаунт'});
       submit.onclick=async()=>{
         if(submit.disabled)return;
@@ -176,16 +185,17 @@
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){fail(email,'Введите корректный Email.');return;}
         if(!strongPassword(password.value)){fail(password,'Пароль недостаточно надёжный. Используйте все указанные требования.');return;}
         if(password.value!==confirm.value){fail(confirm,'Пароли не совпадают.');return;}
+        if(!privacyConsent.checked){fail(null,'Для создания аккаунта подтвердите согласие на обработку персональных данных.');return;}
         submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Создаём аккаунт…';
         try{
-          const {data,error:signUpError}=await client.auth.signUp({email:em,password:password.value,options:{emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,''),data:{username:name,full_name:name}}});
+          const {data,error:signUpError}=await client.auth.signUp({email:em,password:password.value,options:{emailRedirectTo:SITE_URL,data:{username:name,full_name:name,privacy_consent_version:PRIVACY_VERSION,privacy_consent_at:new Date().toISOString(),privacy_consent_purpose:'Создание аккаунта и предоставление функций USTA'}}});
           if(signUpError){const msg=messageFromError(signUpError);fail(/email|registered/i.test(signUpError.message||'')?email:password,msg);return;}
           if(data&&data.user&&data.user.identities&&data.user.identities.length===0){fail(email,'Этот Email уже зарегистрирован.');return;}
-          success('Аккаунт создан. Проверьте почту для подтверждения.');
+          formArea.replaceChildren(el('div',{className:'usta-email-confirm-card'},el('div',{className:'usta-email-confirm-icon',textContent:'✉'}),el('h3',{textContent:'Проверьте почту'}),el('p',{textContent:'Мы отправили письмо для подтверждения адреса. Нажмите синюю кнопку в письме — USTA откроется автоматически, повторный вход не потребуется.'}),el('small',{textContent:'Если письма нет, проверьте папку «Спам».'})));
         }catch(error){fail(null,messageFromError(error));}
         finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Создать аккаунт';}
       };
-      formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),username,email,password,hint,confirm,submit);
+      formArea.replaceChildren(googleButton(),el('div',{className:'usta-divider',textContent:'или'}),username,email,password,hint,confirm,privacyLabel,submit);
       card.replaceChildren(title,tabs,formArea,error);
     }
     function resetView(){
@@ -194,7 +204,7 @@
       const submit=el('button',{type:'button',className:'main usta-full',textContent:'Отправить ссылку'});
       submit.onclick=async()=>{
         clearError();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){fail(email,'Введите корректный Email.');return;}
-        submit.disabled=true;const {error:resetError}=await client.auth.resetPasswordForEmail(email.value.trim().toLowerCase(),{redirectTo:location.origin+location.pathname.replace(/[^/]*$/,'')+'?reset=1'});submit.disabled=false;
+        submit.disabled=true;const {error:resetError}=await client.auth.resetPasswordForEmail(email.value.trim().toLowerCase(),{redirectTo:SITE_URL+'?reset=1'});submit.disabled=false;
         if(resetError)fail(email,messageFromError(resetError));else success('Ссылка отправлена на Email.');
       };
       formArea.replaceChildren(email,submit,el('button',{type:'button',className:'usta-link usta-full',textContent:'Назад',onclick:emailLoginView}));
@@ -435,6 +445,24 @@
       reportsWrap.replaceChildren(table);
     }
 
+    const broadcastTitle=el('input',{type:'text',maxLength:140,placeholder:'Заголовок уведомления'});
+    const broadcastBody=el('textarea',{rows:3,maxLength:2000,placeholder:'Текст уведомления'});
+    const broadcastUrl=el('input',{type:'url',placeholder:'Ссылка (необязательно)'});
+    const broadcastStatus=el('p',{className:'usta-muted','aria-live':'polite'});
+    const broadcastButton=el('button',{type:'button',className:'main usta-full',textContent:'Отправить всем пользователям'});
+    broadcastButton.onclick=async()=>{
+      const title=broadcastTitle.value.trim(),body=broadcastBody.value.trim(),url=broadcastUrl.value.trim();
+      if(title.length<2||!body){broadcastStatus.textContent='Заполните заголовок и текст.';return;}
+      if(url&&!url.toLowerCase().startsWith('https://')){broadcastStatus.textContent='Ссылка должна начинаться с https://';return;}
+      if(!confirm('Отправить системное уведомление каждому пользователю USTA?'))return;
+      broadcastButton.disabled=true;broadcastStatus.textContent='Отправляем…';
+      const {data,error}=await client.rpc('admin_broadcast_notification',{p_title:title,p_body:body,p_target_url:url||null});
+      broadcastButton.disabled=false;
+      if(error){broadcastStatus.textContent='Не удалось отправить: '+(error.message||'ошибка');return;}
+      broadcastStatus.textContent='Уведомление отправлено пользователям: '+data;
+      broadcastTitle.value='';broadcastBody.value='';broadcastUrl.value='';
+    };
+    const broadcastWrap=el('section',{className:'usta-admin-broadcast'},el('h3',{textContent:'Системная рассылка'}),el('p',{className:'usta-muted',textContent:'Сообщение появится в личных уведомлениях каждого пользователя.'}),broadcastTitle,broadcastBody,broadcastUrl,broadcastButton,broadcastStatus);
     search.oninput = () => loadUsers();
     const close = el('button', { type: 'button', className: 'main usta-full', textContent: 'Закрыть', onclick: () => { backdrop.remove(); history.replaceState({}, '', '/'); location.reload(); } });
     card.append(search,
@@ -455,6 +483,27 @@
     return null;
   }
 
+  let metricaLoaded = false;
+  function applyAnalyticsConsent(consent) {
+    window['disableYaCounter116865506'] = !(consent && consent.analytics);
+    if (!consent || !consent.analytics || metricaLoaded) return;
+    metricaLoaded = true;
+    window.ym = window.ym || function(){(window.ym.a=window.ym.a||[]).push(arguments);};
+    window.ym.l = Date.now();
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://mc.yandex.ru/metrika/tag.js';
+    script.onerror = () => { metricaLoaded = false; };
+    document.head.appendChild(script);
+    window.ym(116865506, 'init', {
+      clickmap: false,
+      trackLinks: true,
+      accurateTrackBounce: true,
+      webvisor: false,
+      defer: true
+    });
+  }
+
   function saveConsent(analytics, marketing) {
     const consent = {
       necessary: true,
@@ -464,6 +513,7 @@
       version: POLICY_VERSION
     };
     localStorage.setItem('usta_cookie_consent', JSON.stringify(consent));
+    applyAnalyticsConsent(consent);
     if (session && client) {
       client.from('cookie_consents').upsert({
         user_id: session.user.id,
@@ -627,6 +677,7 @@
     get isAdmin() { return isAdmin(); },
     showAuthModal,
     showCookieSettings: () => showCookieBanner(true),
+    getCookieConsent: getConsent,
     showPrivacyPolicy,
     signOut,
     deleteAccount,
@@ -638,17 +689,29 @@ deleteListing,
     resumeListing
   };
 
+  async function savePendingPrivacyConsent() {
+    if(!client||!session)return;
+    const metadata=session.user.user_metadata||{};
+    let pending=null;
+    try{pending=JSON.parse(localStorage.getItem('usta_pending_privacy_consent')||'null');}catch(_){}
+    const version=metadata.privacy_consent_version|| (pending&&pending.version);
+    const consentedAt=metadata.privacy_consent_at|| (pending&&pending.consentedAt);
+    if(!version||!consentedAt)return;
+    const {error}=await client.from('personal_data_consents').upsert({user_id:session.user.id,policy_version:version,purpose:metadata.privacy_consent_purpose||'Создание аккаунта и предоставление функций USTA',consented_at:consentedAt,source:'signup'},{onConflict:'user_id,policy_version',ignoreDuplicates:true});
+    if(!error)localStorage.removeItem('usta_pending_privacy_consent');
+  }
+
   async function bootstrap() {
     client = initClient();
     window.USTA_AUTH.client = client;
     if (client) {
       const { data } = await client.auth.getSession();
       session = data.session;
-      if (session) await ensureProfile();
+      if (session) { await ensureProfile(); await savePendingPrivacyConsent(); }
       client.auth.onAuthStateChange(async (_event, nextSession) => {
         session = nextSession;
         window.USTA_AUTH.client = client;
-        if (session) await ensureProfile();
+        if (session) { await ensureProfile(); await savePendingPrivacyConsent(); }
         else profile = null;
         addPrivacyAndAccountMenu();
       });
@@ -665,6 +728,7 @@ deleteListing,
     }
 
     addPrivacyAndAccountMenu();
+    applyAnalyticsConsent(getConsent());
     showCookieBanner();
   }
 

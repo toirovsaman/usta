@@ -78,3 +78,23 @@ html.usta-dark .usta-modal-backdrop > .usta-policy-card {
 html.usta-dark .usta-auth-tabs{background:#1a2a40!important}
 html.usta-dark .usta-auth-tabs button{color:#bdcadd!important}
 html.usta-dark .usta-auth-tabs button.on{background:#f5c400!important;color:#17212f!important}
+
+/* USTA registration consent and email confirmation */
+.usta-consent-label{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid #dce5ef;border-radius:12px;background:#f7f9fc;color:#334155;font-size:12px;line-height:1.45}
+.usta-consent-label input{flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;accent-color:#173b72}
+.usta-consent-label a{color:#173b72;font-weight:750;text-decoration:underline}
+.usta-email-confirm-card{text-align:center;padding:24px 14px 18px;border:1px solid #e3eaf3;border-radius:20px;background:#f8faff}
+.usta-email-confirm-icon{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;margin:0 auto 14px;background:#173b72;color:#f2c62e;font-size:28px}
+.usta-email-confirm-card h3{margin:0 0 8px;font-size:20px;color:#173b72}
+.usta-email-confirm-card p{margin:0 auto 12px;max-width:320px;color:#475569;font-size:14px;line-height:1.55}
+.usta-email-confirm-card small{color:#748198;font-size:12px}
+.usta-admin-broadcast{display:grid;gap:9px;margin:20px 0;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--solid)}
+.usta-admin-broadcast h3,.usta-admin-broadcast p{margin:0}
+.usta-admin-broadcast textarea{width:100%;min-height:90px;resize:vertical;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--solid);color:var(--tx);font:inherit}
+.usta-admin-broadcast input{width:100%;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--solid);color:var(--tx)}
+.usta-admin-broadcast button.main{background:#173b72!important;color:#fff!important}
+html.usta-dark .usta-consent-label{background:#17263a;color:#dbe6f5;border-color:#30445d}
+html.usta-dark .usta-consent-label a{color:#f2c62e}
+html.usta-dark .usta-email-confirm-card{background:#17263a;border-color:#30445d}
+html.usta-dark .usta-email-confirm-card h3{color:#f2c62e}
+html.usta-dark .usta-email-confirm-card p{color:#dbe6f5}
