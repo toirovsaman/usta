@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v67/);
+  assert.match(sw, /usta-shell-v68/);
   assert.match(sw, /cache: "no-store"/);
 });
 
