@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v76/);
+  assert.match(sw, /usta-shell-v77/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -1028,7 +1028,7 @@ test('v75 sun and moon remain separately visible side by side in both themes', a
   assert.ok(draw.includes("'28%'"));
   assert.ok(draw.includes("'72%'"));
   assert.ok(draw.includes("button.style.opacity=active?'1':'.38'"));
-  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24'));
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
 });
