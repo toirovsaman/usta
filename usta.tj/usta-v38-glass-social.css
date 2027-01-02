@@ -1846,3 +1846,10 @@ body:not(.usta-chat-mode) .usta-card-gallery-frame>img,body:not(.usta-chat-mode)
 body:not(.usta-chat-mode) .usta-detail>.usta-detail-photo{height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important}
 body:not(.usta-chat-mode) .usta-profile-post img,body:not(.usta-chat-mode) .usta-profile-post video,body:not(.usta-chat-mode) .usta-profile-page .usta-profile-post img,body:not(.usta-chat-mode) .usta-profile-page .usta-profile-post video{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:#101318!important}
 @media(max-width:620px){body:not(.usta-chat-mode) #app{padding-bottom:calc(126px + env(safe-area-inset-bottom,0px))!important}body:not(.usta-chat-mode) .usta-card-gallery-frame,body:not(.usta-chat-mode) .usta-detail-gallery-frame{max-height:76svh!important}body:not(.usta-chat-mode) .usta-card-gallery-frame>img,body:not(.usta-chat-mode) .usta-card-gallery-frame>video,body:not(.usta-chat-mode) .usta-detail-gallery-frame>img,body:not(.usta-chat-mode) .usta-detail-gallery-frame>video,body:not(.usta-chat-mode) .usta-detail-photo>img,body:not(.usta-chat-mode) .usta-detail-photo>video{max-height:76svh!important}}
+
+/* v69 — make the home search field a reliable touch target. */
+.usta-hero-panel.usta-pro-search-panel{position:relative!important;z-index:4!important;pointer-events:auto!important}
+.usta-hero-panel.usta-pro-search-panel .usta-search{position:relative!important;z-index:5!important;pointer-events:auto!important}
+.usta-hero-panel.usta-pro-search-panel .usta-search input{position:relative!important;z-index:6!important;display:block!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;touch-action:manipulation!important;caret-color:#171717!important}
+.usta-hero-panel.usta-pro-search-panel .usta-search button{position:relative!important;z-index:6!important;pointer-events:auto!important;touch-action:manipulation!important}
+html.usta-dark .usta-hero-panel.usta-pro-search-panel .usta-search input{caret-color:#f5f7fa!important}
