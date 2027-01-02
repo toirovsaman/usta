@@ -1107,7 +1107,6 @@
     fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(file.size>100*1024*1024){fileInput.value='';toast('Файл должен быть меньше 100 МБ.');return;}pendingFile=file;pendingLocation=null;preview.textContent=file.name;});
     const sendMessage=async event=>{
       event.preventDefault();const body=input.value.trim();if(!body&&!pendingFile&&!pendingLocation)return;
-      if(!navigator.onLine){toast('Нет интернета. Отправка будет доступна после подключения.');return;}
       if(!navigator.onLine){toast('Нет интернета. Черновик останется в поле ввода — отправка доступна после подключения.');return;}
       send.disabled=true;let mediaPath=null,mediaType=null;activeSend={cancelled:false,controller:new AbortController()};cancelUpload.hidden=false;cancelUpload.disabled=false;cancelUpload.textContent='Отменить отправку';
       if(pendingFile){
@@ -1153,7 +1152,6 @@
     menuToggle.addEventListener('click',()=>{headerMenu.hidden=!headerMenu.hidden;});
     const headerActions=el('div',{className:'usta-chat-header-actions'},searchToggle,menuToggle,headerMenu);
     const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatInfo,headerActions);
-    const offlineStatus=el('div',{className:'usta-chat-offline-status'+(navigator.onLine?'':' is-offline'),textContent:navigator.onLine?'':'Нет подключения к интернету · сохранённые сообщения доступны'});
     const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,headerSearch,offlineStatus,thread,composer);
     const updateNetworkStatus=()=>{const offline=!navigator.onLine;offlineStatus.classList.toggle('is-offline',offline);offlineStatus.textContent=offline?'Нет подключения к интернету · сохранённые сообщения доступны':'Соединение восстановлено';};
     window.addEventListener('offline',updateNetworkStatus);
