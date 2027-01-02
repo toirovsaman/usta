@@ -985,11 +985,11 @@ test('listing gallery supports horizontal touch and pointer swipes while preserv
 test('theme selector keeps sun and moon as separate visible controls', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const draw = market.slice(market.indexOf('function drawThemeOrbs'), market.indexOf('function setTheme'));
-  assert.match(draw, /button\\.dataset\\.themeChoice/);
+  assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.match(draw, /'28%'/);
   assert.match(draw, /'72%'/);
-  assert.match(draw, /button\\.style\\.opacity='1'/);
-  assert.doesNotMatch(draw, /scale\\(|x:-4|\\.24|\\.38/);
+  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
 });
 
 
@@ -2007,11 +2007,11 @@ test('listing gallery supports horizontal touch and pointer swipes while preserv
 test('theme selector keeps sun and moon as separate visible controls', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const draw = market.slice(market.indexOf('function drawThemeOrbs'), market.indexOf('function setTheme'));
-  assert.match(draw, /button\\.dataset\\.themeChoice/);
+  assert.ok(draw.includes('button.dataset.themeChoice'));
   assert.match(draw, /'28%'/);
   assert.match(draw, /'72%'/);
-  assert.match(draw, /button\\.style\\.opacity='1'/);
-  assert.doesNotMatch(draw, /scale\\(|x:-4|\\.24|\\.38/);
+  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
 });
 
 
@@ -2047,8 +2047,8 @@ test('v75 sun and moon remain separately visible side by side in both themes', a
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const draw = market.slice(market.indexOf('function drawThemeOrbs'), market.indexOf('function setTheme'));
   assert.match(draw, /data-theme-choice==='light'\?'28%'\s*:\s*'72%'/);
-  assert.match(draw, /button\.style\.opacity='1'/);
-  assert.doesNotMatch(draw, /scale\(|x:-4|opacity.*\.24|opacity.*\.38/);
+  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
   assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
 });
