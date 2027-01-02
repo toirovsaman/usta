@@ -259,6 +259,7 @@
     let link=document.head.querySelector('link[rel="canonical"]');
     if(!link){link=document.createElement('link');link.rel='canonical';document.head.append(link);}
     link.href=canonical;
+    window.dispatchEvent(new CustomEvent('usta:seo-updated',{detail:{title:safeTitle,url:canonical}}));
   }
 
   function applyListingSeo(item) {
