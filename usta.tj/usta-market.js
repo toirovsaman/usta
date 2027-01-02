@@ -2026,7 +2026,7 @@
     const detail = el('section', { className: 'usta-detail' });
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     let detailGalleryDots=null;
-    const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? item.photos : (item.photo ? [item.photo] : []));
+    const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
       photo.classList.add('has-gallery');
       const track=el('div',{className:'usta-card-gallery-track usta-detail-gallery-track','aria-label':'Фото и видео публикации'});
