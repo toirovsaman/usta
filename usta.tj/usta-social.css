@@ -241,3 +241,25 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble{background:linear-gra
 html.usta-dark .usta-notifications-page-heading{background:#0b1422!important}
 html.usta-dark .usta-notification-item.is-unread{background:rgba(245,196,0,.09)!important}
 html.usta-dark .usta-notification-avatar{background:#26364b!important;color:#edf4ff!important}
+
+/* Compact list rows for direct chats, groups and channels */
+.usta-conversation-card{
+  height:30px!important;
+  min-height:30px!important;
+  max-height:30px!important;
+  padding:0 8px!important;
+  gap:8px!important;
+  overflow:hidden!important;
+}
+.usta-conversation-avatar{
+  width:26px!important;
+  height:26px!important;
+  flex:0 0 26px!important;
+  font-size:12px!important;
+}
+.usta-conversation-copy{gap:0!important;min-height:0!important}
+.usta-conversation-copy strong,.usta-conversation-copy small{
+  line-height:14px!important;
+  font-size:11px!important;
+}
+.usta-conversation-time{margin-top:0!important;font-size:9px!important}
