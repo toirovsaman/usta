@@ -1162,3 +1162,15 @@ test('authentication dialog can be dismissed by close button, backdrop and Escap
   assert.match(auth, /removeEventListener\('keydown', authModalKeyHandler\)/);
   assert.match(styles, /\.usta-auth-close:focus-visible/);
 });
+
+test('auth modal close-control assets are refreshed in the HTML and service-worker shell', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const sw = await readFile(new URL('sw.js', root), 'utf8');
+  const authCss = html.match(/usta-auth\.css\?([^"]+)/)?.[1];
+  const authJs = html.match(/usta-auth\.js\?([^"]+)/)?.[1];
+  assert.ok(authCss && authJs, 'auth assets must have cache-busting versions');
+  assert.ok(sw.includes('./usta-auth.css?' + authCss), 'service worker must precache the exact auth CSS URL');
+  assert.ok(sw.includes('./usta-auth.js?' + authJs), 'service worker must precache the exact auth JS URL');
+  assert.match(html, /sw\.js\?v=95/);
+  assert.match(sw, /usta-shell-v95/);
+});
