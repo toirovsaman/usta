@@ -2919,14 +2919,96 @@
   }
 
   async function renderAdminDashboard() {
-    const auth=window.USTA_AUTH;if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));return;}
-    app().replaceChildren(renderLoadingSkeleton('feed',5));
-    const {data,error}=await auth.client.rpc('get_usta_admin_dashboard');
-    if(error){app().replaceChildren(emptyState('Не удалось загрузить аналитику',error.message));return;}
-    const labels=[['visits_total','Все просмотры'],['visits_24h','Просмотры за 24 ч'],['visitors_24h','Посетители за 24 ч'],['visits_7d','Просмотры за 7 дней'],['visitors_7d','Посетители за 7 дней'],['users_total','Пользователи'],['users_24h','Новые за 24 ч'],['users_7d','Новые за 7 дней'],['listings_total','Все объявления'],['listings_active','Активные объявления'],['listings_pending','Ожидают оплаты'],['listing_views_total','Просмотры объявлений'],['messages_total','Сообщения'],['communities_total','Сообщества'],['community_members_total','Участники сообществ'],['community_posts_total','Публикации сообществ'],['stories_active','Активные истории'],['subscriptions_active','Активные подписки']];
-    const cards=el('div',{className:'usta-admin-metrics'});labels.forEach(([key,label])=>cards.append(el('article',{className:'usta-admin-metric'},el('span',{textContent:label}),el('strong',{textContent:Number(data[key]||0).toLocaleString('ru-RU')}))));
-    const days=data.visits_by_day||[];const maxViews=Math.max(1,...days.map(day=>Number(day.views||0)));const chart=el('div',{className:'usta-admin-chart'});days.forEach(day=>chart.append(el('div',{className:'usta-admin-day'},el('strong',{textContent:String(day.views||0)}),el('span',{className:'usta-admin-bar',style:'height:'+Math.max(3,Math.round(Number(day.views||0)/maxViews*88))+'px'}),el('small',{textContent:new Date(day.date).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}))));const routes=el('div',{className:'usta-admin-routes'});(data.top_routes||[]).forEach(item=>routes.append(el('div',{className:'usta-admin-route'},el('span',{textContent:item.route}),el('strong',{textContent:Number(item.views||0).toLocaleString('ru-RU')}))));const activity=el('div',{className:'usta-admin-activity'});(data.recent_activity||[]).forEach(item=>activity.append(el('div',{className:'usta-admin-activity-row'},el('span',{textContent:item.route}),el('time',{textContent:new Date(item.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}))));const page=el('section',{className:'usta-admin-dashboard'},el('div',{className:'usta-admin-heading'},el('div',{},el('h1',{textContent:'USTA · Dashboard'}),el('p',{textContent:'Общая статистика платформы'})),el('button',{type:'button',className:'usta-secondary-button',textContent:'Обновить',onclick:()=>renderAdminDashboard()})),cards,el('section',{className:'usta-admin-section'},el('h2',{textContent:'Посещения за 7 дней'}),chart),el('section',{className:'usta-admin-section'},el('h2',{textContent:'Популярные разделы'}),routes),el('section',{className:'usta-admin-section'},el('h2',{textContent:'Последняя активность'}),activity),el('p',{className:'usta-admin-updated',textContent:'Обновлено: '+new Date(data.generated_at||Date.now()).toLocaleString('ru-RU')}));
+    const auth=window.USTA_AUTH;
+    if(!auth||!auth.session||!auth.profile||auth.profile.role!=='admin'){
+      app().replaceChildren(emptyState('Доступ запрещён','Админ-панель доступна только администратору.'));
+      return;
+    }
+    const page=el('section',{className:'usta-admin-dashboard'});
+    const iconPaths={
+      overview:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
+      traffic:'M3 3v18h18M7 14l4-4 4 3 6-7',
+      content:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',
+      activity:'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+      refresh:'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3'
+    };
+    const makeIcon=(name)=>{
+      const wrap=el('span',{className:'usta-admin-icon','aria-hidden':'true'});
+      wrap.innerHTML='<svg viewBox="0 0 24 24"><path d="'+iconPaths[name]+'"/></svg>';
+      return wrap;
+    };
+    const heading=el('header',{className:'usta-admin-topbar'},
+      el('div',{className:'usta-admin-brand'},el('span',{className:'usta-admin-brand-mark',textContent:'U'}),el('div',{},el('strong',{textContent:'USTA Admin'}),el('small',{textContent:'Панель управления'}))),
+      el('div',{className:'usta-admin-top-actions'},el('span',{className:'usta-admin-secure'},'Защищённый доступ'),el('button',{type:'button',className:'usta-admin-refresh','aria-label':'Обновить данные',title:'Обновить данные',onclick:()=>renderAdminDashboard()},makeIcon('refresh'))));
+    const sidebar=el('aside',{className:'usta-admin-sidebar','aria-label':'Разделы дашборда'});
+    const main=el('div',{className:'usta-admin-main'});
+    const sections=[
+      ['overview','Обзор','Общая картина платформы'],
+      ['traffic','Посещаемость','Просмотры и популярные разделы'],
+      ['content','Контент','Объявления и сообщества'],
+      ['activity','Активность','Последние действия']
+    ];
+    const panels={};
+    sections.forEach(([key,label,desc],index)=>{
+      const button=el('button',{type:'button',className:'usta-admin-nav'+(index===0?' is-active':''),'aria-current':index===0?'page':null,onclick:()=>{
+        sidebar.querySelectorAll('.usta-admin-nav').forEach(x=>{x.classList.remove('is-active');x.removeAttribute('aria-current');});
+        button.classList.add('is-active');button.setAttribute('aria-current','page');
+        Object.entries(panels).forEach(([name,node])=>node.hidden=name!==key);
+        const title=main.querySelector('.usta-admin-page-title');if(title)title.textContent=label;
+        const subtitle=main.querySelector('.usta-admin-page-subtitle');if(subtitle)subtitle.textContent=desc;
+      }},makeIcon(key),el('span',{textContent:label}));
+      sidebar.append(button);
+    });
+    const titlebar=el('div',{className:'usta-admin-page-heading'},el('div',{},el('h1',{className:'usta-admin-page-title',textContent:'Обзор'}),el('p',{className:'usta-admin-page-subtitle',textContent:'Общая картина платформы'})),el('span',{className:'usta-admin-live'},el('i',{}),'Данные платформы'));
+    main.append(titlebar);
+    sections.forEach(([key])=>{const panel=el('section',{className:'usta-admin-panel',hidden:key!=='overview'});panels[key]=panel;main.append(panel);});
+    page.append(heading,el('div',{className:'usta-admin-layout'},sidebar,main));
     app().replaceChildren(page);
+    const loading=el('div',{className:'usta-admin-loading'},el('span',{className:'usta-admin-loader'}),el('span',{textContent:'Загружаем статистику…'}));
+    panels.overview.append(loading);
+    let result;
+    try{
+      result=await Promise.race([
+        auth.client.rpc('get_usta_admin_dashboard'),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error('Сервер не ответил за 12 секунд. Проверьте соединение и повторите попытку.')),12000))
+      ]);
+    }catch(error){
+      if(route!=='admin')return;
+      loading.replaceChildren(el('strong',{textContent:'Не удалось получить данные'}),el('span',{textContent:error.message||'Проверьте подключение.'}),el('button',{type:'button',className:'usta-admin-retry',textContent:'Повторить',onclick:()=>renderAdminDashboard()}));
+      return;
+    }
+    if(route!=='admin'||!page.isConnected)return;
+    const {data,error}=result||{};
+    if(error||!data){
+      loading.replaceChildren(el('strong',{textContent:'Не удалось загрузить аналитику'}),el('span',{textContent:error&&error.message?error.message:'Сервер не вернул данные.'}),el('button',{type:'button',className:'usta-admin-retry',textContent:'Повторить',onclick:()=>renderAdminDashboard()}));
+      return;
+    }
+    const labels=[
+      ['visits_total','Все просмотры','eye'],['visits_24h','Просмотры за 24 ч','clock'],['visitors_24h','Посетители за 24 ч','users'],
+      ['visits_7d','Просмотры за 7 дней','chart'],['visitors_7d','Посетители за 7 дней','users'],['users_total','Пользователи','users'],
+      ['users_24h','Новые за 24 ч','userplus'],['users_7d','Новые за 7 дней','userplus'],['listings_total','Все объявления','list'],
+      ['listings_active','Активные объявления','check'],['listings_pending','Ожидают оплаты','hourglass'],['listing_views_total','Просмотры объявлений','eye'],
+      ['messages_total','Сообщения','message'],['communities_total','Сообщества','community'],['community_members_total','Участники сообществ','users'],
+      ['community_posts_total','Публикации сообществ','file'],['stories_active','Активные истории','story'],['subscriptions_active','Активные подписки','star']
+    ];
+    const metricGrid=el('div',{className:'usta-admin-metrics'});
+    labels.forEach(([key,label],i)=>metricGrid.append(el('article',{className:'usta-admin-metric'},el('span',{className:'usta-admin-metric-index',textContent:String(i+1).padStart(2,'0')}),el('small',{textContent:label}),el('strong',{textContent:Number(data[key]||0).toLocaleString('ru-RU')}))));
+    panels.overview.append(metricGrid,el('p',{className:'usta-admin-updated',textContent:'Последнее обновление: '+new Date(data.generated_at||Date.now()).toLocaleString('ru-RU')}));
+    const days=data.visits_by_day||[];
+    const maxViews=Math.max(1,...days.map(day=>Number(day.views||0)));
+    const chart=el('div',{className:'usta-admin-chart'});
+    days.forEach(day=>chart.append(el('div',{className:'usta-admin-day'},el('strong',{textContent:String(day.views||0)}),el('span',{className:'usta-admin-bar',style:'height:'+Math.max(4,Math.round(Number(day.views||0)/maxViews*112))+'px'}),el('small',{textContent:new Date(day.date).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}))));
+    panels.traffic.append(el('div',{className:'usta-admin-section'},el('h2',{textContent:'Посещения за 7 дней'}),chart));
+    const routes=el('div',{className:'usta-admin-routes'});
+    (data.top_routes||[]).forEach(item=>routes.append(el('div',{className:'usta-admin-route'},el('span',{textContent:item.route}),el('strong',{textContent:Number(item.views||0).toLocaleString('ru-RU')}))));
+    panels.traffic.append(el('div',{className:'usta-admin-section'},el('h2',{textContent:'Популярные разделы'}),routes));
+    const contentGrid=el('div',{className:'usta-admin-metrics'});
+    [['listings_total','Все объявления'],['listings_active','Активные объявления'],['listings_pending','Ожидают оплаты'],['communities_total','Сообщества'],['community_posts_total','Публикации'],['stories_active','Активные истории'],['subscriptions_active','Подписки']].forEach(([key,label])=>contentGrid.append(el('article',{className:'usta-admin-metric'},el('small',{textContent:label}),el('strong',{textContent:Number(data[key]||0).toLocaleString('ru-RU')}))));
+    panels.content.append(contentGrid);
+    const activity=el('div',{className:'usta-admin-activity'});
+    (data.recent_activity||[]).forEach(item=>activity.append(el('div',{className:'usta-admin-activity-row'},el('span',{textContent:item.route}),el('time',{textContent:new Date(item.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}))));
+    if(!activity.children.length)activity.append(el('p',{className:'usta-admin-empty',textContent:'Пока нет записей активности.'}));
+    panels.activity.append(activity);
   }
 
   async function render() {
@@ -2941,7 +3023,7 @@
       window.USTA_AUTH.client.removeChannel(communityFeedChannel);communityFeedChannel=null;
     }
     const routeAtRender=route;
-    if(!listingsLoadedAt)await loadListings();
+    if(route!=='admin'&&!listingsLoadedAt)await loadListings();
     else if(Date.now()-listingsLoadedAt>=15000){
       loadListings().then(()=>{
         if(route!==routeAtRender)return;
