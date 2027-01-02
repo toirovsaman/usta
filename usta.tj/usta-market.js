@@ -1988,6 +1988,7 @@
     const photo = el('div', { className: 'usta-detail-photo usta-photo-gallery' });
     const detailPhotos = item.photos && item.photos.length ? item.photos : (item.photo ? [item.photo] : []);
     if (detailPhotos.length) {
+      photo.classList.add('has-gallery');
       const track=el('div',{className:'usta-card-gallery-track usta-detail-gallery-track','aria-label':'Фото и видео публикации'});
       const dots=el('div',{className:'usta-detail-gallery-dots','aria-label':'Положение в галерее'});
       const dotNodes=detailPhotos.map((_,index)=>el('button',{type:'button',className:'usta-detail-gallery-dot'+(index===0?' active':''),'aria-label':'Показать слайд '+(index+1),onclick:()=>track.scrollTo({left:index*Math.max(1,track.clientWidth),behavior:'smooth'})}));
