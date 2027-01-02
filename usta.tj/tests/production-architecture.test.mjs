@@ -1095,3 +1095,12 @@ test('v77 own messages can be edited or deleted and theme inactive orb is transl
   assert.match(styles, /data-theme-choice="dark"\]\.is-active\{filter:drop-shadow/);
   assert.match(index, /usta-market\.js\?v=77/);
 });
+
+
+test('search route is persisted and restored from the URL hash', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const persist = market.slice(market.indexOf('function persistNavigationState'), market.indexOf('function restoreNavigationState'));
+  const restore = market.slice(market.indexOf('function restoreNavigationState'), market.indexOf('async function trackPageView'));
+  assert.match(persist, /const allowed=\[[^\]]*'search'/);
+  assert.match(restore, /const allowed=\[[^\]]*'search'/);
+});
