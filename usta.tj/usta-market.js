@@ -1005,6 +1005,11 @@
     if(conversationError||!conversation){app().replaceChildren(emptyState('Чат недоступен','Переписка не найдена или у вас нет доступа.'));return;}
     if(conversation.buyer_id!==userId&&conversation.seller_id!==userId){app().replaceChildren(emptyState('Нет доступа','Эта переписка вам не принадлежит.'));return;}
     const peerId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
+    const {data:chatProfiles}=await client.from('public_profiles').select('id,full_name,username,avatar_url').in('id',[userId,peerId]);
+    const profileMap=new Map((chatProfiles||[]).map(profile=>[profile.id,profile]));
+    const otherProfile=profileMap.get(peerId)||{};
+    const myProfile=profileMap.get(userId)||{};
+    const chatName=otherProfile.full_name||(otherProfile.username?'@'+otherProfile.username:conversation.listing_title||'Сообщение');
     const {data:peerRows,error:peerRowsError}=await client.from('conversations').select('id,buyer_id,seller_id').or('buyer_id.eq.'+userId+',seller_id.eq.'+userId);
     if(peerRowsError){app().replaceChildren(emptyState('Не удалось загрузить переписку',peerRowsError.message));return;}
     const hiddenForPeer=await client.from('chat_hidden_conversations').select('conversation_id').eq('user_id',userId);
@@ -1042,8 +1047,13 @@
         const href='https://www.google.com/maps?q='+encodeURIComponent(message.latitude+','+message.longitude);
         bubble.append(el('a',{className:'usta-chat-location-link',href,target:'_blank',rel:'noopener noreferrer',textContent:'⌖ Открыть местоположение'}));
       }
-      bubble.append(el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(message.edited_at?' · изменено':'')}));
-      const row=el('div',{className:'usta-message-row'+(message.sender_id===userId?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble);
+      const isMine=message.sender_id===userId;
+      const author=isMine?myProfile:otherProfile;
+      const authorName=isMine?(author.full_name||(author.username?'@'+author.username:'Вы')):(author.full_name||(author.username?'@'+author.username:chatName));
+      const authorAvatar=el('span',{className:'usta-message-author-avatar'});
+      if(author.avatar_url)authorAvatar.append(el('img',{src:author.avatar_url,alt:'',loading:'lazy'}));else authorAvatar.textContent=authorName.trim().charAt(0).toUpperCase()||'U';
+      const meta=el('div',{className:'usta-message-meta'},authorAvatar,el('strong',{textContent:authorName}),el('time',{textContent:date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(message.edited_at?' · изменено':'')}),...(isMine?[el('span',{className:'usta-message-checks','aria-label':message.read_at?'Прочитано':'Отправлено',textContent:message.read_at?'✓✓':'✓'})]:[]));
+      const row=el('div',{className:'usta-message-row'+(isMine?' mine':''),dataset:{dayKey:date.toLocaleDateString('ru-RU')}},bubble,meta);
       if(message.sender_id===userId){
         const controls=el('div',{className:'usta-message-own-actions'});
         controls.append(
@@ -1054,17 +1064,15 @@
       thread.append(row);
     };
     for(const message of messages||[])await appendMessage(message);
-    const otherId=conversation.buyer_id===userId?conversation.seller_id:conversation.buyer_id;
-    const {data:otherProfile}=await client.from('public_profiles').select('full_name,username,avatar_url').eq('id',otherId).maybeSingle();
-    const chatName=otherProfile?.full_name||(otherProfile?.username?'@'+otherProfile.username:conversation.listing_title||'Сообщение');
-    const chatAvatar=el('span',{className:'usta-conversation-avatar'});if(otherProfile?.avatar_url)chatAvatar.append(el('img',{src:otherProfile.avatar_url,alt:'',loading:'lazy'}));else chatAvatar.textContent=chatName.trim().charAt(0).toUpperCase()||'U';
+    const chatAvatar=el('span',{className:'usta-conversation-avatar'});if(otherProfile.avatar_url)chatAvatar.append(el('img',{src:otherProfile.avatar_url,alt:'',loading:'lazy'}));else chatAvatar.textContent=chatName.trim().charAt(0).toUpperCase()||'U';
     const composer=el('form',{className:'usta-message-composer usta-telegram-composer'});
     const input=el('textarea',{rows:1,maxLength:4000,placeholder:'Сообщение…'});
     const fileInput=el('input',{type:'file',accept:'image/*,video/*,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip',className:'usta-chat-file-input'});
     const preview=el('small',{className:'usta-chat-attachment-preview'});
     let pendingFile=null,pendingLocation=null,activeSend=null;
     const send=el('button',{type:'submit',className:'usta-chat-send',textContent:'➤','aria-label':'Отправить'});
-    const attach=el('button',{type:'button',className:'usta-chat-tool usta-chat-attach',textContent:'＋','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
+    const emoji=el('button',{type:'button',className:'usta-chat-tool usta-chat-emoji',textContent:'☺','aria-label':'Добавить эмодзи',onclick:()=>{const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;input.setRangeText('🙂',start,end,'end');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}});
+    const attach=el('button',{type:'button',className:'usta-chat-tool usta-chat-attach',textContent:'⌁','aria-label':'Прикрепить',onclick:()=>attachMenu.hidden=!attachMenu.hidden});
     const attachMenu=el('div',{className:'usta-chat-attach-menu',hidden:true});
     const chooseAttachment=(label,accept)=>el('button',{type:'button',textContent:label,onclick:()=>{fileInput.accept=accept;attachMenu.hidden=true;fileInput.click();}});
     const locationChoice=el('button',{type:'button',textContent:'Местоположение',onclick:()=>{
@@ -1107,12 +1115,22 @@
       await appendMessage(sent);thread.scrollTop=thread.scrollHeight;
     };
     composer.addEventListener('submit',sendMessage);
-    const field=el('div',{className:'usta-chat-input-field'},attach,attachMenu,input,send);
+    const field=el('div',{className:'usta-chat-input-field'},emoji,attach,attachMenu,input,send);
     const cancelUpload=el('button',{type:'button',className:'usta-chat-cancel-upload',textContent:'Отменить отправку',hidden:true,onclick:()=>{if(activeSend){activeSend.cancelled=true;activeSend.controller?.abort();cancelUpload.disabled=true;cancelUpload.textContent='Отменяем…';}}});
     const toolRow=el('div',{className:'usta-chat-tool-row'},preview,fileInput,cancelUpload);
     composer.append(toolRow,field);
-    const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatAvatar,el('div',{className:'usta-chat-person'},el('strong',{textContent:chatName})));
-    const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,thread,composer);
+    const chatInfo=el('button',{type:'button',className:'usta-chat-header-info','aria-label':'Информация о чате',onclick:()=>{const panel=el('div',{className:'usta-chat-info-overlay'},el('section',{className:'usta-chat-info-panel'},chatAvatar.cloneNode(true),el('h2',{textContent:chatName}),el('p',{textContent:conversation.listing_title&&conversation.listing_title!=='Личное сообщение'?conversation.listing_title:'Личная переписка'}),el('button',{type:'button',className:'usta-chat-info-close',textContent:'Закрыть',onclick:()=>panel.remove()})));panel.addEventListener('click',event=>{if(event.target===panel)panel.remove();});chatShell.append(panel);}} ,chatAvatar.cloneNode(true),el('span',{className:'usta-chat-person'},el('strong',{textContent:chatName}),el('small',{textContent:'нажмите для информации'})));
+    const searchToggle=el('button',{type:'button',className:'usta-chat-header-action',title:'Поиск по сообщениям','aria-label':'Поиск по сообщениям',textContent:'⌕'});
+    const headerSearch=el('input',{type:'search',className:'usta-chat-inline-search',placeholder:'Поиск по сообщениям…',hidden:true});
+    searchToggle.addEventListener('click',()=>{headerSearch.hidden=!headerSearch.hidden;if(!headerSearch.hidden)headerSearch.focus();else{headerSearch.value='';thread.querySelectorAll('.usta-message-row').forEach(row=>row.hidden=false);}});
+    headerSearch.addEventListener('input',()=>{const q=headerSearch.value.trim().toLocaleLowerCase('ru');thread.querySelectorAll('.usta-message-row').forEach(row=>{row.hidden=!!q&&!row.textContent.toLocaleLowerCase('ru').includes(q);});});
+    const menuToggle=el('button',{type:'button',className:'usta-chat-header-action',title:'Меню','aria-label':'Меню',textContent:'⋮'});
+    const headerMenu=el('div',{className:'usta-chat-header-menu',hidden:true});
+    headerMenu.append(el('button',{type:'button',textContent:'Поиск по сообщениям',onclick:()=>{headerMenu.hidden=true;searchToggle.click();}}));
+    menuToggle.addEventListener('click',()=>{headerMenu.hidden=!headerMenu.hidden;});
+    const headerActions=el('div',{className:'usta-chat-header-actions'},searchToggle,menuToggle,headerMenu);
+    const chatHeader=el('header',{className:'usta-message-heading usta-telegram-chat-header'},back,chatInfo,headerActions);
+    const chatShell=el('section',{className:'usta-chat-shell usta-telegram-chat'},chatHeader,headerSearch,thread,composer);
     app().replaceChildren(chatShell);thread.scrollTop=thread.scrollHeight;
     messageChannel=client.channel('usta-chat-'+conversationId).on('postgres_changes',{event:'*',schema:'public',table:'conversation_messages'},payload=>{
       messageListCache=null;
