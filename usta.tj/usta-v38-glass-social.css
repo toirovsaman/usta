@@ -2157,3 +2157,24 @@ body:not(.usta-chat-mode) .usta-card-gallery-dots-inline .usta-card-gallery-dot.
 .usta-video-sound-toggle:active{transform:scale(.92)!important}
 .usta-video-sound-toggle svg{display:block;width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 @media(prefers-reduced-motion:reduce){.usta-video-sound-toggle{transition:none!important}}
+
+
+/* USTA feed gallery: pagination at bottom-center; like controls stay left. */
+body:not(.usta-chat-mode) .usta-card-gallery-dots-inline{
+  top:auto!important;
+  bottom:12px!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+  justify-content:center!important;
+}
+body:not(.usta-chat-mode) .usta-post-actions{
+  display:flex!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+}
+body:not(.usta-chat-mode) .usta-post-actions .usta-post-like,
+body:not(.usta-chat-mode) .usta-post-actions .usta-post-like-count{
+  flex:0 0 auto!important;
+}
