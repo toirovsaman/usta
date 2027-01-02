@@ -31,7 +31,7 @@ using (
   and (storage.foldername(name))[2] = (select auth.uid())::text
   and exists (
     select 1 from public.conversations c
-    where c.id::text = (storage.foldername(name))[1]
+    where c.id::text = (storage.foldername(storage.objects.name))[1]
       and (c.buyer_id = (select auth.uid()) or c.seller_id = (select auth.uid()))
   )
 );
@@ -43,9 +43,9 @@ using (
   bucket_id = 'community-media'
   and exists (
     select 1 from public.communities c
-    where c.id::text = (storage.foldername(name))[1]
+    where c.id::text = (storage.foldername(storage.objects.name))[1]
       and (
-        (split_part(name, '/', 3) like 'avatar-%' and c.visibility = 'public')
+        (split_part(storage.objects.name, '/', 3) like 'avatar-%' and c.visibility = 'public')
         or c.owner_id = (select auth.uid())
         or exists (
           select 1 from public.community_members cm
