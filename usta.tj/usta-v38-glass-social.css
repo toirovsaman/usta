@@ -2050,3 +2050,40 @@ html.usta-dark .usta-share-icon-button.copy{background:#293548!important}
 .usta-share-external button.copy svg{stroke-width:1.9!important}
 .usta-share-external button:active,.usta-share-target:active{transform:scale(.97)!important}
 html.usta-dark .usta-share-external button{background:#303844!important;color:#fff!important}
+
+
+/* USTA v81 — moving shimmer, not a static glossy skeleton. */
+@keyframes usta-skeleton-shimmer-v81{
+  0%{background-position:220% 0!important}
+  100%{background-position:-220% 0!important}
+}
+.usta-loading-skeleton .usta-skeleton-avatar,
+.usta-loading-skeleton .usta-skeleton-line,
+.usta-loading-skeleton .usta-skeleton-media,
+.usta-loading-skeleton .usta-skeleton-time,
+.usta-media-placeholder{
+  background-image:linear-gradient(105deg,#e7eaee 0%,#e7eaee 34%,#ffffff 48%,#dfe4e9 58%,#e7eaee 72%)!important;
+  background-size:240% 100%!important;
+  animation:usta-skeleton-shimmer-v81 1.05s linear infinite!important;
+  will-change:background-position;
+}
+.usta-loading-skeleton .usta-skeleton-time{
+  background-image:linear-gradient(105deg,#e7eaee 0%,#e7eaee 34%,#ffffff 48%,#dfe4e9 58%,#e7eaee 72%)!important;
+}
+html.usta-dark .usta-loading-skeleton .usta-skeleton-avatar,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-line,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-media,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-time,
+html.usta-dark .usta-media-placeholder{
+  background-image:linear-gradient(105deg,#28313d 0%,#28313d 34%,#647184 49%,#354150 59%,#28313d 74%)!important;
+  background-size:240% 100%!important;
+  animation:usta-skeleton-shimmer-v81 1.05s linear infinite!important;
+}
+/* Loading shimmer intentionally remains visible even when the OS reduces decorative motion. */
+@media(prefers-reduced-motion:reduce){
+  .usta-loading-skeleton .usta-skeleton-avatar,
+  .usta-loading-skeleton .usta-skeleton-line,
+  .usta-loading-skeleton .usta-skeleton-media,
+  .usta-loading-skeleton .usta-skeleton-time,
+  .usta-media-placeholder{animation:usta-skeleton-shimmer-v81 1.35s linear infinite!important}
+}
