@@ -959,3 +959,10 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(styles, /usta-orb-shine/);
   assert.match(index, /usta-market\.js\?v=71/);
 });
+
+
+test('theme orbs are initialized only after the drawer controls are attached', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  assert.match(market, /content\.append\(menu,settings\);\s*setTheme\(document\.documentElement\.classList\.contains\('usta-dark'\)\);/);
+  assert.doesNotMatch(market, /appearance\.append\(orbit\);\s*setTheme\(/);
+});
