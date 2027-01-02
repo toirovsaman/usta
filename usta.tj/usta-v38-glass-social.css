@@ -1942,3 +1942,34 @@ body:not(.usta-chat-mode) .usta-card-gallery-track,body:not(.usta-chat-mode) .us
 .usta-theme-orb[data-theme-choice="dark"]{left:72%!important}
 .usta-theme-orb.is-active{opacity:1!important;filter:drop-shadow(0 0 11px rgba(255,205,70,.55))!important}
 .usta-theme-orb:not(.is-active){opacity:1!important;filter:drop-shadow(0 0 3px rgba(140,150,165,.2))!important}
+
+
+/* USTA v76 — fix the touch-action cascade that blocked horizontal media swipes on Android. */
+html,body{touch-action:pan-x pan-y!important}
+body:not(.usta-chat-mode) #app{touch-action:pan-x pan-y!important}
+body:not(.usta-chat-mode) .usta-detail{touch-action:pan-x pan-y!important}
+body:not(.usta-chat-mode) .usta-detail>.usta-detail-photo.has-gallery{touch-action:pan-x pan-y!important}
+body:not(.usta-chat-mode) .usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track{
+  touch-action:pan-x pan-y!important;overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;scroll-snap-type:x mandatory!important;
+  overscroll-behavior-x:contain!important;scrollbar-width:none!important;
+}
+body:not(.usta-chat-mode) .usta-detail>.usta-detail-photo.has-gallery>.usta-detail-gallery-track::-webkit-scrollbar,
+body:not(.usta-chat-mode) .usta-card-gallery-track::-webkit-scrollbar,
+body:not(.usta-chat-mode) .usta-community-post-track::-webkit-scrollbar{display:none!important}
+body:not(.usta-chat-mode) .usta-card-gallery{touch-action:pan-x pan-y!important}
+body:not(.usta-chat-mode) .usta-card-gallery-track,
+body:not(.usta-chat-mode) .usta-community-post-track{
+  touch-action:pan-x pan-y!important;overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;scroll-snap-type:x mandatory!important;
+  overscroll-behavior-x:contain!important;scrollbar-width:none!important;
+}
+body:not(.usta-chat-mode) .usta-detail-gallery-frame,
+body:not(.usta-chat-mode) .usta-card-gallery-frame,
+body:not(.usta-chat-mode) .usta-community-media-frame{scroll-snap-align:start!important;scroll-snap-stop:always!important}
+body:not(.usta-chat-mode) .usta-detail-gallery-frame img,
+body:not(.usta-chat-mode) .usta-detail-gallery-frame video,
+body:not(.usta-chat-mode) .usta-card-gallery-frame img,
+body:not(.usta-chat-mode) .usta-card-gallery-frame video,
+body:not(.usta-chat-mode) .usta-community-media-frame img,
+body:not(.usta-chat-mode) .usta-community-media-frame video{touch-action:pan-x pan-y!important;-webkit-user-drag:none!important}
