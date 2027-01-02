@@ -719,7 +719,7 @@
         const cancelCommunityPost=async()=>{
           if(!confirm('Отменить отправку? Сообщение и вложения будут удалены у всех участников.'))return;
           postCard.classList.add('is-removing');
-          if(post.media_paths?.length)await client.storage.from('community-media').remove(post.media_paths);
+          if(post.media_paths?.length){const fileRemoval=await client.storage.from('community-media').remove(post.media_paths);if(fileRemoval.error){postCard.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложения.');return;}}
           const removed=await client.from('community_posts').delete().eq('id',post.id).eq('author_id',userId);
           if(removed.error){postCard.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
           postCard.remove();
@@ -927,7 +927,7 @@
         const cancelOwnMessage=async()=>{
           if(!confirm('Отменить отправку? Сообщение и вложение будут удалены у всех участников.'))return;
           row.classList.add('is-removing');
-          if(message.media_path)await client.storage.from('chat-media').remove([message.media_path]);
+          if(message.media_path){const fileRemoval=await client.storage.from('chat-media').remove([message.media_path]);if(fileRemoval.error){row.classList.remove('is-removing');toast(fileRemoval.error.message||'Не удалось удалить вложение.');return;}}
           const removed=await client.from('conversation_messages').delete().eq('id',message.id).eq('sender_id',userId);
           if(removed.error){row.classList.remove('is-removing');toast(removed.error.message||'Не удалось отменить отправку.');return;}
           row.remove();messageListCache=null;
