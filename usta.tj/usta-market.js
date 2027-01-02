@@ -1233,7 +1233,7 @@
       el('time',{textContent:storyAge(story.created_at)}),soundButton,
       el('button',{type:'button',className:'usta-story-close',textContent:'×','aria-label':'Закрыть',onclick:close}));
     const isStoryVideo=isVideoMedia(story.media_url);
-    const media=isStoryVideo?el('video',{src:story.media_url,autoplay:true,muted:true,loop:true,playsInline:true,preload:'auto'}):el('img',{src:story.media_url,alt:story.caption||'История'});
+    const media=isVideoMedia(story.media_url)?el('video',{src:story.media_url,autoplay:true,muted:true,loop:true,playsInline:true,preload:'auto'}):el('img',{src:story.media_url,alt:story.caption||'История'});
     const musicAudio=story.music_url?el('audio',{className:'usta-story-audio',src:story.music_url,preload:'auto',loop:true}):null;
     let soundAvailable=!!story.music_url;
     const updateSoundButton=()=>{
