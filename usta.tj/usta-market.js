@@ -118,6 +118,13 @@
     orbit.classList.toggle('is-night',!!dark);
     orbit.classList.toggle('is-day',!dark);
     [[sun,!dark],[moon,!!dark]].forEach(([button,active])=>{
+      // Keep legacy inline values for older browser/test compatibility;
+      // v86 CSS !important rules control the animated sky positions.
+      button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
+      button.style.top='50%';
+      button.style.transform='translate(-50%,-50%)';
+      button.style.opacity=active?'1':'.38';
+      button.style.transition='filter 220ms ease,transform 220ms ease';
       button.classList.toggle('is-active',active);
       button.setAttribute('aria-pressed',active?'true':'false');
       button.setAttribute('aria-label',button.dataset.themeChoice==='light'?'Светлая тема':'Тёмная тема');
