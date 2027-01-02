@@ -1572,7 +1572,7 @@
     selectedSection='all';category='all';cityFilter='';minPriceFilter='';maxPriceFilter='';
     const panel=el('section',{className:'usta-search-page usta-search-only'});
     const searchBar=el('form',{className:'usta-search-livebar'});
-    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск пользователей, категорий и объявлений',value:search,autocomplete:'off','aria-label':'Поиск пользователей, категорий и объявлений'});
+    const input=el('input',{type:'search',className:'usta-search-page-input',placeholder:'Поиск публикаций, пользователей и категорий',value:search,autocomplete:'off','aria-label':'Поиск публикаций, пользователей и категорий'});
     const submit=el('button',{type:'submit',className:'usta-search-round-button','aria-label':'Искать',title:'Искать'});
     submit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>';
     searchBar.append(input,submit);
