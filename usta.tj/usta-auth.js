@@ -109,7 +109,7 @@
           localStorage.setItem('usta_pending_privacy_consent',JSON.stringify({version:PRIVACY_VERSION,consentedAt:new Date().toISOString()}));
         }
         clearError();button.disabled=true;button.setAttribute('aria-busy','true');
-        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname.replace(/admin\/?$/,'')}});if(oauthError)fail(null,messageFromError(oauthError));}
+        try{const {error:oauthError}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:SITE_URL}});if(oauthError)fail(null,messageFromError(oauthError));}
         catch(error){fail(null,messageFromError(error));}
         finally{button.disabled=false;button.removeAttribute('aria-busy');}
       };
