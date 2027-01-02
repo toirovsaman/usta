@@ -65,7 +65,8 @@
   let deferredInstallPrompt = null;
   let unreadMessageCount = 0;
   let notificationChannel = null;
-  let sharedListingHandled = false;\n  let pendingListingPublicId = null;\n  let pendingListingPublicId = null;
+  let sharedListingHandled = false;
+  let pendingListingPublicId = null;
   const listingAuthorCache = new Map();
 
   const app = () => document.getElementById('app');
@@ -2836,7 +2837,8 @@
     try {
       const url=new URL(location.href);
       if(route!=='listing') url.searchParams.delete('listing');
-      if(route==='listing'&&currentListing&&currentListing.public_id){url.pathname='/listing/'+encodeURIComponent(String(currentListing.public_id))+'/';url.search='';url.hash='';history.replaceState({...history.state,ustaRoute:route},'',url);return;}\n      if(route==='listing'&&currentListing&&currentListing.public_id){url.pathname='/listing/'+encodeURIComponent(String(currentListing.public_id))+'/';url.search='';url.hash='';history.replaceState({...history.state,ustaRoute:route},'',url);return;}\n      url.hash=route==='profile'&&currentProfileId?'profile/'+encodeURIComponent(currentProfileId):route==='messages' && currentConversationId
+      if(route==='listing'&&currentListing&&currentListing.public_id){url.pathname='/listing/'+encodeURIComponent(String(currentListing.public_id))+'/';url.search='';url.hash='';history.replaceState({...history.state,ustaRoute:route},'',url);return;}
+      url.hash=route==='profile'&&currentProfileId?'profile/'+encodeURIComponent(currentProfileId):route==='messages' && currentConversationId
         ? 'messages/'+encodeURIComponent(currentConversationId)
         : route==='community'&&currentCommunityId
           ? 'community/'+encodeURIComponent(currentCommunityId)
@@ -2849,7 +2851,9 @@
     const allowed=['home','messages','community','profile','form','mine','favorites','top','listing','admin','notifications'];
     let hash='';
     try { hash=decodeURIComponent(location.hash.replace(/^#/,'')); } catch (_) {}
-    const listingPath=location.pathname.match(/^\\/listing\\/([^/]+)\\/?$/);\n    if(listingPath){route='listing';pendingListingPublicId=decodeURIComponent(listingPath[1]);currentConversationId=null;currentProfileId=null;return;}\n    const listingPath=location.pathname.match(/^\\/listing\\/([^/]+)\\/?$/);\n    if(listingPath){route='listing';pendingListingPublicId=decodeURIComponent(listingPath[1]);currentConversationId=null;currentProfileId=null;return;}\n    if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
+    const listingPath=location.pathname.match(/^\/listing\/([^/]+)\/?$/);
+    if(listingPath){route='listing';pendingListingPublicId=decodeURIComponent(listingPath[1]);currentConversationId=null;currentProfileId=null;return;}
+    if(hash.startsWith('profile/')) { route='profile';currentProfileId=hash.slice('profile/'.length)||null;currentConversationId=null;currentCommunityId=null;return; }
     if(hash.startsWith('messages/')) {
       route='messages';
       currentConversationId=hash.slice('messages/'.length)||null;
