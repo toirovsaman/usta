@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./usta-glass.css?v=78&rev=88", "./usta-pro.css?v=78&rev=88",
   "./usta-listing-gallery.css?v=78&rev=88", "./usta-social.css?v=78&rev=88",
   "./usta-reference-redesign.css?v=78&rev=88", "./usta-v38-glass-social.css?v=78&rev=88",
+  "./usta-chat-screen.css?v=78&rev=88",
   "./config.js?v=78&rev=88", "./usta-auth.js?v=78&rev=88",
   "./usta-market.js?v=78&rev=88", "./usta-social.js?v=78&rev=88",
   "./manifest.webmanifest?v=78", "./icon.svg?v=78",
