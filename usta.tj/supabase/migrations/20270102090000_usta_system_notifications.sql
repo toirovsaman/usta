@@ -4,6 +4,10 @@ alter table public.user_notifications
   add column if not exists body text,
   add column if not exists target_url text;
 
+alter table public.user_notifications drop constraint if exists user_notifications_type_check;
+alter table public.user_notifications add constraint user_notifications_type_check
+  check (type = any (array['story_like','story_comment','follow','system']::text[]));
+
 create index if not exists user_notifications_recipient_unread_created_idx
   on public.user_notifications (recipient_id, is_read, created_at desc);
 
@@ -29,8 +33,7 @@ begin
   end if;
   insert into public.user_notifications (recipient_id, actor_id, type, entity_id, is_read, title, body, target_url)
   select id, auth.uid(), 'system', null, false, trim(p_title), trim(p_body), nullif(trim(p_target_url),'')
-  from public.profiles
-  where id <> auth.uid();
+  from public.profiles;
   get diagnostics inserted_count = row_count;
   return inserted_count;
 end;
