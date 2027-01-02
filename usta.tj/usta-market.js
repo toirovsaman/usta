@@ -691,7 +691,7 @@
         for(const file of files){
           const ext=allowed[file.type],path=communityId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
           const uploaded=await client.storage.from('community-media').upload(path,file,{contentType:file.type,upsert:false});
-          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
+          if(uploaded.error){if(paths.length)await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast(uploaded.error.message||'Не удалось загрузить медиа.');return;}
           paths.push(path);mediaTypes.push(file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file');mediaNames.push(file.name);
           if(activeCommunitySend.cancelled){await client.storage.from('community-media').remove(paths);submit.disabled=false;activeCommunitySend=null;cancelUpload.hidden=true;toast('Отправка отменена.');return;}
         }
@@ -968,7 +968,7 @@
       if(pendingFile){
         const file=pendingFile,ext=(file.name.split('.').pop()||'bin').toLowerCase();
         const allowed=['jpg','jpeg','png','webp','mp4','webm','mov','m4a','ogg','mp3','pdf','txt','doc','docx','xls','xlsx','ppt','pptx','zip'];
-        if(!allowed.includes(ext)){send.disabled=false;toast('Формат файла не поддерживается.');return;}
+        if(!allowed.includes(ext)){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Формат файла не поддерживается.');return;}
         mediaType=file.type.startsWith('audio/')?'audio':file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file';
         if(!mediaType){send.disabled=false;activeSend=null;cancelUpload.hidden=true;toast('Выберите фото, видео или файл.');return;}
         mediaPath=conversationId+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
