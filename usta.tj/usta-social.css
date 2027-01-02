@@ -263,3 +263,35 @@ html.usta-dark .usta-notification-avatar{background:#26364b!important;color:#edf
   font-size:11px!important;
 }
 .usta-conversation-time{margin-top:0!important;font-size:9px!important}
+
+/* Metallic moving shimmer for realistic loading placeholders */
+.usta-loading-skeleton .usta-skeleton-avatar,
+.usta-loading-skeleton .usta-skeleton-line,
+.usta-loading-skeleton .usta-skeleton-media,
+.usta-loading-skeleton .usta-skeleton-time,
+.usta-media-placeholder{
+  background:linear-gradient(108deg,#cbd1d9 0%,#e2e6eb 18%,#fbfcfd 31%,#c5ccd5 46%,#edf0f4 61%,#cbd1d9 78%,#e8ebef 100%)!important;
+  background-size:280% 100%!important;
+  animation:usta-metallic-shimmer 1.3s linear infinite!important;
+}
+@keyframes usta-metallic-shimmer{0%{background-position:120% 0}100%{background-position:-180% 0}}
+html.usta-dark .usta-loading-skeleton .usta-skeleton-avatar,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-line,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-media,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-time,
+html.usta-dark .usta-media-placeholder{
+  background:linear-gradient(108deg,#202b3a 0%,#344255 18%,#718096 31%,#29384b 46%,#46566b 61%,#202b3a 78%,#3b4a5e 100%)!important;
+  background-size:280% 100%!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .usta-loading-skeleton .usta-skeleton-avatar,.usta-loading-skeleton .usta-skeleton-line,
+  .usta-loading-skeleton .usta-skeleton-media,.usta-loading-skeleton .usta-skeleton-time,
+  .usta-media-placeholder{animation:none!important}
+}
+/* Compact direct chat, group and channel rows */
+.usta-conversation-card,.usta-community-card{height:30px!important;min-height:30px!important;max-height:30px!important;box-sizing:border-box!important;overflow:hidden!important}
+.usta-community-card{align-items:center!important;padding:2px 8px!important;gap:8px!important}
+.usta-community-avatar{width:26px!important;height:26px!important;flex:0 0 26px!important}
+.usta-community-copy{min-width:0!important;gap:0!important}
+.usta-community-copy strong,.usta-community-copy small{font-size:11px!important;line-height:13px!important}
+.usta-community-copy p,.usta-community-card-actions{display:none!important}
