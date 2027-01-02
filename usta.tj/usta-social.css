@@ -223,3 +223,21 @@ html.usta-dark .usta-message-row.mine .usta-message-bubble{background:linear-gra
 .usta-listing-comment time{font-size:11px;color:var(--pro-muted,#718096)}
 .usta-listing-comment-input{border-color:var(--pro-line,#e5ebf3);background:var(--pro-surface,#fff);color:inherit}
 .usta-listing-comment-form .usta-primary-button{flex:0 0 auto}
+
+/* USTA v63: Instagram-like persistent notifications */
+.usta-notifications-page{width:100%;max-width:680px;margin:0 auto;padding:8px 0 30px}
+.usta-notifications-page-heading{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 0 14px;background:var(--pro-bg,#fff)}
+.usta-notifications-page-heading h1{margin:0;font-size:21px;font-weight:800}
+.usta-notifications-list{display:grid;gap:2px}
+.usta-notification-item{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:70px!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:inherit!important;text-align:left!important;line-height:1.35!important}
+.usta-notification-item:active{background:rgba(130,150,175,.12)!important}
+.usta-notification-item.is-unread{background:rgba(245,196,0,.10)!important}
+.usta-notification-item>img,.usta-notification-avatar{width:46px!important;height:46px!important;flex:0 0 46px!important;border-radius:50%!important;object-fit:cover!important}
+.usta-notification-avatar{display:grid!important;place-items:center!important;background:#e9eff7!important;color:#263b55!important;font-weight:800!important}
+.usta-notification-copy{display:block!important;min-width:0!important;flex:1!important;font-size:13px!important}
+.usta-notification-copy strong{font-weight:800!important}
+.usta-notification-copy time{display:block!important;margin-top:4px!important;color:#8491a2!important;font-size:11px!important}
+.usta-notifications-empty{display:grid!important;justify-items:center!important;gap:8px!important;padding:52px 18px!important;color:#8793a3!important;text-align:center!important}
+html.usta-dark .usta-notifications-page-heading{background:#0b1422!important}
+html.usta-dark .usta-notification-item.is-unread{background:rgba(245,196,0,.09)!important}
+html.usta-dark .usta-notification-avatar{background:#26364b!important;color:#edf4ff!important}
