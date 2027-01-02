@@ -121,7 +121,8 @@
       button.style.opacity=active?'1':'.38';
       button.style.transition='filter 220ms ease,transform 220ms ease';
       button.classList.toggle('is-active',active);
-      button.setAttribute('aria-pressed',String(active));
+      button.setAttribute('aria-pressed',active?'true':'false');
+      button.setAttribute('aria-label',button.dataset.themeChoice==='light'?'Светлая тема':'Тёмная тема');
     });
   }
   function setTheme(dark){
@@ -130,6 +131,9 @@
     document.documentElement.classList.toggle('usta-dark',nextDark);
     if(document.body)document.body.classList.toggle('usta-dark',nextDark);
     document.documentElement.dataset.theme=nextDark?'dark':'light';
+    document.documentElement.style.colorScheme=nextDark?'dark':'light';
+    const themeMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeMeta)themeMeta.setAttribute('content',nextDark?'#101318':'#ffffff');
     document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(nextDark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
     drawThemeOrbs(nextDark);
     try{localStorage.setItem('usta-theme',nextDark?'dark':'light');}catch(_){}

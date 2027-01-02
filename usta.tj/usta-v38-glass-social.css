@@ -2178,3 +2178,94 @@ body:not(.usta-chat-mode) .usta-post-actions .usta-post-like,
 body:not(.usta-chat-mode) .usta-post-actions .usta-post-like-count{
   flex:0 0 auto!important;
 }
+
+
+/* USTA v85 — stable theme selector layout and visible loading shimmer. */
+.usta-drawer-appearance{
+  position:relative!important;
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:100%!important;
+  min-height:104px!important;
+  margin:12px 0 10px!important;
+  padding:10px 0!important;
+  box-sizing:border-box!important;
+  border-radius:18px!important;
+  background:rgba(125,140,160,.07)!important;
+}
+.usta-theme-orbit{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:30px!important;
+  width:100%!important;
+  height:84px!important;
+  min-height:84px!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+}
+.usta-theme-orb,
+.usta-theme-orb[data-theme-choice="light"],
+.usta-theme-orb[data-theme-choice="dark"]{
+  position:relative!important;
+  inset:auto!important;
+  top:auto!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  display:grid!important;
+  flex:0 0 72px!important;
+  width:72px!important;
+  height:72px!important;
+  margin:0!important;
+  padding:0!important;
+  opacity:.62!important;
+  transform:none!important;
+  pointer-events:auto!important;
+  z-index:2!important;
+  cursor:pointer!important;
+  transition:opacity .2s ease,filter .2s ease,transform .2s ease!important;
+}
+.usta-theme-orb.is-active{
+  opacity:1!important;
+  filter:drop-shadow(0 0 12px rgba(255,202,64,.62))!important;
+  transform:scale(1.06)!important;
+}
+.usta-theme-orb:not(.is-active){filter:drop-shadow(0 0 3px rgba(120,130,145,.2))!important}
+.usta-theme-orb:active{transform:scale(.96)!important}
+html.usta-dark .usta-drawer-appearance{background:rgba(255,255,255,.055)!important}
+@media(max-width:520px){
+  .usta-theme-orbit{gap:34px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .usta-theme-orb{transition:none!important}
+}
+
+/* Valid keyframes (CSS forbids !important declarations inside @keyframes). */
+@keyframes usta-shimmer-v85{
+  0%{background-position:220% 0}
+  100%{background-position:-220% 0}
+}
+.usta-loading-skeleton .usta-skeleton-avatar,
+.usta-loading-skeleton .usta-skeleton-line,
+.usta-loading-skeleton .usta-skeleton-media,
+.usta-loading-skeleton .usta-skeleton-time,
+.usta-media-placeholder{
+  background-image:linear-gradient(105deg,#e7eaee 0%,#e7eaee 34%,#ffffff 48%,#dfe4e9 58%,#e7eaee 72%)!important;
+  background-size:240% 100%!important;
+  background-repeat:no-repeat!important;
+  animation:usta-shimmer-v85 1.25s linear infinite!important;
+  will-change:background-position;
+}
+html.usta-dark .usta-loading-skeleton .usta-skeleton-avatar,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-line,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-media,
+html.usta-dark .usta-loading-skeleton .usta-skeleton-time,
+html.usta-dark .usta-media-placeholder{
+  background-image:linear-gradient(105deg,#28313d 0%,#28313d 34%,#647184 49%,#354150 59%,#28313d 74%)!important;
+  background-size:240% 100%!important;
+  animation:usta-shimmer-v85 1.25s linear infinite!important;
+}
