@@ -65,3 +65,16 @@ html.usta-dark .usta-modal-backdrop > .usta-policy-card {
   color: #edf4ff !important;
   border-color: #30445d !important;
 }
+
+/* USTA v63: clear, stable authentication controls */
+.usta-auth-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;padding:4px!important;border-radius:13px!important;background:#f0f3f7!important}
+.usta-auth-tabs button{min-height:44px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#4a596b!important;font-weight:750!important;box-shadow:none!important}
+.usta-auth-tabs button.on{background:#17212f!important;color:#fff!important}
+.usta-auth-form-area{display:grid!important;gap:8px!important}
+.usta-auth-choice,.usta-auth-form-area button.main{min-height:48px!important;border-radius:12px!important;font-weight:750!important;cursor:pointer!important;transition:background .16s ease,transform .16s ease,opacity .16s ease!important}
+.usta-auth-choice:active,.usta-auth-form-area button.main:active{transform:scale(.985)!important}
+.usta-auth-choice:disabled,.usta-auth-form-area button.main:disabled{opacity:.68!important;cursor:wait!important}
+.usta-auth-tabs button:focus-visible,.usta-auth-choice:focus-visible,.usta-auth-form-area button:focus-visible{outline:3px solid rgba(245,196,0,.55)!important;outline-offset:2px!important}
+html.usta-dark .usta-auth-tabs{background:#1a2a40!important}
+html.usta-dark .usta-auth-tabs button{color:#bdcadd!important}
+html.usta-dark .usta-auth-tabs button.on{background:#f5c400!important;color:#17212f!important}

@@ -1166,35 +1166,24 @@
     const width=()=>Math.max(1,track.getBoundingClientRect().width);
     const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/width())));
     const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
-    const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});if(typeof onIndex==='function')onIndex(i);};
-    track.style.touchAction='pan-y';
-    track.style.webkitOverflowScrolling='touch';
+    const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});notify();};
+    // Touch uses the browser's native scroller; custom drag is mouse-only.
+    track.style.touchAction='pan-x pan-y';track.style.overflowX='auto';track.style.overflowY='hidden';
+    track.style.webkitOverflowScrolling='touch';track.style.scrollSnapType='x mandatory';
     track.addEventListener('scroll',notify,{passive:true});
     track.addEventListener('dragstart',event=>event.preventDefault());
     track.addEventListener('pointerdown',event=>{
-      if(event.pointerType==='mouse'&&event.button!==0)return;
-      pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,axis:null,moved:false};
+      if(event.pointerType!=='mouse'||event.button!==0)return;
+      pointer={id:event.pointerId,x:event.clientX,left:track.scrollLeft,moved:false};
       try{track.setPointerCapture(event.pointerId);}catch(_){}
     });
     track.addEventListener('pointermove',event=>{
       if(!pointer||event.pointerId!==pointer.id)return;
-      const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-      if(!pointer.axis&&Math.max(Math.abs(dx),Math.abs(dy))>8)pointer.axis=Math.abs(dx)>Math.abs(dy)*1.08?'x':'y';
-      if(pointer.axis==='x'){
-        pointer.moved=Math.abs(dx)>12;
-        track.scrollLeft=pointer.left-dx;
-        suppressClickUntil=Date.now()+650;
-        if(event.cancelable)event.preventDefault();
-      }
+      const dx=event.clientX-pointer.x;if(Math.abs(dx)>5)pointer.moved=true;
+      if(pointer.moved){track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+650;}
     });
-    const end=event=>{
-      if(!pointer||event.pointerId!==pointer.id)return;
-      const moved=pointer.moved,axis=pointer.axis;
-      pointer=null;
-      if(axis==='x'){if(moved)suppressClickUntil=Date.now()+650;settle();}
-    };
-    track.addEventListener('pointerup',end);
-    track.addEventListener('pointercancel',end);
+    const end=event=>{if(!pointer||event.pointerId!==pointer.id)return;const moved=pointer.moved;pointer=null;if(moved){suppressClickUntil=Date.now()+650;settle();}};
+    track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
     track.addEventListener('lostpointercapture',()=>{if(pointer){pointer=null;settle();}});
     track.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}},true);
   }
@@ -1349,15 +1338,19 @@
     const ids=[...new Set(stories.map(story=>story.user_id))];
     const {data:profiles}=await auth.client.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids);
     const people=new Map((profiles||[]).map(person=>[person.id,person]));
+    const viewerId=auth.session&&auth.session.user.id,storyIds=stories.map(story=>story.id);
+    let serverViewed=new Set();
+    if(viewerId&&storyIds.length){const viewedResult=await auth.client.from('user_story_views').select('story_id').eq('viewer_id',viewerId).in('story_id',storyIds);if(!viewedResult.error)serverViewed=new Set((viewedResult.data||[]).map(row=>row.story_id));}
     const strip=el('section',{className:'usta-stories-strip usta-home-stories','aria-label':'Истории'});
     const grouped=new Map();
     stories.forEach(story=>{if(!grouped.has(story.user_id))grouped.set(story.user_id,[]);grouped.get(story.user_id).push(story);});
     grouped.forEach((storyGroup,userId)=>{
       const person=people.get(userId)||{};
-      const viewed=storyGroup.every(story=>storyWasViewed(story.id));
+      const viewed=storyGroup.every(story=>serverViewed.has(story.id)||storyWasViewed(story.id));
       const button=el('button',{type:'button',className:'usta-story-item'+(viewed?' is-viewed':''),title:person.username?'@'+person.username:'История',onclick:()=>{
         storyGroup.forEach(story=>markStoryViewed(story.id));
         button.classList.add('is-viewed');avatar.classList.add('is-viewed');
+        if(viewerId&&auth.client)auth.client.from('user_story_views').upsert(storyGroup.map(story=>({story_id:story.id,viewer_id:viewerId})),{onConflict:'story_id,viewer_id',ignoreDuplicates:true}).then(()=>{}).catch(()=>{});
         openStoryViewer(storyGroup[0],person,null,storyGroup,0);
       }});
       const avatar=el('span',{className:'usta-story-ring'+(viewed?' is-viewed':'')});
@@ -1677,9 +1670,9 @@
       if(cat.value==='__custom__'&&!customCat.value.trim()){error.textContent='Введите название своей категории.';customCat.focus();return;}
       if(mode.value==='rent'&&!rentalPeriod.value){error.textContent='Выберите период аренды.';return;}
       if(price.value && Number(price.value)<0){error.textContent='Цена не может быть отрицательной.';return;}
-      submit.disabled=true;
-      error.textContent='';
-      photoHint.textContent='Загружаем фотографии…';
+      if(submit.disabled)return;
+      submit.disabled=true;submit.setAttribute('aria-busy','true');submit.textContent='Загружаем медиа…';
+      error.textContent='';photoHint.textContent='Загружаем фото и видео. Не закрывайте страницу…';
       try{
         let categoryValue = cat.value;
         if (cat.value === '__custom__') {
@@ -1700,7 +1693,8 @@
             .sort((a,b)=>a.name.localeCompare(b.name,'ru'));
           categoryValue = 'custom:' + savedCategory.id;
         }
-        const uploadedPhotos=await Promise.all(selectedPhotos.map(uploadListingPhoto));
+        let uploadedCount=0;
+        const uploadedPhotos=await Promise.all(selectedPhotos.map(async file=>{const url=await uploadListingPhoto(file);uploadedCount++;photoHint.textContent='Загружено '+uploadedCount+' из '+selectedPhotos.length+' файлов…';submit.textContent='Загружено '+uploadedCount+'/'+selectedPhotos.length;return url;}));
         const payload={
           kind:'offer',
           section:section.value,
@@ -1719,16 +1713,14 @@
           photoPositions:selectedPositions,
           rental_period:mode.value==='rent'?rentalPeriod.value:null
         };
+        submit.textContent='Сохраняем объявление…';photoHint.textContent='Медиа загружено. Сохраняем объявление…';
         await auth.saveListing({...payload,desc:payload.description,photo:uploadedPhotos[0],photos:uploadedPhotos,photoPositions:selectedPositions});
         try { localStorage.removeItem(draftKey); } catch (_) {}
-        route='mine';
-        await render();
-        updateBottomNav();
-        toast('Объявление добавлено. Проверьте его в разделе «Мои».');
+        route='mine';toast('Объявление создано.');await render();updateBottomNav();
       }catch(err){
         error.textContent=err.message||'Не удалось опубликовать объявление.';
         photoHint.textContent='Проверьте интернет и попробуйте снова.';
-      }finally{submit.disabled=false;}
+      }finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent='Опубликовать объявление';}
     };
 
     const mediaUpload=el('section',{className:'usta-youtube-upload'},
@@ -2656,7 +2648,14 @@
     const result=await db.from('user_notifications').select('id,actor_id,type,entity_id,created_at,is_read').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100);
     list.replaceChildren();
     if(result.error){list.append(el('p',{className:'usta-error',textContent:'Не удалось загрузить уведомления.'}));return;}
-    const rows=result.data||[],ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
+    const rows=result.data||[];
+    // Opening this screen marks notifications as read but keeps every record saved.
+    if(rows.some(row=>!row.is_read)){
+      const marked=await db.from('user_notifications').update({is_read:true}).eq('recipient_id',userId).eq('is_read',false);
+      if(!marked.error)rows.forEach(row=>{row.is_read=true;});
+      await refreshNotificationBadge();
+    }
+    const ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
     const profiles=ids.length?await db.from('public_profiles').select('id,username,full_name,avatar_url').in('id',ids):{data:[]};
     const people=new Map((profiles.data||[]).map(person=>[person.id,person]));
     if(!rows.length)list.append(el('div',{className:'usta-notifications-empty'},el('span',{textContent:'♧'}),el('strong',{textContent:'Пока нет уведомлений'})));

@@ -105,8 +105,25 @@ test('listing cards use a square swipe gallery and the add form exposes key fiel
   assert.match(market, /photo_urls/);
   assert.match(market, /field\('Раздел',section,true\)/);
   assert.match(market, /field\('Фото и видео',photoFile,true\)/);
-  assert.match(market, /Объявление добавлено/);
+  assert.match(market, /Объявление создано/);
+  assert.match(market, /Загружено '\+uploadedCount\+' из '\+selectedPhotos\.length/);
   assert.match(styles, /\.usta-card-gallery\s*\{[^}]*aspect-ratio:1\/1/s);
+});
+
+
+test('v63 publishing shows progress, notifications persist as read, and story views sync across devices', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-listing-gallery.css', root), 'utf8');
+  assert.match(market, /submit\.setAttribute\('aria-busy','true'\)/);
+  assert.match(market, /Загружено '\+uploadedCount\+'/);
+  assert.match(market, /user_story_views/);
+  assert.match(market, /update\(\{is_read:true\}\)/);
+  assert.match(market, /Opening this screen marks notifications as read/);
+  assert.match(auth, /Входим…/);
+  assert.match(auth, /Создаём аккаунт…/);
+  assert.match(styles, /touch-action:pan-x pan-y!important/);
+  assert.match(styles, /\.usta-detail-photo>img,\.usta-detail-photo>video[\s\S]*?object-fit:contain!important/);
 });
 
 test('auction board uses a public-safe bid mirror and displays listing photos', async () => {
@@ -637,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v62/);
+  assert.match(sw, /usta-shell-v63/);
   assert.match(sw, /cache: "no-store"/);
 });
 

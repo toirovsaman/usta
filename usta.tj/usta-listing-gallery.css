@@ -32,3 +32,15 @@ html.usta-dark .usta-gmail{background:#18263a!important;color:#eef4fc!important;
 .usta-listing-tools .usta-secondary-button{padding:9px 12px;font-size:12px}
 html.usta-dark .usta-listing-id,html.usta-dark .usta-seller-stats span{background:#1c2b40;color:#dce8f7}
 html.usta-dark .usta-report-button{background:#3b2027;color:#ffc7c2}
+
+/* USTA v63: reliable native touch swipe and media-first listing detail */
+.usta-card-gallery{position:relative!important;overflow:hidden!important}
+.usta-card-gallery-track{display:flex!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;touch-action:pan-x pan-y!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:none!important}
+.usta-card-gallery-track::-webkit-scrollbar{display:none!important}
+.usta-card-gallery-track>.usta-card-gallery-frame{flex:0 0 100%!important;width:100%!important;min-width:100%!important;scroll-snap-align:start!important}
+.usta-card-gallery-frame{overflow:hidden!important}
+.usta-detail{display:flex!important;flex-direction:column!important;gap:12px!important}
+.usta-detail>.usta-detail-photo{order:1!important;width:100%!important;min-height:0!important;max-height:72svh!important;aspect-ratio:4/3!important;margin:0!important}
+.usta-detail>.usta-panel{order:2!important;width:100%!important}
+.usta-detail-photo>img,.usta-detail-photo>video{display:block!important;width:100%!important;height:100%!important;max-height:72svh!important;object-fit:contain!important;object-position:center!important;background:#080a0e!important}
+@media(max-width:620px){.usta-detail>.usta-detail-photo{height:min(66svh,620px)!important;max-height:66svh!important;aspect-ratio:auto!important;border-radius:14px!important}.usta-detail-photo>img,.usta-detail-photo>video{height:100%!important;max-height:66svh!important}}
