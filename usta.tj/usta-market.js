@@ -110,12 +110,35 @@
     return (translations[currentLanguage]||{})[value]||value;
   }
   window.USTA_TRANSLATE=translateValue;
+  let themeOrbFrame=0;
+  function drawThemeOrbs(dark,animate=true){
+    const sun=document.querySelector('.usta-theme-orb[data-theme-choice="light"]');
+    const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
+    if(!sun||!moon)return;
+    const targets=dark
+      ?{sun:{x:75,s:.72,o:.38},moon:{x:25,s:1,o:1}}
+      :{sun:{x:25,s:1,o:1},moon:{x:75,s:.72,o:.38}};
+    cancelAnimationFrame(themeOrbFrame);
+    [sun,moon].forEach((button,index)=>{
+      const p=targets[index===0?'sun':'moon'];
+      button.style.transition=animate?'left 900ms cubic-bezier(.2,.75,.25,1),transform 900ms cubic-bezier(.2,.75,.25,1),opacity 900ms ease':'none';
+      button.style.left=p.x+'%';
+      button.style.transform='translate(-50%,-50%) scale('+p.s+')';
+      button.style.opacity=String(p.o);
+      button.classList.toggle('is-active',p.s===1);
+      button.setAttribute('aria-pressed',String(p.s===1));
+    });
+    if(animate)themeOrbFrame=requestAnimationFrame(()=>{themeOrbFrame=0;});
+  }
   function setTheme(dark){
-    document.documentElement.classList.toggle('usta-dark',!!dark);
-    if(document.body)document.body.classList.toggle('usta-dark',!!dark);
-    document.documentElement.dataset.theme=dark?'dark':'light';
-    document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(dark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
-    try{localStorage.setItem('usta-theme',dark?'dark':'light');}catch(_){}
+    const nextDark=!!dark;
+    const changed=document.documentElement.dataset.theme!==(nextDark?'dark':'light');
+    document.documentElement.classList.toggle('usta-dark',nextDark);
+    if(document.body)document.body.classList.toggle('usta-dark',nextDark);
+    document.documentElement.dataset.theme=nextDark?'dark':'light';
+    document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(nextDark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
+    drawThemeOrbs(nextDark,changed);
+    try{localStorage.setItem('usta-theme',nextDark?'dark':'light');}catch(_){}
   }
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -2946,15 +2969,14 @@
     });
     const settings=el('div',{className:'usta-drawer-settings'});
     const appearance=el('div',{className:'usta-drawer-appearance','aria-label':'Тема оформления'});
-    const sun=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'light','aria-label':'Светлая тема',title:'Светлая тема',onclick:()=>setTheme(false)});
-    sun.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>';
-    const moon=el('button',{type:'button',className:'usta-drawer-theme-button','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема',onclick:()=>setTheme(true)});
-    moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z"/></svg>';
-    appearance.append(sun,moon);
+    const orbit=el('div',{className:'usta-theme-orbit','aria-label':'Переключение темы'});
+    const sun=el('button',{type:'button',className:'usta-theme-orb','data-theme-choice':'light','aria-label':'Светлая тема',title:'Светлая тема',onclick:()=>setTheme(false)});
+    sun.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ustaSunGlow"><stop offset=".5" stop-color="#FFE873"/><stop offset=".72" stop-color="#FFBF2E" stop-opacity=".6"/><stop offset="1" stop-color="#FF9500" stop-opacity="0"/></radialGradient><radialGradient id="ustaSunBody"><stop offset="0" stop-color="#FFFFF4"/><stop offset=".55" stop-color="#FFE75A"/><stop offset=".85" stop-color="#FFB51F"/><stop offset="1" stop-color="#FF8C00"/></radialGradient></defs><circle class="usta-orb-halo" cx="50" cy="50" r="50" fill="url(#ustaSunGlow)"/><circle cx="50" cy="50" r="28" fill="url(#ustaSunBody)"/></svg>';
+    const moon=el('button',{type:'button',className:'usta-theme-orb','data-theme-choice':'dark','aria-label':'Тёмная тема',title:'Тёмная тема',onclick:()=>setTheme(true)});
+    moon.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ustaMoonGlow"><stop offset=".52" stop-color="#FFF3BA" stop-opacity=".9"/><stop offset=".72" stop-color="#FFE79A" stop-opacity=".38"/><stop offset="1" stop-color="#FFDD70" stop-opacity="0"/></radialGradient><radialGradient id="ustaMoonBody" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".6" stop-color="#F6EBBE"/><stop offset="1" stop-color="#CDBD80"/></radialGradient></defs><circle class="usta-orb-halo" cx="50" cy="50" r="50" fill="url(#ustaMoonGlow)"/><circle cx="50" cy="50" r="28" fill="url(#ustaMoonBody)"/><g fill="#9C9060"><ellipse cx="42" cy="40" rx="9" ry="7" opacity=".35"/><ellipse cx="58" cy="47" rx="7" ry="10" opacity=".28"/><circle cx="43" cy="63" r="5" opacity=".5"/><circle cx="63" cy="63" r="3.5" opacity=".45"/><circle cx="58" cy="31" r="3" opacity=".45"/><circle cx="31" cy="52" r="2.5" opacity=".5"/><circle cx="53" cy="72" r="2" opacity=".5"/><circle cx="70" cy="50" r="2" opacity=".4"/></g></svg>';
+    orbit.append(sun,moon);
+    appearance.append(orbit);
     setTheme(document.documentElement.classList.contains('usta-dark'));
-    const activeThemeButton=document.documentElement.classList.contains('usta-dark')?moon:sun;
-    activeThemeButton.classList.add('is-active');activeThemeButton.setAttribute('aria-pressed','true');
-    (activeThemeButton===sun?moon:sun).setAttribute('aria-pressed','false');
     settings.append(appearance,
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showPrivacyPolicy();}},el('span',{className:'usta-drawer-item-icon',textContent:'⌑'}),el('span',{textContent:'Политика конфиденциальности'})),
       el('button',{type:'button',className:'usta-drawer-item',onclick:()=>{closeDrawer();auth&&auth.showCookieSettings();}},el('span',{className:'usta-drawer-item-icon',textContent:'⚙'}),el('span',{textContent:'Настройки cookies'}))
