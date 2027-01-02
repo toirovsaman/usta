@@ -1816,3 +1816,19 @@ html.usta-dark .usta-bottom-nav .usta-bottom-item.is-active:not(.usta-bottom-cre
   .usta-chat-input-field{gap:2px!important;padding:3px!important}
   .usta-chat-input-field>.usta-chat-send{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important}
 }
+
+
+/* USTA v65: the same bottom-anchored composer in group and channel views */
+.usta-chat-mode .usta-community-page.is-telegram-channel{
+  display:flex!important;flex-direction:column!important;width:100%!important;max-width:760px!important;
+  height:calc(100dvh - 62px)!important;min-height:0!important;max-height:calc(100dvh - 62px)!important;overflow:hidden!important;
+}
+.usta-chat-mode .usta-community-page.is-telegram-channel .usta-community-feed{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding-bottom:12px!important;
+}
+.usta-chat-mode .usta-community-chat-composer{
+  position:sticky!important;bottom:0!important;z-index:10!important;display:flex!important;flex-direction:column!important;
+  gap:5px!important;width:100%!important;min-width:0!important;margin-top:auto!important;
+  padding:7px 8px max(8px,env(safe-area-inset-bottom))!important;background:var(--usta-bg,#fff)!important;
+}
