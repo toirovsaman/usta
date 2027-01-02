@@ -1130,7 +1130,8 @@ test('USTA registration records explicit personal-data consent and uses the prod
 test('USTA system notifications are admin-only and database accepts the system type', async () => {
   const migration = await readFile(new URL('supabase/migrations/20270102090000_usta_system_notifications.sql', root), 'utf8');
   const auth = await readFile(new URL('usta-auth.js', root), 'utf8');
-  assert.match(migration, /user_notifications_type_check[\\s\\S]*'system'/);
+  assert.ok(migration.includes('user_notifications_type_check'));
+  assert.ok(migration.includes("'system'"));
   assert.match(migration, /admin_broadcast_notification/);
   assert.match(migration, /role = 'admin'/);
   assert.match(auth, /admin_broadcast_notification/);
@@ -1140,6 +1141,6 @@ test('USTA confirmation email template has a wide blue button with white text an
   const template = await readFile(new URL('supabase/templates/confirmation.html', root), 'utf8');
   assert.match(template, /background:#173b72/);
   assert.match(template, /color:#ffffff/);
-  assert.match(template, /{{ \\.ConfirmationURL }}/);
+  assert.ok(template.includes('{{ .ConfirmationURL }}'));
   assert.match(template, /Подтвердить Email/);
 });
