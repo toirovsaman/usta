@@ -654,7 +654,7 @@ test('application refresh uses a refresh icon and waits for the service worker',
   assert.match(market, /usta-app-refresh-mark/);
   assert.match(market, /controllerchange/);
   assert.match(html, /updateViaCache:"none"/);
-  assert.match(sw, /usta-shell-v74/);
+  assert.match(sw, /usta-shell-v75/);
   assert.match(sw, /cache: "no-store"/);
 });
 
@@ -732,11 +732,11 @@ test('v59 media swipes use touch and pointer handlers without cancelling vertica
   const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
   assert.match(swipe, /pointerdown/);
   assert.match(swipe, /pointermove/);
-  assert.match(swipe, /touchstart/);
-  assert.match(swipe, /touchmove/);
+  assert.doesNotMatch(swipe, /touchstart|touchmove/);
+  assert.match(swipe, /native horizontal scrolling/);
   assert.match(swipe, /track\.scrollLeft=pointer\.left-dx/);
   assert.match(swipe, /event\.pointerType==='touch'/);
-  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-y!important/);
+  assert.match(styles, /\.usta-card-gallery-track,\.usta-community-post-track[\s\S]*?touch-action:pan-x pan-y!important/);
 });
 
 test('v59 story likes, notifications, and story navigation are wired to persistent database tables', async () => {
@@ -921,7 +921,7 @@ test('v68 restores document scrolling and keeps listing/profile media uncropped'
   assert.match(styles, /#app\{[\s\S]*overflow:visible!important/);
   assert.match(styles, /\.usta-detail-gallery-frame>img[\s\S]*object-fit:contain!important/);
   assert.match(styles, /\.usta-profile-page \.usta-profile-post img[\s\S]*object-fit:contain!important/);
-  assert.match(html, /usta-v38-glass-social\.css\?v=74/);
+  assert.match(html, /usta-v38-glass-social\.css\?v=75/);
 });
 
 
@@ -934,7 +934,7 @@ test('v69 home search remains editable and opens the live searchable page on sub
   assert.match(source, /form\.onsubmit = event => \{ event\.preventDefault\(\); search = input\.value\.trim\(\); route = 'search'/);
   assert.match(source, /Поиск публикаций, пользователей и категорий/);
   assert.match(styles, /usta-pro-search-panel \.usta-search input[\s\S]*pointer-events:auto!important/);
-  assert.match(html, /usta-market\.js\?v=74/);
+  assert.match(html, /usta-market\.js\?v=75/);
 });
 
 
@@ -944,9 +944,9 @@ test('v70 listing gallery keeps a measurable media frame and supports horizontal
   const html = await readFile(new URL('index.html', root), 'utf8');
   assert.match(market, /photo\.classList\.add\('has-gallery'\)/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery[\s\S]*height:min\(66svh,620px\)!important/);
-  assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-y!important/);
+  assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
   assert.match(styles, /\.usta-detail>\.usta-detail-photo\.has-gallery>\.usta-detail-gallery-track[\s\S]*overflow-x:auto!important/);
-  assert.match(html, /usta-market\.js\?v=74/);
+  assert.match(html, /usta-market\.js\?v=75/);
 });
 
 
@@ -960,7 +960,7 @@ test('drawer theme selector uses animated sun and moon controls and persists sel
   assert.match(market, /drawThemeOrbs/);
   assert.match(market, /localStorage\.setItem\('usta-theme'/);
   assert.match(styles, /usta-orb-shine/);
-  assert.match(index, /usta-market\.js\?v=74/);
+  assert.match(index, /usta-market\.js\?v=75/);
 });
 
 
@@ -977,30 +977,58 @@ test('listing gallery supports horizontal touch and pointer swipes while preserv
   assert.match(market, /event\.pointerType==='touch'/);
   assert.match(market, /pointer\.horizontal=true/);
   assert.match(market, /track\.scrollLeft=pointer\.left-dx/);
-  assert.match(market, /track\.style\.touchAction='pan-y'/);
+  assert.match(market, /track\.style\.touchAction='pan-x pan-y'/);
   assert.match(styles, /v73 — top-positioned sun\/moon and reliable pointer-driven media swipes/);
   assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-y!important/);
 });
 
-test('theme selector places the active sun or moon at the upper position and moves the inactive orb away', async () => {
+test('theme selector keeps sun and moon as separate visible controls', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
-  assert.match(market, /sun:\{x:-4,y:72,s:\.62,o:\.24\},moon:\{x:30,y:26,s:1\.16,o:1\}/);
-  assert.match(market, /sun:\{x:30,y:26,s:1\.16,o:1\},moon:\{x:86,y:72,s:\.62,o:\.38\}/);
+  const draw = market.slice(market.indexOf('function drawThemeOrbs'), market.indexOf('function setTheme'));
+  assert.ok(draw.includes('button.dataset.themeChoice'));
+  assert.ok(draw.includes("'28%'"));
+  assert.ok(draw.includes("'72%'"));
+  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
 });
 
 
-test('v74 keeps homepage search editable and uses touch listeners for horizontal galleries', async () => {
+test('v74 keeps homepage search editable and uses native horizontal gallery scrolling', async () => {
   const market = await readFile(new URL('usta-market.js', root), 'utf8');
   const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
   const hero = market.slice(market.indexOf('function hero()'), market.indexOf('async function loadHomeStories'));
   const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
   assert.match(hero, /input\.addEventListener\('input'/);
   assert.doesNotMatch(hero, /input\.addEventListener\('focus'[\s\S]*?route = 'search'/);
-  assert.match(swipe, /touchstart/);
-  assert.match(swipe, /touchmove/);
-  assert.match(swipe, /event\.preventDefault\(\)/);
-  assert.doesNotMatch(swipe, /setPointerCapture/);
+  assert.doesNotMatch(swipe, /touchstart|touchmove/);
+  assert.match(swipe, /native horizontal scrolling/);
+  assert.match(swipe, /event\.pointerType==='touch'/);
   assert.match(styles, /v74 — reliable mobile page scroll/);
   assert.match(styles, /overflow-y:auto!important/);
   assert.match(styles, /object-fit:contain!important/);
+});
+
+
+test('v75 galleries use native horizontal touch scrolling rather than custom touch interception', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const swipe = market.slice(market.indexOf('function attachHorizontalMediaSwipe'), market.indexOf('function listingCard'));
+  assert.match(swipe, /touchAction='pan-x pan-y'/);
+  assert.match(swipe, /native horizontal scrolling/);
+  assert.doesNotMatch(swipe, /addEventListener\('touchmove'/);
+  assert.match(styles, /\.usta-detail-gallery-track,[\s\S]*?touch-action:pan-x pan-y!important/);
+  assert.match(styles, /\.usta-detail-gallery-track img,[\s\S]*?touch-action:pan-x pan-y!important/);
+});
+
+test('v75 sun and moon remain separately visible side by side in both themes', async () => {
+  const market = await readFile(new URL('usta-market.js', root), 'utf8');
+  const styles = await readFile(new URL('usta-v38-glass-social.css', root), 'utf8');
+  const draw = market.slice(market.indexOf('function drawThemeOrbs'), market.indexOf('function setTheme'));
+  assert.ok(draw.includes('button.dataset.themeChoice'));
+  assert.ok(draw.includes("'28%'"));
+  assert.ok(draw.includes("'72%'"));
+  assert.ok(draw.includes("button.style.opacity='1'"));
+  assert.ok(!draw.includes('scale(') && !draw.includes('x:-4') && !draw.includes('.24') && !draw.includes('.38'));
+  assert.match(styles, /\.usta-theme-orb\[data-theme-choice="light"\]\{left:28%!important\}/);
+  assert.match(styles, /\.usta-theme-orb\[data-theme-choice="dark"\]\{left:72%!important\}/);
 });

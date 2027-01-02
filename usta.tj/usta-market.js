@@ -110,26 +110,19 @@
     return (translations[currentLanguage]||{})[value]||value;
   }
   window.USTA_TRANSLATE=translateValue;
-  let themeOrbFrame=0;
-  function drawThemeOrbs(dark,animate=true){
+  function drawThemeOrbs(dark){
     const sun=document.querySelector('.usta-theme-orb[data-theme-choice="light"]');
     const moon=document.querySelector('.usta-theme-orb[data-theme-choice="dark"]');
     if(!sun||!moon)return;
-    const targets=dark
-      ?{sun:{x:-4,y:72,s:.62,o:.24},moon:{x:30,y:26,s:1.16,o:1}}
-      :{sun:{x:30,y:26,s:1.16,o:1},moon:{x:86,y:72,s:.62,o:.38}};
-    cancelAnimationFrame(themeOrbFrame);
-    [sun,moon].forEach((button,index)=>{
-      const p=targets[index===0?'sun':'moon'];
-      button.style.transition=animate?'left 950ms cubic-bezier(.2,.75,.25,1),top 950ms cubic-bezier(.2,.75,.25,1),transform 950ms cubic-bezier(.2,.75,.25,1),opacity 950ms ease':'none';
-      button.style.left=p.x+'%';
-      button.style.top=p.y+'px';
-      button.style.transform='translate(-50%,-50%) scale('+p.s+')';
-      button.style.opacity=String(p.o);
-      button.classList.toggle('is-active',p.s>1);
-      button.setAttribute('aria-pressed',String(p.s>1));
+    [[sun,!dark],[moon,!!dark]].forEach(([button,active])=>{
+      button.style.left=button.dataset.themeChoice==='light'?'28%':'72%';
+      button.style.top='50%';
+      button.style.transform='translate(-50%,-50%)';
+      button.style.opacity='1';
+      button.style.transition='filter 220ms ease,transform 220ms ease';
+      button.classList.toggle('is-active',active);
+      button.setAttribute('aria-pressed',String(active));
     });
-    if(animate)themeOrbFrame=requestAnimationFrame(()=>{themeOrbFrame=0;});
   }
   function setTheme(dark){
     const nextDark=!!dark;
@@ -138,7 +131,7 @@
     if(document.body)document.body.classList.toggle('usta-dark',nextDark);
     document.documentElement.dataset.theme=nextDark?'dark':'light';
     document.querySelectorAll('[data-theme-choice]').forEach(button=>{const active=button.dataset.themeChoice===(nextDark?'dark':'light');button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false');});
-    drawThemeOrbs(nextDark,changed);
+    drawThemeOrbs(nextDark);
     try{localStorage.setItem('usta-theme',nextDark?'dark':'light');}catch(_){}
   }
   const el = (tag, props = {}, ...children) => {
@@ -1310,26 +1303,16 @@
   }
 
   function attachHorizontalMediaSwipe(track,onIndex){
-    let pointer=null,touch=null,suppressClickUntil=0;
+    let pointer=null,suppressClickUntil=0;
     const width=()=>Math.max(1,track.getBoundingClientRect().width);
     const current=()=>Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/width())));
     const notify=()=>{if(typeof onIndex==='function')onIndex(current());};
-    const settle=()=>{const i=current();track.scrollTo({left:i*width(),behavior:'smooth'});notify();};
-    track.style.touchAction='pan-y';track.style.overflowX='auto';track.style.overflowY='hidden';
+    track.style.overflowX='auto';track.style.overflowY='hidden';
     track.style.webkitOverflowScrolling='touch';track.style.scrollSnapType='x mandatory';
-    track.addEventListener('touchstart',event=>{
-      if(event.touches.length!==1){touch=null;return;}
-      const point=event.touches[0];touch={x:point.clientX,y:point.clientY,left:track.scrollLeft,horizontal:false};
-    },{passive:true});
-    track.addEventListener('touchmove',event=>{
-      if(!touch||event.touches.length!==1)return;
-      const point=event.touches[0],dx=point.clientX-touch.x,dy=point.clientY-touch.y;
-      if(!touch.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12)touch.horizontal=true;
-      if(touch.horizontal){if(event.cancelable)event.preventDefault();track.scrollLeft=touch.left-dx;suppressClickUntil=Date.now()+700;}
-    },{passive:false});
-    const finishTouch=()=>{if(!touch)return;const moved=touch.horizontal;touch=null;if(moved){suppressClickUntil=Date.now()+700;settle();}};
-    track.addEventListener('touchend',finishTouch,{passive:true});
-    track.addEventListener('touchcancel',finishTouch,{passive:true});
+    track.style.touchAction='pan-x pan-y';
+
+    // Touch is handled by the browser's native horizontal scrolling + CSS scroll snap.
+    // JavaScript drag is limited to mouse/pen so it cannot intercept Android touch gestures.
     track.addEventListener('pointerdown',event=>{
       if(event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
       pointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:track.scrollLeft,horizontal:false};
@@ -1340,11 +1323,17 @@
       if(!pointer.horizontal&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.12)pointer.horizontal=true;
       if(pointer.horizontal){if(event.cancelable)event.preventDefault();track.scrollLeft=pointer.left-dx;suppressClickUntil=Date.now()+700;}
     },{passive:false});
-    const endPointer=event=>{if(!pointer||event.pointerId!==pointer.id)return;const moved=pointer.horizontal;pointer=null;if(moved){suppressClickUntil=Date.now()+700;settle();}};
+    const endPointer=event=>{
+      if(!pointer||event.pointerId!==pointer.id)return;
+      const moved=pointer.horizontal;pointer=null;
+      if(moved){suppressClickUntil=Date.now()+700;track.scrollTo({left:current()*width(),behavior:'smooth'});notify();}
+    };
     track.addEventListener('pointerup',endPointer);track.addEventListener('pointercancel',endPointer);
     track.addEventListener('scroll',notify,{passive:true});
     track.addEventListener('dragstart',event=>event.preventDefault());
-    track.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}},true);
+    track.addEventListener('click',event=>{
+      if(Date.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}
+    },true);
   }
 
     function listingCard(item) {
