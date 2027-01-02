@@ -696,7 +696,7 @@ deleteListing,
     const version=metadata.privacy_consent_version|| (pending&&pending.version);
     const consentedAt=metadata.privacy_consent_at|| (pending&&pending.consentedAt);
     if(!version||!consentedAt)return;
-    const {error}=await client.from('personal_data_consents').upsert({user_id:session.user.id,policy_version:version,purpose:metadata.privacy_consent_purpose||'Создание аккаунта и предоставление функций USTA',consented_at:consentedAt,source:'signup'},{onConflict:'user_id,policy_version'});
+    const {error}=await client.from('personal_data_consents').upsert({user_id:session.user.id,policy_version:version,purpose:metadata.privacy_consent_purpose||'Создание аккаунта и предоставление функций USTA',consented_at:consentedAt,source:'signup'},{onConflict:'user_id,policy_version',ignoreDuplicates:true});
     if(!error)localStorage.removeItem('usta_pending_privacy_consent');
   }
 
